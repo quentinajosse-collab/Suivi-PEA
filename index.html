@@ -117,25 +117,25 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .dtp::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:linear-gradient(135deg,#0284c7,#7c3aed);box-shadow:0 0 0 3px rgba(2,132,199,.15)}
 .dpk{flex-wrap:nowrap;gap:4px;padding:4px 4px 4px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:0 2px 8px rgba(15,23,42,.05)}
 .dpk label{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
-.dpk input{border:0;background:transparent;padding:6px 4px;font-weight:600;min-width:0;width:128px}
-.dpk button{border:0;background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc);font-weight:700;padding:8px 12px;border-radius:10px;white-space:nowrap}
-@media(max-width:520px){.dpk{width:100%}.dpk input{flex:1}}
+.dpk input{border:0;background:transparent;padding:6px 4px;font-weight:600;min-width:0;width:112px}
+.dpk button{border:0;background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc);font-weight:700;padding:8px 9px;border-radius:10px;white-space:nowrap}
+@media(max-width:520px){.ctl{width:100%}.dpk{flex:1;min-width:0;width:auto}.dpk input{flex:1;width:auto}}
 .hero{position:relative;overflow:hidden;isolation:isolate;margin:16px 0;padding:18px 20px 16px;border-radius:28px;color:var(--txt);background:linear-gradient(180deg,#fff,rgba(255,255,255,.88));border:1px solid rgba(148,163,184,.28);box-shadow:inset 0 1px 0 #fff,0 26px 50px -26px rgba(79,70,229,.40),0 6px 18px -8px rgba(15,23,42,.10)}
 .hero::before,.hero::after{content:"";position:absolute;z-index:-1;border-radius:50%;filter:blur(18px);pointer-events:none}
 .hero::before{right:-70px;top:-90px;width:260px;height:260px;background:radial-gradient(closest-side,rgba(168,85,247,.30),rgba(236,72,153,.12) 60%,transparent 75%)}
 .hero::after{left:-80px;bottom:-110px;width:280px;height:240px;background:radial-gradient(closest-side,rgba(14,165,233,.28),rgba(20,184,166,.12) 60%,transparent 75%)}
 .hero{text-align:center}
 .hh{display:flex;flex-direction:column;align-items:center;gap:12px}
-.swr{display:flex;justify-content:flex-end;margin:-4px 2px 14px}
-.swr .sw{display:inline-flex;box-shadow:0 2px 8px rgba(15,23,42,.05)}
-.swr .sw button{padding:7px 22px}
+.ctl{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.ctl .sw{display:inline-flex;box-shadow:0 2px 8px rgba(15,23,42,.05)}
+.ctl .sw button{padding:7px 14px}
 .hero .n{margin-left:auto;margin-right:auto}
 .hl{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
 .hl i{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.22);animation:hlp 2.4s ease-in-out infinite}
 @keyframes hlp{50%{box-shadow:0 0 0 6px rgba(34,197,94,.08)}}
-.swr .sw{margin:0;background:#eef2f7;border:1px solid var(--line)}
-.swr .sw button{color:var(--mut)}
-.swr .sw button.on{background:linear-gradient(135deg,#0284c7,#7c3aed);color:#fff;box-shadow:0 4px 12px -2px rgba(79,70,229,.45)}
+.ctl .sw{margin:0;background:#eef2f7;border:1px solid var(--line)}
+.ctl .sw button{color:var(--mut)}
+.ctl .sw button.on{background:linear-gradient(135deg,#0284c7,#7c3aed);color:#fff;box-shadow:0 4px 12px -2px rgba(79,70,229,.45)}
 .hero .n{font-size:clamp(2.6rem,12.5vw,3.9rem);font-weight:800;letter-spacing:-.045em;line-height:1.05;margin:14px auto 0;font-variant-numeric:tabular-nums;background:linear-gradient(115deg,#0f172a 0%,#1e40af 48%,#7c3aed 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;width:fit-content;max-width:100%}
 .hero .n .cu{font-size:.52em;font-weight:700;margin-left:.14em;-webkit-text-fill-color:#94a3b8;color:#94a3b8}
 .hf{display:flex;align-items:center;justify-content:center;gap:8px 10px;flex-wrap:wrap;margin-top:12px}
@@ -153,9 +153,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <button id="ntg" type="button" aria-label="Afficher / masquer le menu" title="Afficher / masquer le menu">‹</button>
 <div id="stage">
   <div id="home"><div class="w">
-    <div class="top"><div class="ttl"><div class="ey"><i></i>Vue d’ensemble</div><h1>Mon patrimoine</h1><div class="dtp" id="date"></div></div><div class="dpk"><label for="asof">📅 État au</label><input type="date" id="asof"><button id="asoft" type="button">Aujourd’hui</button></div></div>
+    <div class="top"><div class="ttl"><div class="ey"><i></i>Vue d’ensemble</div><h1>Mon patrimoine</h1><div class="dtp" id="date"></div></div><div class="ctl"><div class="dpk"><label for="asof">📅 État au</label><input type="date" id="asof"><button id="asoft" type="button" title="Revenir à aujourd’hui">Auj.</button></div><div class="sw" id="sw"><button data-m="brut">Brut</button><button data-m="net">Net</button></div></div></div>
     <div class="hero"><div class="hh"><span class="hl"><i></i><span id="hl">Patrimoine brut</span></span></div><div class="n" id="tot">–</div><div class="hf"><div class="tr" id="trend" hidden></div><small id="totsub"></small></div></div>
-    <div class="swr"><div class="sw" id="sw"><button data-m="brut">Brut</button><button data-m="net">Net</button></div></div>
     <div class="cd" id="asb" hidden></div>
     <div class="cd" id="evo"></div>
     <div class="cd" id="rep"></div>
@@ -313,6 +312,13 @@ function crdPrets(D,at){const T=at?new Date(at+'T12:00:00'):new Date(),P=(D.pret
       m=i>0?p.capital*i/(1-Math.pow(1+i,-n)):p.capital/n,c=i>0?p.capital*(Math.pow(1+i,n)-Math.pow(1+i,k))/(Math.pow(1+i,n)-1):p.capital*(1-k/n);
     crd+=c;ip+=Math.max(0,k*m-(p.capital-c));ass+=k*(+p.assurance||0)});
   const cap=P.reduce((t,p)=>t+p.capital,0);return{crd,n:P.length,cap,paid:Math.max(0,cap-crd),ip,ass}}
+/* Taux d'endettement : mensualités des crédits en cours (hors biens en SCI) ÷ net avant impôts moyen des 12 derniers mois de versements (ou valeurs saisies dans Immobilier) */
+function endetHub(Dv,at){const T=at?new Date(at+'T12:00:00'):new Date(),ym=T.getFullYear()+'-'+String(T.getMonth()+1).padStart(2,'0'),F=Dv.fisc||{},
+  sal=(Dv.salaires||[]).filter(s=>s.date&&s.date.slice(0,7)<=ym&&s.net>0),ms=[...new Set(sal.map(s=>s.date.slice(0,7)))].sort().reverse().slice(0,12),set=new Set(ms),
+  tot=sal.filter(s=>set.has(s.date.slice(0,7))).reduce((t,s)=>t+s.net,0),net=F.endet_net>0?+F.endet_net:(ms.length?tot/ms.length:0),B=Dv.biens||[];let cr=0,n=0;
+  (Dv.prets||[]).filter(p=>p.date_debut&&p.capital).forEach(p=>{const b=B.find(x=>x.id===p.bien);if(b&&b.type==='SCI')return;const N=Math.round(p.duree)||240,i=p.taux/1200,
+    cm=(T.getFullYear()-+p.date_debut.slice(0,4))*12+T.getMonth()+1-+p.date_debut.slice(5,7);if(cm>=N)return;cr+=(i>0?p.capital*i/(1-Math.pow(1+i,-N)):p.capital/N)+(+p.assurance||0);n++});
+  if(F.endet_cred>0)cr=+F.endet_cred;return{net,cr,n,taux:net>0?cr/net*100:null}}
 const CF={get v(){return LS.g('hub_cfg')||{mode:'brut',immo:0}},set v(x){LS.s('hub_cfg',x)}};
 function epargne(D){const L=(D.interessement||[]).filter(s=>s.date),P=s=>String(s.dest||'').startsWith('Placé'),tp=L.filter(P).reduce((a,s)=>a+(s.montant||0),0),tc=L.filter(s=>!P(s)).reduce((a,s)=>a+(s.montant||0),0),sv=D.solde_epargne,RT=D.retraits_epargne||[],tr=RT.reduce((a,r)=>a+(r.montant||0),0);
   /* PEE et PERCO séparés : montant réel saisi par plan, sinon versements placés − retraits du plan */
@@ -537,6 +543,7 @@ function renderHome(){
    ...(lvAll.length?[['livrets','🐖','Livrets',`<div class="v">${eur2(sl)}</div>`+(()=>{const li=lvA.map(a=>livAcc(Dv,a,at)),ok=li.some(x=>x.taux!=null),ti=li.reduce((t,x)=>t+x.acc,0);return ok?`<div class="m">Intérêts en cours : <b class="up">+${ti.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})} €</b></div>`:''})()+lvA.map(a=>`<div class="m">${esc(nm(a))}${brokerOf(a,A)?' · '+esc(brokerOf(a,A)):''} : <b>${eur2(balV(a))}</b></div>`).join('')+(lvC?`<div class="m">${lvC} livret${lvC>1?'s':''} clôturé${lvC>1?'s':''} (solde à 0)</div>`:'')]]:[]),
    ['epargne','🎁','Épargne salariale',de.n?`<div class="v">${eur2(de.cur)}</div>`+((de.plans.PEE||de.plans.PERCO||de.plans.PEG)?`<div class="m">${['PEE','PERCO','PEG'].filter(k=>k!=='PEG'||de.plans.PEG!=null).map(k=>k+' '+eur2(de.plans[k]||0)).join(' · ')}</div>`:'')+(epCourt(Dv).length>1?epCourt(Dv).map(([n,v])=>`<div class="m">🏛️ ${esc(n)} : <b>${eur2(v)}</b></div>`).join(''):'')+pct(de.has&&de.tp>0?(de.cur+de.tr-de.tp)/de.tp*100:null):'<div class="m">Aucun versement saisi</div>'],
    ...immoTiles(),
+   ...(()=>{const E=endetHub(Dv,at);if(!E.n&&!(E.cr>0))return[];return[['immo','📊',"Taux d'endettement",E.taux==null?'<div class="m">Revenus (salaires) à renseigner</div>':`<div class="v ${E.taux>35?'dn':''}">${E.taux.toLocaleString('fr-FR',{maximumFractionDigits:1})} %</div><div class="m">Mensualités <b>${eur2(E.cr)}</b> / mois · revenus <b>${eur2(E.net)}</b> / mois</div>`+(E.taux>35?'<div class="m"><b class="dn">Au-dessus du seuil de 35 %</b></div>':'')]]})(),
    ];
   $('#tiles').innerHTML=T.map(([id,ic,t,b])=>`<button class="t${b.includes('À venir')?' soon':''}" data-go="${id}"><h3>${ic} ${t}</h3>${b}</button>`).join('');
   /* instantané du jour (points réels du graphique) */

@@ -1158,16 +1158,16 @@ function txHTML(){
   if(!L.length)h+='<div class="info">Aucune transaction trouvée avec ces critères.</div>';
   else{L=[...L].sort((a,b)=>b.d-a.d);
     const BG={ACHAT:'#f0f7ff',VENTE:'#fdf2f2',DIVIDENDE:'#f2fcf5',APPORT:'#e6f4ea',RETRAIT:'#f5f3ff','INTÉRÊTS':'#fef3c7',SPLIT:'#fff7ed',REGROUPEMENT:'#fff7ed','SPLIT/REGROUPEMENT':'#fff7ed'};
-    const cols=['Date','Type','Nom','Quantité','Prix','Frais','Montant'];
+    const cols=['Date','Heure','Type','Nom','Quantité','Prix','Frais','Montant'];
     const rows=L.map(t=>{const raw=S.raw[t.i]||{},ttf=+raw['TTF (€)']||0;
       const ty=t.type=='SPLIT'?(t.q>1?'SPLIT':t.q<1?'REGROUPEMENT':'SPLIT/REGROUPEMENT'):t.type=='INTERET'?'INTÉRÊTS':t.type;
       const q=t.type=='APPORT'||t.type=='RETRAIT'||t.type=='INTERET'?'N/A':pQty(t.q,t.type=='ACHAT'||t.type=='VENTE'?'dot':'comma');
       const px=t.type=='APPORT'||t.type=='RETRAIT'||t.type=='INTERET'?'N/A':t.type=='SPLIT'?(t.rompu>0?pEur(t.rompu)+' (Rompu)':'N/A'):pPx(t.p);
       const fr=(t.f>0?pEur(t.f):'0,00 €')+(ttf>0?` (Dont TTF : ${pEur(ttf)})`:'');
       const mt=t.type=='ACHAT'?pEur(t.q*t.p+t.f):t.type=='VENTE'?pEur(t.q*t.p-t.f):t.type=='APPORT'||t.type=='RETRAIT'||t.type=='INTERET'?pEur(t.q):t.type=='DIVIDENDE'?pEur(t.p-t.c-t.ret+t.arr):t.type=='SPLIT'?(t.rompu>0?pEur(t.rompu):'N/A'):'N/A';
-      return[dmyhms(t.d),ty,t.nom||'',q,px,fr,mt]}).map(r=>dashRow(r,cols,[]));
+      const hh=pad(t.d.getHours())+':'+pad(t.d.getMinutes())+':'+pad(t.d.getSeconds());return[dmy(t.d),hh==='00:00:00'?'N/A':hh,ty,t.nom||'',q,px,fr,mt]}).map(r=>dashRow(r,cols,[]));
     const n=rows.length;
-    h+=peaTable(cols,rows,{row:rows.map(r=>BG[r[1]]?`background-color: ${BG[r[1]]};`:''),index:rows.map((_,i)=>n-i),indexLabel:'N°',maxH:350})}
+    h+=peaTable(cols,rows,{row:rows.map(r=>BG[r[2]]?`background-color: ${BG[r[2]]};`:''),index:rows.map((_,i)=>n-i),indexLabel:'N°',maxH:350})}
   return h+mgHTML()}
 
 /* Gestion des transactions (Modifier / Supprimer) */

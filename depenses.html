@@ -289,7 +289,7 @@ th{color:var(--mute);font-weight:600;font-size:12px;text-transform:uppercase;let
 th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:inherit;max-width:52vw;overflow:hidden;text-overflow:ellipsis}
 td:first-child{background:var(--card)}
 tbody tr{cursor:pointer}
-tbody tr.z td{background:#e9eef5}th{background:color-mix(in srgb,var(--acc) 12%,#fff);color:#334155}thead th:first-child{background:color-mix(in srgb,var(--acc) 12%,#fff)}tbody tr.gh td{background:color-mix(in srgb,var(--acc) 7%,#fff);color:var(--acc);border-left:0}
+tbody tr.z td{background:color-mix(in srgb,var(--ink) 4%,var(--card))}#tb tr:not(.gh) td{padding-top:3px;padding-bottom:3px;line-height:1.2}th{background:color-mix(in srgb,var(--acc) 12%,#fff);color:#334155}thead th:first-child{background:color-mix(in srgb,var(--acc) 12%,#fff)}tbody tr.gh td{background:color-mix(in srgb,var(--acc) 15%,#fff);color:var(--acc);border-left:0}
 tbody tr:not(.gh):hover td{background:color-mix(in srgb,var(--acc) 8%,var(--card))}
 tr:last-child td{border-bottom:0}
 td small{display:block;color:var(--mute);font-size:11px}
@@ -1902,7 +1902,7 @@ if(new URLSearchParams(location.search).get("m")==="watchlist"){const src=docume
  <label>Apport personnel versé (€)</label><input id="bApp" type="number" step="1" min="0" inputmode="decimal" placeholder="0">
  <label>Date d'acquisition (acte de vente)</label><input id="bDate" type="date">
  <label>Prix d'acquisition du bien, hors frais (€)</label><input id="bPrix" type="number" step="1" min="0" inputmode="decimal" placeholder="Optionnel">
- <label>Frais de notaire et d'acquisition (% du prix d'acquisition)</label><input id="bFrais" type="number" step="any" min="0" max="100" inputmode="decimal" placeholder="Ex. 7,5">
+ <label>Frais de notaire et d'acquisition</label><div class="row"><input id="bFrais" type="number" step="any" min="0" inputmode="decimal" placeholder="Ex. 7,5" style="flex:3"><select id="bFraisU" style="flex:1"><option value="p">%</option><option value="e">€</option></select></div>
  <div class="d" id="bFraisE" style="margin-top:4px"></div>
  <div id="bLocW"><label>Loyers perçus par mois, 100 % (€) · facultatif</label><input id="bLoy" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0">
  <label>Charges mensuelles (copropriété non récupérable, assurance PNO, gestion…) (€) · facultatif</label><input id="bChg" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0">
@@ -2364,7 +2364,8 @@ function vBien(b,L,bi,extra){
 document.addEventListener("click",e=>{const tr=e.target.closest&&e.target.closest("[data-tr]");if(tr&&!UI.selMode)openTr(+tr.dataset.tr);
  const lr=e.target.closest&&e.target.closest("[data-lv]");if(lr)openLv(+lr.dataset.lv);const la=e.target.closest&&e.target.closest("[data-lvadd]");if(la)openLv(-1,la.dataset.lvadd,la.dataset.lvtyp||undefined);if(e.target.id==="bAddRet")openRet(-1);if(e.target.id==="bEdBien")openBien(+e.target.dataset.bi);if(e.target.closest&&e.target.closest("[data-lvtaux]"))openLv(-1,null,"taux");
  });
-function vCred(){
+function vCred(){const h=vCred0();return h+(D.prets&&D.prets.length?vEndet():"")}
+function vCred0(){
  const B=biens();
  if(!B.length&&!D.prets.length)return'<div class="card" style="margin-top:0"><div class="empty">Aucun bien immobilier<br>Appuie sur + pour ajouter un bien : tu y associes ses crédits (existants ou nouveaux).</div></div>';
  const T=TODAY(),paidNow=OPS().some(o=>!isRev(o)&&o.date.slice(0,7)===T.slice(0,7)&&nrm(o.libelle).includes("remboursement credit immobilier"));
@@ -2629,7 +2630,7 @@ function vTax(){
  <label>Nombre de parts</label><input type="number" step="0.5" min="1" inputmode="decimal" data-d="fisc.parts" value="${parts}">
  <label style="display:flex;align-items:center;gap:10px;margin-top:12px;font-size:.85rem;color:var(--txt)"><input type="checkbox" data-d="fisc.ded" ${ded?"checked":""} style="width:22px;height:22px;padding:0;flex:none"> Déduction fiscale de 10 %</label>
  <div class="d" style="margin-top:8px">Estimation simplifiée (sans crédits ni réductions d'impôt, ni revenus du capital). Net imposable ≈ net avant impôts × ${String(ratio).replace(".",",")}.</div>`,"margin-top:0")}
- ${ca>0?`<div class="kpis k3"><div class="kpi" style="--c:var(--bleu)"><span>Net avant impôts / mois</span><b>${eur(mb)}</b></div><div class="kpi" style="--c:var(--orange)"><span>Taux d'imposition</span><b>${fp(taux*100)}</b></div><div class="kpi" style="--c:var(--vert)"><span>Net après impôts / mois</span><b>${eur(mn)}</b></div></div>`:'<div class="card"><div class="empty">Saisis un salaire net avant impôts annuel, ou ajoute des salaires dans Suivi Salaire.</div></div>'}${vEndet()}`}
+ ${ca>0?`<div class="kpis k3"><div class="kpi" style="--c:var(--bleu)"><span>Net avant impôts / mois</span><b>${eur(mb)}</b></div><div class="kpi" style="--c:var(--orange)"><span>Taux d'imposition</span><b>${fp(taux*100)}</b></div><div class="kpi" style="--c:var(--vert)"><span>Net après impôts / mois</span><b>${eur(mn)}</b></div></div>`:'<div class="card"><div class="empty">Saisis un salaire net avant impôts annuel, ou ajoute des salaires dans Suivi Salaire.</div></div>'}`}
 /* ---------- Simulateur de salaire : brut → net avant impôts → net après impôts (+ remboursements non imposables, ex. Navigo) ---------- */
 function vSimSal(){
  const S=D.sim||{},H=D.salaires.filter(s=>s.date&&s.brut>0&&s.net>0).sort((a,b)=>a.date<b.date?1:-1).slice(0,12),
@@ -2673,7 +2674,7 @@ function vEndet(){
 function vSimBien(){
  const S=D.simbien||{},T=TODAY(),num=v=>+v>0?+v:0,
   type=IMT.includes(S.type)?S.type:IMT[0],loc=isLoc(type),part=S.part>0&&S.part<=100?+S.part:100,k=part/100,
-  prix=num(S.prix),fr=num(S.frais_pct),frais=prix*fr/100,cost=(prix+frais)*k,app=Math.min(num(S.apport),cost),cap=Math.max(0,cost-app),
+  prix=num(S.prix),fu=S.frais_u==="e"?"e":"p",fv=num(S.frais_val),frais=fu==="e"?fv:prix*fv/100,fr=prix>0?frais/prix*100:0,cost=(prix+frais)*k,app=Math.min(num(S.apport),cost),cap=Math.max(0,cost-app),
   ans=num(S.duree)||20,n=Math.max(1,Math.round(ans*12)),tx=num(S.taux),ass=num(S.assurance),val=prix*k,
   loy=num(S.loyer)*k,chg=num(S.charges)*k,tax=num(S.taxe)*k,reg=loc?S.regime||"":"",
   mode=S.mode||(type==="SCI"?"sci":"np"),ne=netMois12(),
@@ -2682,7 +2683,7 @@ function vSimBien(){
  <label>Type de bien</label><select data-d="simbien.type">${IMT.map(t=>opt(t,t,type)).join("")}</select>
  <label>Nom du bien (facultatif)</label><input type="text" data-d="simbien.nom" value="${esc(S.nom||"")}" autocomplete="off" placeholder="Ex. Appartement Lyon">
  ${inp("Prix du bien, hors frais (€)","prix","1","0")}
- ${inp("Frais de notaire et d'acquisition (% du prix)","frais_pct","any","Ex. 7,5")}
+ <label>Frais de notaire et d'acquisition</label><div class="row"><input type="number" step="any" min="0" inputmode="decimal" data-d="simbien.frais_val" value="${S.frais_val>0?S.frais_val:""}" placeholder="Ex. 7,5" style="flex:3"><select data-d="simbien.frais_u" style="flex:1">${opt("p","%",fu)}${opt("e","€",fu)}</select></div>
  ${inp("% de détention","part","0.01","100",part<100?part:"")}
  ${inp("Apport personnel (€)","apport","1","0")}
  ${inp("Durée du crédit (années)","duree","0.5","20")}
@@ -2848,7 +2849,7 @@ function norm(p){const n=x=>parseFloat(x)||0;
  interessement:p.interessement?p.interessement.map(s=>({date:String(s.date||"").slice(0,10),type:String(s.type||"Intéressement"),montant:n(s.montant),brut:n(s.brut),dest:String(s.dest||""),employeur:String(s.employeur||""),...(s.plan?{plan:String(s.plan)}:{}),...(s.ref?{ref:String(s.ref)}:{})})):undefined,
  salaires:(p.salaires||[]).map(s=>({date:String(s.date||"").slice(0,10),employeur:String(s.employeur??""),type:String(s.type??""),net:n(s.net),impot:n(s.impot),brut:n(s.brut),notes:String(s.notes??""),...(s.lien?{lien:String(s.lien)}:{})})),
  immo:p.immo?{...p.immo,valeur:n(p.immo.valeur),apport:n(p.immo.apport)}:undefined,
- biens:Array.isArray(p.biens)?p.biens.map(b=>({id:String(b.id||"b"+Math.random().toString(36).slice(2,8)),nom:String(b.nom||""),type:String(b.type||""),valeur:n(b.valeur),apport:n(b.apport),part:b.part==null?100:n(b.part),loyer:n(b.loyer),charges:n(b.charges),taxe:n(b.taxe),date_achat:String(b.date_achat||""),prix:n(b.prix),frais:n(b.frais),frais_pct:n(b.frais_pct),regime:String(b.regime||""),tmi:b.tmi==null?30:n(b.tmi),amort:n(b.amort),taux_fisc:n(b.taux_fisc)})):undefined,
+ biens:Array.isArray(p.biens)?p.biens.map(b=>({id:String(b.id||"b"+Math.random().toString(36).slice(2,8)),nom:String(b.nom||""),type:String(b.type||""),valeur:n(b.valeur),apport:n(b.apport),part:b.part==null?100:n(b.part),loyer:n(b.loyer),charges:n(b.charges),taxe:n(b.taxe),date_achat:String(b.date_achat||""),prix:n(b.prix),frais:n(b.frais),frais_pct:n(b.frais_pct),frais_unit:b.frais_unit==="e"?"e":"p",regime:String(b.regime||""),tmi:b.tmi==null?30:n(b.tmi),amort:n(b.amort),taux_fisc:n(b.taux_fisc)})):undefined,
  prets:(p.prets||[]).map(r=>({nom:String(r.nom??""),capital:n(r.capital),taux:n(r.taux),duree:n(r.duree)||240,date_debut:String(r.date_debut||"").slice(0,10),assurance:n(r.assurance),premiere_reelle:n(r.premiere_reelle),...(r.bien?{bien:String(r.bien)}:{}),...(r.cap_auto?{cap_auto:true}:{})}))}}
 /* ---- Lecture Excel (.xlsx) hors connexion : zip + XML, sans bibliothèque ---- */
 async function unzip(buf){const dv=new DataView(buf),u8=new Uint8Array(buf);let e=u8.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;
@@ -3424,7 +3425,7 @@ function openBien(i=-1){const B=biens(),b=i>=0?B[i]:null;bIdx=i;$("#frmB").reset
  const id=b?b.id:"";
  $("#bCreds").innerHTML=D.prets.map((p,k)=>{const o=p.bien&&p.bien!==id?B.find(x=>x.id===p.bien):null;return`<label style="display:flex;gap:8px;align-items:center;margin:6px 0;font-weight:400"><input type="checkbox" data-pi="${k}"${id&&p.bien===id?" checked":""} style="width:auto;margin:0"><span>${esc(p.nom||"Crédit immobilier")} · ${eur(p.capital)}${o?` <span class="d">(actuellement sur ${esc(bNom(o))})</span>`:""}</span></label>`}).join("")||'<div class="d">Aucun crédit existant pour l\'instant.</div>';
  if(b){$("#bNomI").value=b.nom||"";$("#bVal").value=b.valeur||"";$("#bPart").value=bPart(b);$("#bApp").value=b.apport||"";$("#bLoy").value=b.loyer||"";$("#bChg").value=b.charges||"";$("#bTax").value=b.taxe||""}
- $("#bDate").value=b?b.date_achat||"":"";$("#bPrix").value=b?b.prix||"":"";$("#bFrais").value=b&&fraisPct(b)!=null?+fraisPct(b).toFixed(4):"";
+ $("#bDate").value=b?b.date_achat||"":"";$("#bPrix").value=b?b.prix||"":"";{const eu=b&&b.frais_unit==="e";$("#bFraisU").value=eu?"e":"p";$("#bFraisU").dataset.u=eu?"e":"p";$("#bFrais").value=b?(eu?(+b.frais>0?+(+b.frais).toFixed(2):""):(fraisPct(b)!=null?+fraisPct(b).toFixed(4):"")):""}
  $("#bReg").value=b&&b.regime||"";$("#bTmi").value=String(b&&b.tmi!=null?b.tmi:30);$("#bAmo").value=b&&b.amort||"";$("#bTxF").value=b&&b.taux_fisc||"";bForm();
 
  $("#bDel").classList.toggle("hide",!b);dlgB.showModal()}
@@ -3432,15 +3433,17 @@ $("#bCancel").onclick=()=>dlgB.close();
 /* Frais de notaire saisis en % du prix ; le montant en € (b.frais) en découle. Les anciens biens saisis en € sont convertis à l'ouverture */
 const fraisPct=b=>b.frais_pct>0?b.frais_pct:+b.prix>0&&+b.frais>0?b.frais/b.prix*100:null;
 function bForm(){const p=parseFloat($("#bPrix").value)||0,t=parseFloat($("#bFrais").value)||0,r=$("#bReg").value,i=bIdx>=0?biens()[bIdx]:null;
- $("#bFraisE").textContent=p>0&&t>0?"Soit "+eur2(p*t/100):t>0?"Saisis le prix d'acquisition pour calculer le montant.":i&&+i.frais>0&&!(p>0)?"Montant enregistré : "+eur2(+i.frais)+" (saisis le prix pour l'exprimer en %).":"";
+ const fu=$("#bFraisU").value;$("#bFraisE").textContent=fu==="e"?(p>0&&t>0?"Soit "+pcxI(t/p*100)+" du prix":""):p>0&&t>0?"Soit "+eur2(p*t/100):t>0?"Saisis le prix d'acquisition pour calculer le montant.":i&&+i.frais>0&&!(p>0)?"Montant enregistré : "+eur2(+i.frais)+" (saisis le prix pour l'exprimer en %).":"";
  $("#bTmiW").classList.toggle("hide",!["mf","rf","mb","lr"].includes(r));$("#bAmoW").classList.toggle("hide",r!=="lr");$("#bTxW").classList.toggle("hide",r!=="tx")}
-["#bPrix","#bFrais"].forEach(x=>$(x).oninput=bForm);$("#bReg").onchange=bForm;
+["#bPrix","#bFrais"].forEach(x=>$(x).oninput=bForm);
+$("#bFraisU").onchange=()=>{const u=$("#bFraisU").value,pr=$("#bFraisU").dataset.u,p=parseFloat($("#bPrix").value)||0,v=parseFloat($("#bFrais").value)||0;
+ if(u!==pr&&p>0&&v>0)$("#bFrais").value=u==="e"?+(p*v/100).toFixed(2):+(v/p*100).toFixed(4);$("#bFraisU").dataset.u=u;bForm()};$("#bReg").onchange=bForm;
 function saveBien(){const g=x=>$("#"+x),n=x=>Math.max(0,parseFloat(g(x).value)||0),B=biens();
  let part=parseFloat(g("bPart").value);if(!(part>0))part=100;part=Math.min(100,part);
  const old=bIdx>=0?B[bIdx]:null,id=old?old.id:"b"+Date.now().toString(36),ty=g("bType").value,
   o={...(old||{}),id,nom:g("bNomI").value.trim(),type:ty,valeur:n("bVal"),part:Math.round(part*100)/100,apport:n("bApp"),date_achat:g("bDate").value||"",prix:n("bPrix")};
  o.loyer=n("bLoy");o.charges=n("bChg");o.taxe=n("bTax");
- {const t=n("bFrais");o.frais_pct=t;o.frais=o.prix>0?Math.round(o.prix*t)/100:(old&&!(+old.prix>0)?+old.frais||0:0)}
+ {const t=n("bFrais");if(g("bFraisU").value==="e"){o.frais=Math.round(t*100)/100;o.frais_pct=o.prix>0?t/o.prix*100:0;o.frais_unit="e"}else{o.frais_pct=t;o.frais=o.prix>0?Math.round(o.prix*t)/100:(old&&!(+old.prix>0)?+old.frais||0:0);o.frais_unit="p"}}
  o.regime=g("bReg").value;o.tmi=+g("bTmi").value||0;o.amort=n("bAmo");o.taux_fisc=n("bTxF");
  if(old)B[bIdx]=o;else{B.push(o);bIdx=B.length-1}
  document.querySelectorAll("#bCreds [data-pi]").forEach(c=>{const p=D.prets[+c.dataset.pi];if(!p)return;if(c.checked)p.bien=id;else if(p.bien===id)delete p.bien});
