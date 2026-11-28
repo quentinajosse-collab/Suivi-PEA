@@ -677,10 +677,10 @@ function draw(){const c=CUR;if(!c||!c.R)return;const R=c.R,P=R.pts,n=P.length,bo
   const sp=(hi-lo)||Math.abs(hi)*.02||1;lo-=sp*.08;hi+=sp*.08;
   const X=i=>pl+i*(Wd-pl-pr)/(n-1),Y=v=>pt+(hi-v)/(hi-lo)*(yb-pt);
   const path=P.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');
-  const tk_=(v,strong,cl)=>{const y=Y(v).toFixed(1);return`<line x1="${pl}" x2="${Wd-pr}" y1="${y}" y2="${y}" stroke="${strong?cl:'var(--line)'}" stroke-width="${strong?1.4:1}" ${strong?'stroke-dasharray="1.5 4" stroke-linecap="round"':''}/><text x="${pl-6}" y="${(+y+4)}" text-anchor="end" font-size="${axFs}" ${strong?`font-weight="700" fill="${cl}"`:'fill="var(--mute)"'}>${fC(v)}</text>`};
-  let gl=tk_(dmax,1,'var(--up)');
-  if(dmax>dmin){gl+=tk_(dmin,1,'var(--dn)');[1,2].forEach(k=>{const v=dmin+(dmax-dmin)*k/3;if(Math.abs(Y(v)-Y(dmax))>16&&Math.abs(Y(v)-Y(dmin))>16)gl+=tk_(v,0)})}
-  gl+=`<circle cx="${X(imax).toFixed(1)}" cy="${Y(dmax).toFixed(1)}" r="3.5" fill="var(--up)"/>`+(dmax>dmin?`<circle cx="${X(imin).toFixed(1)}" cy="${Y(dmin).toFixed(1)}" r="3.5" fill="var(--dn)"/>`:'');
+  const tk_=(v,strong,cl,id)=>{const y=Y(v).toFixed(1);return`<line ${id?`id="${id}l" `:''}x1="${pl}" x2="${Wd-pr}" y1="${y}" y2="${y}" stroke="${strong?cl:'var(--line)'}" stroke-width="${strong?1.4:1}" ${strong?'stroke-dasharray="1.5 4" stroke-linecap="round"':''}/><text ${id?`id="${id}t" `:''}x="${pl-6}" y="${(+y+4)}" text-anchor="end" font-size="${axFs}" ${strong?`font-weight="700" fill="${cl}"`:'fill="var(--mute)"'}>${fC(v)}</text>`};
+  let gl=tk_(dmax,1,'var(--up)','ghi');
+  if(dmax>dmin){gl+=tk_(dmin,1,'var(--dn)','glo');[1,2].forEach(k=>{const v=dmin+(dmax-dmin)*k/3;if(Math.abs(Y(v)-Y(dmax))>16&&Math.abs(Y(v)-Y(dmin))>16)gl+=tk_(v,0)})}
+  gl+=`<circle class="gx" cx="${X(imax).toFixed(1)}" cy="${Y(dmax).toFixed(1)}" r="3.5" fill="var(--up)"/>`+(dmax>dmin?`<circle class="gx" cx="${X(imin).toFixed(1)}" cy="${Y(dmin).toFixed(1)}" r="3.5" fill="var(--dn)"/>`:'');
   const ti=[...new Set([0,.25,.5,.75,1].map(f=>Math.round(f*(n-1))))],xl=ti.map(i=>`<text x="${X(i).toFixed(1)}" y="${Ht-7}" font-size="11" fill="var(--mute)" text-anchor="${i===0?'start':i===n-1?'end':'middle'}">${fTime(P[i][0],R,c.rg,false)}</text>`).join('');
   let vb='';if(hasV){const vm=Math.max(...P.map(p=>p[4]||0)),vy=Ht-pb,bw=Math.max(1,Math.min(14,(Wd-pl-pr)/n*.7));
     vb=P.map((p,i)=>{const v=p[4]||0;if(!v)return'';const h=Math.max(1,v/vm*(vh-6)),up=i===0?p[1]>=(R.ref!=null?R.ref:p[1]):p[1]>=P[i-1][1];return`<rect x="${(X(i)-bw/2).toFixed(1)}" y="${(vy-h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="1" fill="${up?'var(--up)':'var(--dn)'}" opacity=".6"/>`}).join('')
@@ -694,10 +694,12 @@ function draw(){const c=CUR;if(!c||!c.R)return;const R=c.R,P=R.pts,n=P.length,bo
     const h=hasV?'':'h';tb.classList.add('t2');
     tb.innerHTML=cell('Date',fTime(P[i][0],R,c.rg,true),'',h)+cell('Cours',fC(P[i][1])+CU(),'',h)+(hasV?cell('Volume',fV(P[i][4]||0)):'')+cell('Var.',d==null?'–':`${arrow(d)} ${fVar(d,p,fC)}`,d==null?'':cls(d),'h')+cell('Depuis le début',i===0?'–':`${arrow(ds)} ${fVar(ds,ps,fC)}`,i===0?'':cls(ds),'h');};
   show(n-1);
+  const setHL=(a,b,hov)=>{[['ghi',a],['glo',b]].forEach(([k,v])=>{const l=sv.querySelector('#'+k+'l'),t=sv.querySelector('#'+k+'t');if(!l||!t||v==null||!isFinite(v))return;const y=Y(v);l.setAttribute('y1',y.toFixed(1));l.setAttribute('y2',y.toFixed(1));t.setAttribute('y',(y+4).toFixed(1));t.textContent=fC(v)});sv.querySelectorAll('.gx').forEach(c=>c.style.display=hov?'none':'')};
+  const rel=()=>{show(n-1);xl_.style.display=xc.style.display=xv.style.display='none';setHL(dmax,dmin,false)};
   const mv=e=>{const r=sv.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*Wd,i=Math.max(0,Math.min(n-1,Math.round((px-pl)/((Wd-pl-pr)/(n-1))))),x=X(i),y=Y(P[i][1]);
-    xl_.setAttribute('x1',x);xl_.setAttribute('x2',x);xl_.setAttribute('y2',vyx);xc.setAttribute('cx',x);xc.setAttribute('cy',y);xl_.style.display=xc.style.display='';
+    xl_.setAttribute('x1',x);xl_.setAttribute('x2',x);xl_.setAttribute('y2',vyx);xc.setAttribute('cx',x);xc.setAttribute('cy',y);xl_.style.display=xc.style.display='';setHL(P[i][2],P[i][3],true);
     if(hasV&&P[i][4]>0){const h=Math.max(1,P[i][4]/vmx*(vh-6));xv.setAttribute('x',(x-bwx/2).toFixed(1));xv.setAttribute('width',bwx.toFixed(1));xv.setAttribute('y',(vyx-h).toFixed(1));xv.setAttribute('height',h.toFixed(1));xv.style.display=''}else xv.style.display='none';show(i)};
-  sv.onpointermove=mv;sv.onpointerdown=mv;sv.onpointerleave=e=>{if(e.pointerType==='touch')return;show(n-1);xl_.style.display=xc.style.display=xv.style.display='none'}}
+  sv.onpointermove=mv;sv.onpointerdown=mv;sv.onpointerleave=e=>{if(e.pointerType==='touch')return;rel()};sv.onpointerup=sv.onpointercancel=e=>{if(e.pointerType==='touch')rel()}}
 $('#chips').onclick=e=>{const b=e.target.closest('[data-r]');if(!b||!CUR)return;CUR.rg=b.dataset.r;loadChart()};
 $('#dok').onclick=()=>{if($('#d1').value&&$('#d2').value&&$('#d1').value<=$('#d2').value)loadChart()};
 $('#ccl').onclick=()=>$('#cdlg').close();
