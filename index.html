@@ -115,11 +115,11 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .top h1{font-size:clamp(1.7rem,6.4vw,2.2rem);font-weight:800;letter-spacing:-.035em;line-height:1.1;margin:4px 0 9px;background:linear-gradient(120deg,#0f172a 30%,#0369a1 70%,#7c3aed);-webkit-background-clip:text;background-clip:text;color:transparent}
 .dtp{display:inline-flex;align-items:center;gap:8px;padding:5px 13px 5px 11px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:12.5px;font-weight:600;color:var(--mut);box-shadow:0 1px 4px rgba(15,23,42,.05)}
 .dtp::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:linear-gradient(135deg,#0284c7,#7c3aed);box-shadow:0 0 0 3px rgba(2,132,199,.15)}
-.dpk{flex-wrap:nowrap;gap:4px;padding:4px 4px 4px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:0 2px 8px rgba(15,23,42,.05)}
+.dpk{flex-wrap:nowrap;gap:4px;padding:3px 3px 3px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:0 2px 8px rgba(15,23,42,.05)}
 .dpk label{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
-.dpk input{border:0;background:transparent;padding:6px 4px;font-weight:600;min-width:0;width:112px}
-.dpk button{border:0;background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc);font-weight:700;padding:8px 9px;border-radius:10px;white-space:nowrap}
-@media(max-width:520px){.ctl{width:100%}.dpk{flex:1;min-width:0;width:auto}.dpk input{flex:0 0 auto;width:118px}.dpk button{flex:1;padding:10px 12px;font-size:13px;text-align:center}}
+.dpk input{border:0;background:transparent;padding:0 4px;height:28px;font-weight:600;min-width:0;width:112px}
+.dpk button{border:0;background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc);font-weight:700;padding:0 9px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:10px;white-space:nowrap}
+@media(max-width:520px){.ctl{width:100%}.dpk{flex:1;min-width:0;width:auto}.dpk input{flex:0 0 auto;width:118px}.dpk button{flex:1;padding:0 10px;font-size:12px;text-align:center}}
 .hero{position:relative;overflow:hidden;isolation:isolate;margin:16px 0;padding:18px 20px 16px;border-radius:28px;color:var(--txt);background:linear-gradient(180deg,#fff,rgba(255,255,255,.88));border:1px solid rgba(148,163,184,.28);box-shadow:inset 0 1px 0 #fff,0 26px 50px -26px rgba(79,70,229,.40),0 6px 18px -8px rgba(15,23,42,.10)}
 .hero::before,.hero::after{content:"";position:absolute;z-index:-1;border-radius:50%;filter:blur(18px);pointer-events:none}
 .hero::before{right:-70px;top:-90px;width:260px;height:260px;background:radial-gradient(closest-side,rgba(168,85,247,.30),rgba(236,72,153,.12) 60%,transparent 75%)}
@@ -153,7 +153,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <button id="ntg" type="button" aria-label="Afficher / masquer le menu" title="Afficher / masquer le menu">‹</button>
 <div id="stage">
   <div id="home"><div class="w">
-    <div class="top"><div class="ttl"><div class="ey"><i></i>Vue d’ensemble</div><h1>Mon patrimoine</h1><div class="dtp" id="date"></div></div><div class="ctl"><div class="dpk"><label for="asof">📅 État au</label><input type="date" id="asof"><button id="asoft" type="button" title="Revenir à aujourd’hui">Auj.</button></div><div class="sw" id="sw"><button data-m="brut">Brut</button><button data-m="net">Net</button></div></div></div>
+    <div class="top"><div class="ttl"><div class="ey"><i></i>Vue d’ensemble</div><h1>Mon patrimoine</h1><div class="dtp" id="date"></div></div><div class="ctl"><div class="dpk"><label for="asof">📅 État au</label><input type="date" id="asof"><button id="asoft" type="button" title="Revenir à aujourd’hui">Aujourd’hui</button></div><div class="sw" id="sw"><button data-m="brut">Brut</button><button data-m="net">Net</button></div></div></div>
     <div class="hero"><div class="hh"><span class="hl"><i></i><span id="hl">Patrimoine brut</span></span></div><div class="n" id="tot">–</div><div class="hf"><div class="tr" id="trend" hidden></div><small id="totsub"></small></div></div>
     <div class="cd" id="asb" hidden></div>
     <div class="cd" id="evo"></div>
