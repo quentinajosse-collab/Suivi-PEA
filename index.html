@@ -514,7 +514,12 @@ function renderHome(){
   document.querySelectorAll('#sw button').forEach(b=>b.classList.toggle('on',b.dataset.m===(net_?'net':'brut')));
   $('#hl').textContent=net_?'Patrimoine net':'Patrimoine brut';
   $('#totsub').textContent='';
-  {const tg=(p?p.gain:0)+(ct?ct.gain:0)+(cr?cr.gain:0),ta=(p?p.apports||0:0)+(ct?ct.apports||0:0)+(cr?cr.apports||0:0),tp=ta>0?tg/ta*100:null,tr=$('#trend');
+  /* épargne salariale : gain = valeur actuelle + retraits − versements placés (seulement si le solde réel est renseigné) */
+  /* immobilier : gain = valeur − restant dû − argent réellement sorti (apport + capital, intérêts et assurances payés), comme sur les tuiles des biens */
+  const immoGA=()=>{const AB_=Array.isArray(D.biens)?D.biens:[],PR=Dv.prets||[];let g=0,a=0;
+    if(!AB_.length){if(imOk&&hasIm&&iv>0){const co=ia+di.paid+di.ip+di.ass;if(co>0){g+=iv-di.crd-co;a+=co}}return{g,a}}
+    AB_.filter(b=>owned(b,(D.prets||[]).filter(p=>p.bien===b.id))).forEach(b=>{const L=PR.filter(p=>p.bien===b.id),d=crdPrets({...Dv,prets:L},at),k=(+b.part>0&&+b.part<=100?+b.part:100)/100,val=(+b.valeur||0)*k,co=(+b.apport||0)+d.paid+d.ip+d.ass;if(val>0&&co>0){g+=val-d.crd-co;a+=co}});return{g,a}};
+  {const IG=immoGA(),EG=de.has&&de.tp>0?{g:de.cur+de.tr-de.tp,a:de.tp}:{g:0,a:0},tg=(p?p.gain:0)+(ct?ct.gain:0)+(cr?cr.gain:0)+IG.g+EG.g,ta=(p?p.apports||0:0)+(ct?ct.apports||0:0)+(cr?cr.apports||0:0)+IG.a+EG.a,tp=ta>0?tg/ta*100:null,tr=$('#trend');
    if(tp==null||!isFinite(tp)){tr.hidden=true}else{const k=tg>=0?'up':'dn';tr.hidden=false;tr.className='tr '+k;tr.innerHTML='<i></i><b>'+(tg<0?'−':'+')+eur(Math.abs(tg))+' · '+(tg<0?'−':'+')+Math.abs(tp).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' %</b>'}}
   const cl=v=>v>0?'up':v<0?'dn':'';
   const pct=v=>v==null||!isFinite(v)?'':`<div class="m"><b class="${cl(v)}">${v>0?'▲':v<0?'▼':'■'} ${v<0?'−':'+'}${Math.abs(v).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})} %</b></div>`,
