@@ -2649,11 +2649,13 @@ function vSimSal(){
  ${card("ss-out","Détail du calcul",`<div style="overflow-x:auto"><table class="rc"><thead><tr><th></th><th>Par mois</th><th>Par an</th></tr></thead><tbody>
  ${row("Salaire brut",m(bM),y(bM),"",0)}${row("− Cotisations ("+fp(cot)+")","−"+m(cotM),"−"+y(cotM),"neg",0)}${row("= Net imposable",m(nI),y(nI),"",0)}${remb>0?row("+ Remboursement non imposable",m(remb),y(remb),"pos",0):""}${row("= Net avant impôts",m(nA),y(nA),"",1)}${row("− Impôt ("+fp(taux)+")","−"+m(imp),"−"+y(imp),"neg",0)}${row("= Net après impôts",m(nP),y(nP),"pos",1)}</tbody></table></div>
  <div class="d" style="margin-top:8px">Estimation simplifiée : l'impôt est calculé sur le net imposable, sans les remboursements non imposables. Le net imposable réel peut différer légèrement (CSG non déductible, mutuelle, tickets restaurant…).</div>`)}`:'<div class="card"><div class="empty">Saisis un salaire brut pour calculer le net avant et après impôts.</div></div>'}`}
-/* ---------- Taux d'endettement : revenus = net avant impôts des 12 derniers mois de versements ---------- */
+/* ---------- Taux d'endettement : revenus = net avant impôts estimé de l'année (module Salaire) ÷ 12 ---------- */
 const ENDMAX=35,pce2=v=>v==null||!isFinite(v)?"–":v.toFixed(2).replace(".",",")+" %";
 document.addEventListener("click",e=>{if(e.target&&e.target.id==="taxNetReset"){D.fisc=D.fisc||{};D.fisc.net=0;save();render()}
  if(e.target&&e.target.id==="sbReset"){if(confirm("Effacer la simulation ?")){D.simbien={};save();render()}}});
-function netMois12(){const T=TODAY(),S=(D.salaires||[]).filter(s=>s.date&&s.date<=T&&s.net>0),ms=[...new Set(S.map(s=>s.date.slice(0,7)))].sort().reverse().slice(0,12),set=new Set(ms),tot=sum(S.filter(s=>set.has(s.date.slice(0,7))),"net");
+/* Revenus pour le taux d'endettement : « Net avant impôts estimé / an » du module Salaire ÷ 12 ; à défaut, moyenne des 12 derniers mois de versements */
+function netMois12(){const e=taxEst(TODAY().slice(0,4));if(e.proj>0)return{tot:e.proj,mois:12,moy:e.proj/12,est:true};return netMois12b()}
+function netMois12b(){const T=TODAY(),S=(D.salaires||[]).filter(s=>s.date&&s.date<=T&&s.net>0),ms=[...new Set(S.map(s=>s.date.slice(0,7)))].sort().reverse().slice(0,12),set=new Set(ms),tot=sum(S.filter(s=>set.has(s.date.slice(0,7))),"net");
  return{tot,mois:ms.length,moy:ms.length?tot/ms.length:0}}
 /* mensualités (assurance comprise) des crédits en cours, hors crédits d'un bien en SCI (pas en nom propre) */
 function credEnCours(){const T=TODAY().slice(0,7),B=biens(),L=[];
@@ -2663,7 +2665,7 @@ function vEndet(){
  const E=D.fisc||{},ne=netMois12(),cr=credEnCours(),net=E.endet_net>0?E.endet_net:ne.moy,exist=E.endet_cred>0?E.endet_cred:cr.tot,nw=E.endet_new>0?E.endet_new:0,
   t0=net>0?exist/net*100:null,t1=net>0?(exist+nw)/net*100:null,mx=net*ENDMAX/100-exist-nw,
   k=(l,v,c,w)=>`<div class="kpi${w?" wide":""}" style="--c:var(--${c})"><span>${l}</span><b>${v}</b></div>`;
- return card("t-end","Taux d'endettement",`<label>Salaire net avant impôts par mois (€)</label><input type="number" step="0.01" min="0" inputmode="decimal" data-d="fisc.endet_net" value="${E.endet_net>0?E.endet_net:""}" placeholder="${ne.moy>0?Math.round(ne.moy)+" (moyenne de tes "+ne.mois+" derniers mois)":"ex. 3000"}">
+ return card("t-end","Taux d'endettement",`<label>Salaire net avant impôts par mois (€)</label><input type="number" step="0.01" min="0" inputmode="decimal" data-d="fisc.endet_net" value="${E.endet_net>0?E.endet_net:""}" placeholder="${ne.moy>0?Math.round(ne.moy)+" ("+(ne.est?"estimé de l'année ÷ 12":"moyenne de tes "+ne.mois+" derniers mois")+")":"ex. 3000"}">
  <label>Mensualités de crédits en cours (€ / mois)</label><input type="number" step="0.01" min="0" inputmode="decimal" data-d="fisc.endet_cred" value="${E.endet_cred>0?E.endet_cred:""}" placeholder="${Math.round(cr.tot)+(cr.L.length?" ("+cr.L.length+" crédit"+(cr.L.length>1?"s":"")+" de l'appli)":"")}">
  <label>Nouvelle mensualité à ajouter (€ / mois, assurance comprise)</label><input type="number" step="0.01" min="0" inputmode="decimal" data-d="fisc.endet_new" value="${E.endet_new>0?E.endet_new:""}" placeholder="0">
  ${net>0?`<div class="kpis k3 tendk" style="margin-top:12px">${k("Taux actuel",pce2(t0),t0>ENDMAX?"rouge":"vert")}${k("Avec la nouvelle mensualité",pce2(t1),t1>ENDMAX?"rouge":"vert")}${k("Marge avant "+ENDMAX+" %",eur(mx),mx<0?"rouge":"bleu")}</div>`:'<div class="d" style="margin-top:8px">Renseigne ton salaire net avant impôts, ou ajoute des salaires dans Suivi Salaire.</div>'}`,"background:transparent;box-shadow:none;border:1px solid rgba(49,51,63,.2);border-radius:.5rem")}
@@ -2691,7 +2693,7 @@ function vSimBien(){
  ${reg&&reg!=="tx"?`<label>Tranche marginale d'imposition</label><select data-d="simbien.tmi">${[0,11,30,41,45].map(t=>opt(t,t+" %",S.tmi==null||S.tmi===""?30:S.tmi)).join("")}</select>`:""}
  ${reg==="lr"?inp("Amortissement annuel déductible (ta part, €)","amort","1","0"):""}${reg==="tx"?inp("Taux d'imposition sur le résultat (%)","taux_fisc","0.1","0"):""}`:""}
  <label>Emprunt</label><select data-d="simbien.mode">${opt("np","En nom propre",mode)}${opt("sci","Via une SCI",mode)}</select>
- ${mode==="np"?`${inp("Salaire net avant impôts par mois (€)","net","0.01",ne.moy>0?Math.round(ne.moy)+" (moyenne de tes "+ne.mois+" derniers mois)":"ex. 3000")}
+ ${mode==="np"?`${inp("Salaire net avant impôts par mois (€)","net","0.01",ne.moy>0?Math.round(ne.moy)+" ("+(ne.est?"estimé de l'année ÷ 12":"moyenne de tes "+ne.mois+" derniers mois")+")":"ex. 3000")}
  ${loc?`<label style="display:flex;align-items:center;gap:10px;margin-top:12px;font-size:.85rem;color:var(--txt)"><input type="checkbox" data-d="simbien.l70" ${S.l70?"checked":""} style="width:22px;height:22px;padding:0;flex:none"> Compter 70 % des loyers dans les revenus</label>`:""}`:""}
  <button type="button" class="sec" id="sbReset" style="width:100%;margin-top:12px">↺ Effacer la simulation</button>`,"margin-top:0");
  if(!(prix>0))return form+'<div class="card"><div class="empty">Saisis le prix du bien pour lancer la simulation.</div></div>';
@@ -2713,7 +2715,7 @@ function vSimBien(){
  let en="";
  if(mode==="sci")en=imEx("sb-end","📊 Taux d'endettement",'<div class="d" style="margin:6px 14px 10px;white-space:normal">Emprunt via une SCI : le taux d\'endettement personnel n\'est pas calculé.</div>');
  else{const nt=S.net>0?+S.net:ne.moy,l70=loc&&S.l70?0.7*loy:0,rev=nt+l70,cr=credEnCours(),t0=rev>0?cr.tot/rev*100:null,t1=rev>0?(cr.tot+mens)/rev*100:null,mx=rev*ENDMAX/100-cr.tot-mens;
-  en=imEx("sb-end","📊 Taux d'endettement",rev>0?`<div class="ov2"><div class="ov2-rows c2">${imRow("Net avant impôts par mois",eur(nt),S.net>0?"saisi":ne.mois+" derniers mois")}${l70>0?imRow("70 % des loyers",eur(l70)):""}${imRow("Mensualités en cours",eur(cr.tot),cr.L.length?cr.L.length+" crédit"+(cr.L.length>1?"s":""):null)}${imRow("Nouvelle mensualité",eur(mens))}${imRow("Taux actuel",pce2(t0))}${imRow("Taux avec ce bien",pce2(t1),null,t1>ENDMAX?"r":"g")}${imRow("Marge avant "+ENDMAX+" %",eur(mx),null,mx<0?"r":"g")}</div></div>`
+  en=imEx("sb-end","📊 Taux d'endettement",rev>0?`<div class="ov2"><div class="ov2-rows c2">${imRow("Net avant impôts par mois",eur(nt),S.net>0?"saisi":ne.est?"estimé ÷ 12":ne.mois+" derniers mois")}${l70>0?imRow("70 % des loyers",eur(l70)):""}${imRow("Mensualités en cours",eur(cr.tot),cr.L.length?cr.L.length+" crédit"+(cr.L.length>1?"s":""):null)}${imRow("Nouvelle mensualité",eur(mens))}${imRow("Taux actuel",pce2(t0))}${imRow("Taux avec ce bien",pce2(t1),null,t1>ENDMAX?"r":"g")}${imRow("Marge avant "+ENDMAX+" %",eur(mx),null,mx<0?"r":"g")}</div></div>`
    :'<div class="d" style="margin:6px 14px 10px;white-space:normal">Renseigne ton salaire net avant impôts, ou ajoute des salaires dans Suivi Salaire.</div>')}
  return form+ov+cred+lo+en}
 /* Ordre des onglets : … Suivi Salaire · Prime · Simulateur d'impôts · Santé (tout à droite) · Données */
@@ -2756,8 +2758,14 @@ function epView(c,p){const M=epMap(),cok=x=>c==="all"||epCour(x,M)===c,ok=(x,d)=
  const blank=x=>({...x,date:"",montant:0});
  return{...D,interessement:(D.interessement||[]).map(x=>ok(x)?x:blank(x)),retraits_epargne:(D.retraits_epargne||[]).map(x=>ok(x)?x:blank(x)),
   mouvements_epargne:(D.mouvements_epargne||[]).map((x,i)=>({...x,_i:i})).filter(x=>ok(x,"PERCO")),releves_epargne:rels,solde_epargne:s2}}
+/* Plan clôturé : il a eu des versements/relevés et sa valeur actuelle est à 0 (il reste dans les listes, avec tout son historique) */
+function epClosed(c,p){try{const V=epView(c,p),sv=V.solde_epargne,k=p.toLowerCase(),rl=(V.releves_epargne||[]).filter(r=>r.date).sort((a,b)=>a.date<b.date?-1:1).pop();
+  if(rl&&(+rl.total||0)>=.005)return false;
+  if(sv&&typeof sv[k]==="number")return Math.abs(sv[k])<.005;
+  const pl=sum((V.interessement||[]).filter(s=>s.date&&String(s.dest||"").startsWith("Placé")),"montant"),rt=sum((V.retraits_epargne||[]).filter(r=>r.date),"montant");
+  return pl>0&&pl-rt<.005}catch(e){return false}}
 function epSel(cs){const C=[...new Set(cs.map(z=>z.split("|")[0]))].sort((a,b)=>a.localeCompare(b,"fr")),P=UI.epc==="all"?[]:cs.filter(z=>z.startsWith(UI.epc+"|")).map(z=>z.split("|")[1]);
- return`<div class="card" style="margin-top:0"><div class="sh">🎁 Quel compte afficher ?</div>${C.length>1?`<label>Courtier</label><select id="epCour"><option value="all">Tous les courtiers (total)</option>${C.map(c=>`<option value="${esc(c)}"${c===UI.epc?" selected":""}>${esc(c)}</option>`).join("")}</select>`:""}${P.length>1?`<label>Type de compte</label><select id="epSel"><option value="all">Tous les types</option>${P.map(p=>`<option value="${p}"${p===UI.epp?" selected":""}>${p}</option>`).join("")}</select>`:""}</div>`}
+ return`<div class="card" style="margin-top:0"><div class="sh">🎁 Quel compte afficher ?</div>${C.length>1?`<label>Courtier</label><select id="epCour"><option value="all">Tous les courtiers (total)</option>${C.map(c=>`<option value="${esc(c)}"${c===UI.epc?" selected":""}>${esc(c)}${cs.filter(z=>z.startsWith(c+"|")).every(z=>epClosed(c,z.split("|")[1]))?" (clôturé)":""}</option>`).join("")}</select>`:""}${P.length>1?`<label>Type de compte</label><select id="epSel"><option value="all">Tous les types</option>${P.map(p=>`<option value="${p}"${p===UI.epp?" selected":""}>${p}${epClosed(UI.epc,p)?" (clôturé)":""}</option>`).join("")}</select>`:""}</div>`}
 try{UI.epp=localStorage.getItem("hub_ep_sel")||"all";UI.epc=localStorage.getItem("hub_ep_cour")||"all"}catch(e){}
 document.addEventListener("change",e=>{if(e.target.id==="epCour"){UI.epc=e.target.value;UI.epp="all"}else if(e.target.id==="epSel")UI.epp=e.target.value;else return;try{localStorage.setItem("hub_ep_sel",UI.epp);localStorage.setItem("hub_ep_cour",UI.epc)}catch(x){}render()});
 function render(){hideTip();const t=TABS.find(x=>x[0]===tab);

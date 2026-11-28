@@ -314,9 +314,13 @@ function crdPrets(D,at){const T=at?new Date(at+'T12:00:00'):new Date(),P=(D.pret
     crd+=c;ip+=Math.max(0,k*m-(p.capital-c));ass+=k*(+p.assurance||0)});
   const cap=P.reduce((t,p)=>t+p.capital,0);return{crd,n:P.length,cap,paid:Math.max(0,cap-crd),ip,ass}}
 /* Taux d'endettement : mensualités des crédits en cours (hors biens en SCI) ÷ net avant impôts moyen des 12 derniers mois de versements (ou valeurs saisies dans Immobilier) */
+/* Net avant impôts estimé de l'année (même calcul que « Net avant impôts estimé / an » du module Salaire) : salaires reçus + mois restants × moyenne mensuelle (à défaut, moyenne des années précédentes) */
+function estNetAn(Dv,T){const y=String(T.getFullYear()),S=(Dv.salaires||[]).filter(s=>s.date&&s.date.startsWith(y)),recu=S.reduce((t,s)=>t+(+s.net||0),0),mr=new Set(S.map(s=>s.date.slice(0,7))).size,prev={};
+  (Dv.salaires||[]).forEach(s=>{if(s.date&&s.date.slice(0,4)<y){const a=s.date.slice(0,4),p=prev[a]||(prev[a]={n:0,m:new Set()});p.n+=(+s.net||0);p.m.add(s.date.slice(5,7))}});
+  const pm=Object.values(prev).map(p=>p.n/p.m.size),moy=mr?recu/mr:(pm.length?pm.reduce((a,b)=>a+b,0)/pm.length:0);return recu+Math.max(0,12-mr)*moy}
 function endetHub(Dv,at){const T=at?new Date(at+'T12:00:00'):new Date(),ym=T.getFullYear()+'-'+String(T.getMonth()+1).padStart(2,'0'),F=Dv.fisc||{},
   sal=(Dv.salaires||[]).filter(s=>s.date&&s.date.slice(0,7)<=ym&&s.net>0),ms=[...new Set(sal.map(s=>s.date.slice(0,7)))].sort().reverse().slice(0,12),set=new Set(ms),
-  tot=sal.filter(s=>set.has(s.date.slice(0,7))).reduce((t,s)=>t+s.net,0),net=F.endet_net>0?+F.endet_net:(ms.length?tot/ms.length:0),B=Dv.biens||[];let cr=0,n=0;
+  tot=sal.filter(s=>set.has(s.date.slice(0,7))).reduce((t,s)=>t+s.net,0),est=estNetAn(Dv,T),net=F.endet_net>0?+F.endet_net:(est>0?est/12:(ms.length?tot/ms.length:0)),B=Dv.biens||[];let cr=0,n=0;
   (Dv.prets||[]).filter(p=>p.date_debut&&p.capital).forEach(p=>{const b=B.find(x=>x.id===p.bien);if(b&&b.type==='SCI')return;const N=Math.round(p.duree)||240,i=p.taux/1200,
     cm=(T.getFullYear()-+p.date_debut.slice(0,4))*12+T.getMonth()+1-+p.date_debut.slice(5,7);if(cm>=N)return;cr+=(i>0?p.capital*i/(1-Math.pow(1+i,-N)):p.capital/N)+(+p.assurance||0);n++});
   if(F.endet_cred>0)cr=+F.endet_cred;return{net,cr,n,taux:net>0?cr/net*100:null}}
@@ -377,11 +381,13 @@ function loanAt(D,M){let paid=0,cap=0,st=0;
     if(dm<0)return;const k=Math.min(n,dm),c=i>0?p.capital*(Math.pow(1+i,n)-Math.pow(1+i,k))/(Math.pow(1+i,n)-1):p.capital*(1-k/n);st++;cap+=p.capital;paid+=p.capital-c});
   return{paid,cap,st}}
 /* Mensuel : valeur des comptes titres (historique publié par les pages PEA/CTO/Crypto) + épargne salariale + immobilier + comptes au solde actuel ; les instantanés réels du jour remplacent ces estimations */
+/* Signature de la structure (comptes, biens, crédits) : un instantané enregistré avec une autre structure (compte ou bien créé pour un test puis supprimé) est ignoré, il ne crée plus de sauts */
+const structSig=(A,D)=>{const s=A.map(a=>a.id).join(',')+'|'+(D.biens||[]).map(b=>b.id).join(',')+'|'+(D.prets||[]).length+'|'+(D.immo?1:0);let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return h.toString(36)};
 function evoPoints(net_,A,D,cf,cur){
   const HS=A.filter(a=>a.type==='PEA'||a.type==='CTO'||a.type==='Crypto').map(a=>LS.g(a.type==='PEA'?'hub_pea_hist':a.type==='Crypto'?'hub_crypto_hist':'hub_'+a.id+'_hist')).filter(x=>x&&x.length),
     L=(D.interessement||[]).filter(s=>s.date),Pl=s=>String(s.dest||'').startsWith('Placé'),Rt=(D.retraits_epargne||[]).filter(r=>r.date),
     im=D.immo||{},ia=+im.apport||0,iv=D.immo!=null?(+im.valeur||0):(cf.immo||0),noLoan=!(D.prets||[]).some(p=>p.date_debut&&p.capital),
-    sn=LS.g('hub_snap')||{},now=new Date(),cm=refI().slice(0,7);
+    sn=(o=>{const r={},g=structSig(A,D);Object.keys(o).forEach(k=>{if(o[k]&&o[k].s===g)r[k]=o[k]});return r})(LS.g('hub_snap')||{}),now=new Date(),cm=refI().slice(0,7);
   const f0=[...HS.map(h=>h[0][0].slice(0,7)),...L.map(s=>s.date.slice(0,7)),...(D.prets||[]).filter(p=>p.date_debut).map(p=>p.date_debut.slice(0,7)),...Object.keys(sn).map(k=>k.slice(0,7))].sort();
   if(!f0.length||f0[0]>cm)return[];
   const out=[];let y=+f0[0].slice(0,4),m=+f0[0].slice(5,7);
@@ -482,7 +488,7 @@ function evoDays(net_,A,D,cf,cur,from,to,mid){const t=refI(),a=new Date(from+'T1
 function evoHours(net_,A,D,cf,cur,t0,t1,U){const DAY=864e5,H1=U||36e5,now=Date.now(),loc=ms=>new Date(ms-new Date(ms).getTimezoneOffset()*6e4).toISOString(),dk=ms=>loc(ms).slice(0,10),
   tEnd=Math.min(t1,now),tStart=Math.min(t0,tEnd-H1),stp=Math.max(1,Math.ceil((tEnd-tStart)/H1/30)),tod=dk(now),P=[];
   for(let ms=tStart-DAY;ms<=tEnd+DAY;ms+=DAY){const d=dk(ms);if(d>=tod)break;P.push([new Date(d+'T23:59:00').getTime(),stateAt(d,A,D,cf,net_).total])}
-  (LS.g('hub_snapi')||[]).forEach(x=>P.push([x[0],net_?x[2]:x[1]]));
+  {const g=structSig(A,D);(LS.g('hub_snapi')||[]).forEach(x=>{if(x[3]===g)P.push([x[0],net_?x[2]:x[1]])})}
   if(tEnd>=now-6e4)P.push([now,cur]);
   P.sort((x,y)=>x[0]-y[0]);
   const val=t=>{if(!P.length)return cur;if(t<=P[0][0])return P[0][1];for(let i=1;i<P.length;i++){if(t<=P[i][0]){const x0=P[i-1][0],y0=P[i-1][1],x1=P[i][0],y1=P[i][1];return x1===x0?y1:y0+(y1-y0)*(t-x0)/(x1-x0)}}return P[P.length-1][1]},
@@ -530,25 +536,26 @@ function renderHome(){
     const O=PR.filter(p=>!AB_.some(b=>b.id===p.bien));
     if(O.length){const d=crdL(O);out.push(['immo','🏦','Crédits non associés',`<div class="v">${eur2(d.crd)}</div><div class="m">restant dû · à rattacher à un bien (module Immobilier)</div>`])}
     return out};
-  const ctoTile=(a,c)=>['cto@'+a.id,'🏦',esc(nm(a)),acct(c)];
+  const ctoTile=(a,c)=>['cto@'+a.id,'🏦',esc(nm(a))+(a.closed||(c&&c.total<.005&&c.apports>0)?' · clôturé':''),acct(c)];
   const cry=AB('Crypto'),cryCto=cry&&cry.inCto&&ctos.find(a=>a.id===cry.inCto);
   const T=[
    ['depenses','💸',past?'Dépenses ('+new Date(ao+'T12:00:00').toLocaleDateString('fr-FR',{month:'long',year:'numeric'})+')':'Dépenses (ce mois)',`<div class="v dn">−${eur2(dm.d)}</div><div class="m">Revenus ${eur2(dm.r)} · solde <span class="${cl(dm.r-dm.d)}">${eur2(dm.r-dm.d)}</span></div>`],
 
    ['pea','📈','PEA',acct(p)],
    ...ctos.map((a,i)=>ctoTile(a,cd[i])),
-   ['crypto','₿','Crypto',acct(cr)],
+   ['crypto','₿','Crypto'+(cr&&cr.total<.005&&cr.apports>0?' · clôturé':''),acct(cr)],
    ...(bkA.length?[['depenses','🏧','Comptes bancaires',`<div class="v">${eur2(sb)}</div>`+bkA.map(a=>`<div class="m">${esc(nm(a))}${brokerOf(a,A)?' · '+esc(brokerOf(a,A)):''} :<br><b>${eur2(balV(a))}</b></div>`).join('')]]:[]),
    ...(lvAll.length?[['livrets','🐖','Livrets',`<div class="v">${eur2(sl)}</div>`+(()=>{const li=lvA.map(a=>livAcc(Dv,a,at)),ok=li.some(x=>x.taux!=null),ti=li.reduce((t,x)=>t+x.acc,0);return ok?`<div class="m">Intérêts en cours : <b class="up">+${ti.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})} €</b></div>`:''})()+lvA.map(a=>`<div class="m">${esc(nm(a))}${brokerOf(a,A)?' · '+esc(brokerOf(a,A)):''} : <b>${eur2(balV(a))}</b></div>`).join('')+(lvC?`<div class="m">${lvC} livret${lvC>1?'s':''} clôturé${lvC>1?'s':''} (solde à 0)</div>`:'')]]:[]),
-   ['epargne','🎁','Épargne salariale',de.n?`<div class="v">${eur2(de.cur)}</div>`+Object.entries(de.plans).filter(([k,v])=>k&&Math.abs(+v||0)>=.005).sort((a,b)=>{const o=['PEE','PERCO','PEG'],i=o.indexOf(a[0]),j=o.indexOf(b[0]);return(i<0?9:i)-(j<0?9:j)}).map(([k,v])=>`<div class="m">${esc(k)} : <b>${eur2(v)}</b></div>`).join('')+(epCourt(Dv).length>1?epCourt(Dv).map(([n,v])=>`<div class="m">🏛️ ${esc(n)} : <b>${eur2(v)}</b></div>`).join(''):'')+pct(de.has&&de.tp>0?(de.cur+de.tr-de.tp)/de.tp*100:null):'<div class="m">Aucun versement saisi</div>'],
+   ['epargne','🎁','Épargne salariale'+(de.n&&de.has&&de.cur<.005?' · clôturé':''),de.n?`<div class="v">${eur2(de.cur)}</div>`+Object.entries(de.plans).filter(([k,v])=>k&&Math.abs(+v||0)>=.005).sort((a,b)=>{const o=['PEE','PERCO','PEG'],i=o.indexOf(a[0]),j=o.indexOf(b[0]);return(i<0?9:i)-(j<0?9:j)}).map(([k,v])=>`<div class="m">${esc(k)} : <b>${eur2(v)}</b></div>`).join('')+(epCourt(Dv).length>1?epCourt(Dv).map(([n,v])=>`<div class="m">🏛️ ${esc(n)} : <b>${eur2(v)}</b></div>`).join(''):'')+pct(de.has&&de.tp>0?(de.cur+de.tr-de.tp)/de.tp*100:null):'<div class="m">Aucun versement saisi</div>'],
    ...immoTiles(),
    ...(()=>{const E=endetHub(Dv,at);if(!E.n&&!(E.cr>0))return[];return[['immo','📊',"Taux d'endettement",E.taux==null?'<div class="m">Revenus (salaires) à renseigner</div>':`<div class="v ${E.taux>35?'dn':''}">${E.taux.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})} %</div><div class="m">Mensualités <b>${eur2(E.cr)}</b> / mois · revenus <b>${eur2(E.net)}</b> / mois</div>`+(E.taux>35?'<div class="m"><b class="dn">Au-dessus du seuil de 35 %</b></div>':'')]]})(),
    ];
   $('#tiles').innerHTML=T.map(([id,ic,t,b])=>`<button class="t${b.includes('À venir')?' soon':''}" data-go="${id}"><h3>${ic} ${t}</h3>${b}</button>`).join('');
   /* instantané du jour (points réels du graphique) */
+  const SG=structSig(A,D);
   if(!past&&p&&ct&&brut>0){const td=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10),sn=LS.g('hub_snap')||{},o=sn[td],b=Math.round(brut),n=Math.round(net);
-    if(!o||o.b!==b||o.n!==n){sn[td]={b,n};const ks=Object.keys(sn).sort();while(ks.length>900)delete sn[ks.shift()];LS.s('hub_snap',sn)}}
-  {const ni=Date.now(),si=LS.g('hub_snapi')||[],l=si[si.length-1],b=Math.round(brut*100)/100,n=Math.round(net*100)/100;if(!past&&brut>0&&(!l||ni-l[0]>=20*6e4||((l[1]!==b||l[2]!==n)&&ni-l[0]>=3*6e4))){si.push([ni,b,n]);const cut=ni-30*864e5;while(si.length&&(si[0][0]<cut||si.length>1500))si.shift();LS.s('hub_snapi',si)}}
+    if(!o||o.b!==b||o.n!==n||o.s!==SG){sn[td]={b,n,s:SG};const ks=Object.keys(sn).sort();while(ks.length>900)delete sn[ks.shift()];LS.s('hub_snap',sn)}}
+  {const ni=Date.now(),si=LS.g('hub_snapi')||[],l=si[si.length-1],b=Math.round(brut*100)/100,n=Math.round(net*100)/100;if(!past&&brut>0&&(!l||ni-l[0]>=20*6e4||((l[1]!==b||l[2]!==n||l[3]!==SG)&&ni-l[0]>=3*6e4))){si.push([ni,b,n,SG]);const cut=ni-30*864e5;while(si.length&&(si[0][0]<cut||si.length>1500))si.shift();LS.s('hub_snapi',si)}}
   const ST=past?stateAt(ao,A,D,cf,net_):null,now_=past?ST.total:net_?net:brut;
   const EP=evoPoints(net_,A,D,cf,now_);const ff=(f,st)=>evoFine(net_,A,D,cf,now_,f,st);ff.h=(a,b,u)=>evoHours(net_,A,D,cf,now_,a,b,u);ff.d=(f,t,m)=>evoDays(net_,A,D,cf,now_,f,t,m);drawEvo(EP,m=>perfActifs(A,D,cf,m),ff);drawTab(EP);
   let items=[['PEA','📈',p?p.total:0],['CTO','🏦',ct?ct.total:0],['Crypto','₿',cr?cr.total:0],['Épargne salariale','🎁',de.cur],['Comptes bancaires','🏧',sb],['Livrets','🐖',sl],['Immobilier','🏡',net_?immoNet:immoBrut,net_&&iv>0?'Bien estimé à '+eur(iv):'']];
@@ -656,7 +663,7 @@ const cryOpts=(a,A)=>'<option value="">Compte crypto dédié (hors CTO)</option>
 let DR=[]; /* brouillon des comptes : modifié dans la fenêtre, enregistré par Appliquer / OK */
 const delable=a=>(a.type==='CTO'&&a.id!=='cto')||isBk(a);
 function renderAccDlg(){const A=DR;
-  $('#accl').innerHTML=A.map(a=>`<div class="ar" data-id="${a.id}"><b>${TYI[a.type]} ${esc(a.type)}</b>${delable(a)?' <button type="button" data-del="1" style="float:right;padding:2px 8px">✕</button>':''}
+  $('#accl').innerHTML=A.map(a=>`<div class="ar" data-id="${a.id}"><b>${TYI[a.type]} ${esc(a.type)}</b>${delable(a)?' <button type="button" data-del="1" style="float:right;padding:2px 8px">✕</button>':''}${a.type==='CTO'?' <button type="button" data-clo="1" style="float:right;padding:2px 8px;margin-right:6px">'+(a.closed?'🔓 Rouvrir':'🔒 Clôturer')+'</button>':''}
     <input data-f="label" placeholder="Nom du compte${isBk(a)?' (ex. Compte courant)':' (facultatif)'}" value="${esc(a.label)}">
     <input data-f="broker" placeholder="${a.type==='Épargne salariale'?'Gestionnaire (ex. Amundi)':isBk(a)?'Banque (ex. Crédit Agricole)':'Courtier (ex. Boursorama)'}" value="${esc(a.broker)}">
     ${a.type==='Livret'?`<select data-f="rate"><option value="net"${livNetI(a)?' selected':''}>Taux net (Livret A, LDDS, LEP…)</option><option value="brut"${livNetI(a)?'':' selected'}>Taux brut (livret bancaire…)</option></select>`:isBk(a)?(a.type==='Compte bancaire'&&a.initDate?`<div class="d" style="margin:4px 0">✓ Solde initialisé : il se met à jour automatiquement selon les opérations (onglet Dépenses).</div>`:`<input data-f="balance" type="number" inputmode="decimal" step="0.01" placeholder="${a.type==='Compte bancaire'?'Solde de départ (€) — saisi une seule fois':'Solde actuel (€)'}" value="${a.balance!=null&&a.balance!==''?esc(a.balance):''}">`):''}
@@ -665,7 +672,9 @@ $('#accl').addEventListener('change',e=>{const el=e.target,row=el.closest('.ar')
   const a=DR.find(x=>x.id===row.dataset.id);if(!a)return;a[el.dataset.f]=el.dataset.f==='balance'?(parseFloat(el.value)||0):el.value.trim();
   if(el.dataset.f==='balance'&&a.type==='Compte bancaire'&&!a.initDate)a.initDate=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
   if(el.dataset.f==='label'){const sel=$('#accl select[data-f=inCto]');if(sel){const c=DR.find(x=>x.type==='Crypto');sel.innerHTML=cryOpts(c,DR)}}});
-$('#accl').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const id=b.closest('.ar').dataset.id,a=DR.find(x=>x.id===id);
+$('#accl').addEventListener('click',e=>{const cb=e.target.closest('[data-clo]');if(cb){const x=DR.find(q=>q.id===cb.closest('.ar').dataset.id);if(x){x.closed=!x.closed;renderAccDlg()}return}
+  const b=e.target.closest('[data-del]');if(!b)return;const id=b.closest('.ar').dataset.id,a=DR.find(x=>x.id===id);
+  if(a.type==='CTO'&&((LS.g(id+'_raw')||[]).length||LS.g(id+'_csv'))){if(confirm('Ce CTO a des opérations : il est clôturé (pas supprimé). Il reste affiché avec tout son historique dans le module CTO (liste déroulante) et dans l\'évolution du patrimoine.')){a.closed=true;renderAccDlg()}return}
   if(!confirm(isBk(a)?'Retirer ce compte de la liste ?':'Retirer ce CTO de la liste ? Ses données restent enregistrées.'))return;
   DR=DR.filter(x=>x.id!==id);DR.forEach(x=>{if(x.inCto===id)x.inCto=''});renderAccDlg()});
 const addAcc=(type,pre)=>{let n=1;while(DR.some(a=>a.id===pre+n))n++;DR.push({id:pre+n,type,broker:'',label:'',...(isBk({type})?{balance:0}:{})});renderAccDlg()};
