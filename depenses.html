@@ -672,7 +672,7 @@ function draw(){const c=CUR;if(!c||!c.R)return;const R=c.R,P=R.pts,n=P.length,bo
   $('#cp').textContent=fC(last)+CU();$('#cv').innerHTML=`<span class="${cls(dd)}">${arrow(dd)} ${fVar(dd,dp,fC)}</span> <span class="sub" style="font-weight:400">${c.rg==='1j'?'sur la journée':'sur la période'}</span>`+(R.hl?'':'<div class="sub" style="font-weight:400;font-size:11.5px">Plus haut / plus bas calculés sur les clôtures (mets à jour le script Google pour les extrêmes réels).</div>');
   const hs=P.map(p=>p[2]),ls=P.map(p=>p[3]),dmax=Math.max(...hs),dmin=Math.min(...ls),imax=hs.indexOf(dmax),imin=ls.indexOf(dmin);
   {const vtot=P.reduce((t,p)=>t+(p[4]||0),0),stc=(l,v,k)=>`<div><span>${l}</span><b${k?` class="${k}"`:''}>${v}</b></div>`;
-   $('#cv').insertAdjacentHTML('beforeend',`<div class="stats">${stc('Début',fC(P[0][1]))}${stc('+ Haut',fC(dmax))}${stc('+ Bas',fC(dmin))}${R.cl?stc('Clôture '+pad(new Date(R.cl).getHours())+':'+pad(new Date(R.cl).getMinutes()),fC(last)):stc('Dernier',fC(last))}${stc('Var.',SGP(dp)+nf(2).format(Math.abs(dp))+' %',cls(dd))}${dayPct(c.tk)!=null?stc('Jour',SGP(dayPct(c.tk))+nf(2).format(Math.abs(dayPct(c.tk)))+' %',cls(dayPct(c.tk))):''}${hasV?stc('Volume',fV(vtot)):''}</div>`)}
+   $('#cv').insertAdjacentHTML('beforeend',`<div class="stats">${stc('Début',fC(P[0][1]))}${stc('+ Haut',fC(dmax))}${stc('+ Bas',fC(dmin))}${R.cl?stc('Clôture '+pad(new Date(R.cl).getHours())+':'+pad(new Date(R.cl).getMinutes()),fC(last)):stc('Dernier',fC(last))}${hasV?stc('Volume',fV(vtot)):''}</div>`)}
   let lo=dmin,hi=dmax;if(R.ref!=null){lo=Math.min(lo,R.ref);hi=Math.max(hi,R.ref)}
   const sp=(hi-lo)||Math.abs(hi)*.02||1;lo-=sp*.08;hi+=sp*.08;
   const X=i=>pl+i*(Wd-pl-pr)/(n-1),Y=v=>pt+(hi-v)/(hi-lo)*(yb-pt);
@@ -688,15 +688,16 @@ function draw(){const c=CUR;if(!c||!c.R)return;const R=c.R,P=R.pts,n=P.length,bo
   const rl=R.ref!=null?`<line x1="${pl}" x2="${Wd-pr}" y1="${Y(R.ref).toFixed(1)}" y2="${Y(R.ref).toFixed(1)}" stroke="var(--mute)" stroke-dasharray="5 4"/>`:'';
   box.innerHTML=`<svg viewBox="0 0 ${Wd} ${Ht}" preserveAspectRatio="none"><defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:${col};stop-opacity:.28"/><stop offset="1" style="stop-color:${col};stop-opacity:0"/></linearGradient></defs>${gl}${xl}${rl}
    ${vb}<path d="${path}L${X(n-1).toFixed(1)} ${yb}L${pl} ${yb}Z" fill="url(#g)"/><path d="${path}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>
-   <line id="xl" y1="${pt}" y2="${Ht-pb}" stroke="var(--mute)" stroke-dasharray="3 3" style="display:none"/><circle id="xc" r="4.5" fill="${col}" stroke="var(--card)" stroke-width="2" style="display:none"/></svg><div id="tip"></div>`;
-  const sv=box.querySelector('svg'),tb=$('#tbar'),xl_=$('#xl'),xc=$('#xc');
+   <line id="xl" y1="${pt}" y2="${Ht-pb}" stroke="var(--mute)" stroke-dasharray="3 3" style="display:none"/><rect id="xv" fill="none" stroke="var(--ink)" stroke-width="1.3" rx="1" style="display:none"/><circle id="xc" r="4.5" fill="${col}" stroke="var(--card)" stroke-width="2" style="display:none"/></svg><div id="tip"></div>`;
+  const sv=box.querySelector('svg'),tb=$('#tbar'),xl_=$('#xl'),xc=$('#xc'),xv=$('#xv'),vmx=hasV?Math.max(...P.map(p=>p[4]||0)):0,bwx=Math.max(1,Math.min(14,(Wd-pl-pr)/n*.7)),vyx=Ht-pb;
   const show=i=>{const pv=i>0?P[i-1][1]:null,d=pv==null?null:P[i][1]-pv,p=pv?d/pv*100:0,s0=P[0][1],ds=P[i][1]-s0,ps=s0?ds/s0*100:0,cell=(l,v,k,w)=>`<div class="tc${w?' '+w:''}"><span>${l}</span><b${k?` class="${k}"`:''}>${v}</b></div>`;
     const h=hasV?'':'h';tb.classList.add('t2');
     tb.innerHTML=cell('Date',fTime(P[i][0],R,c.rg,true),'',h)+cell('Cours',fC(P[i][1])+CU(),'',h)+(hasV?cell('Volume',fV(P[i][4]||0)):'')+cell('Var.',d==null?'–':`${arrow(d)} ${fVar(d,p,fC)}`,d==null?'':cls(d),'h')+cell('Depuis le début',i===0?'–':`${arrow(ds)} ${fVar(ds,ps,fC)}`,i===0?'':cls(ds),'h');};
   show(n-1);
   const mv=e=>{const r=sv.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*Wd,i=Math.max(0,Math.min(n-1,Math.round((px-pl)/((Wd-pl-pr)/(n-1))))),x=X(i),y=Y(P[i][1]);
-    xl_.setAttribute('x1',x);xl_.setAttribute('x2',x);xc.setAttribute('cx',x);xc.setAttribute('cy',y);xl_.style.display=xc.style.display='';show(i)};
-  sv.onpointermove=mv;sv.onpointerdown=mv;sv.onpointerleave=e=>{if(e.pointerType==='touch')return;show(n-1);xl_.style.display=xc.style.display='none'}}
+    xl_.setAttribute('x1',x);xl_.setAttribute('x2',x);xl_.setAttribute('y2',vyx);xc.setAttribute('cx',x);xc.setAttribute('cy',y);xl_.style.display=xc.style.display='';
+    if(hasV&&P[i][4]>0){const h=Math.max(1,P[i][4]/vmx*(vh-6));xv.setAttribute('x',(x-bwx/2).toFixed(1));xv.setAttribute('width',bwx.toFixed(1));xv.setAttribute('y',(vyx-h).toFixed(1));xv.setAttribute('height',h.toFixed(1));xv.style.display=''}else xv.style.display='none';show(i)};
+  sv.onpointermove=mv;sv.onpointerdown=mv;sv.onpointerleave=e=>{if(e.pointerType==='touch')return;show(n-1);xl_.style.display=xc.style.display=xv.style.display='none'}}
 $('#chips').onclick=e=>{const b=e.target.closest('[data-r]');if(!b||!CUR)return;CUR.rg=b.dataset.r;loadChart()};
 $('#dok').onclick=()=>{if($('#d1').value&&$('#d2').value&&$('#d1').value<=$('#d2').value)loadChart()};
 $('#ccl').onclick=()=>$('#cdlg').close();
