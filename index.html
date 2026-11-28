@@ -85,12 +85,13 @@ dialog .hint{color:var(--mut);font-size:12px;margin:6px 0 0}
 #rep .sl{transition:opacity .2s,stroke-width .2s;cursor:pointer}#rep .sl.dim{opacity:.28}@media(hover:hover){#rep .sl:hover{stroke-width:29}}
 #rep .ctr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center;padding:0 46px}
 #rep .ctr small{color:var(--mut);font-size:11px;line-height:1.2;letter-spacing:.02em}#rep .ctr b{font-size:1.3rem;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}#rep .ctr em{font-style:normal;font-size:12px;color:var(--mut);min-height:14px}
-#rep .lg{flex:1;min-width:230px;display:flex;flex-direction:column;gap:8px}
-#rep .li{display:grid;grid-template-columns:36px 1fr auto;grid-template-areas:"ic nm am" "pb pb pb";align-items:center;gap:2px 12px;padding:11px 13px;border-radius:16px;border:1px solid var(--line);background:color-mix(in srgb,var(--card) 82%,var(--bg));box-shadow:0 1px 2px rgba(15,23,42,.05);transition:background .15s,border-color .15s,box-shadow .15s,transform .15s;cursor:default}
+button.t.ctrd,button.t.ctrd *{text-align:center}button.t.ctrd h3{justify-content:center}button.t.ctrd .v,button.t.ctrd .m{display:block;text-align:center}
+#rep .lg{flex:1;min-width:230px;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start}
+#rep .li{display:grid;grid-template-columns:32px minmax(0,1fr);grid-template-areas:"ic nm" "am am" "pb pb";align-items:center;gap:4px 8px;padding:10px;min-width:0;border-radius:16px;border:1px solid var(--line);background:color-mix(in srgb,var(--card) 82%,var(--bg));box-shadow:0 1px 2px rgba(15,23,42,.05);transition:background .15s,border-color .15s,box-shadow .15s,transform .15s;cursor:default}
 #rep .li.on{background:color-mix(in srgb,var(--acc) 8%,var(--card));border-color:color-mix(in srgb,var(--acc) 55%,var(--line));box-shadow:0 6px 16px rgba(2,132,199,.16);transform:translateY(-1px)}@media(hover:hover){#rep .li:hover{background:color-mix(in srgb,var(--acc) 6%,var(--card));border-color:color-mix(in srgb,var(--acc) 35%,var(--line));box-shadow:0 4px 12px rgba(15,23,42,.1)}}
-#rep .li .ic{grid-area:ic;width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:18px}
-#rep .li .nm{grid-area:nm;min-width:0;display:flex;flex-direction:column;font-size:14px;font-weight:600}#rep .li .nm small{color:var(--mut);font-size:11.5px;font-weight:400}
-#rep .li .am{grid-area:am;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:3px;font-variant-numeric:tabular-nums}#rep .li .am b{font-size:14.5px}#rep .li .am em{font-style:normal;font-size:12px}#rep .li .am em i{font-style:normal;display:inline-block;padding:1px 9px;border-radius:999px;font-size:11.5px;font-weight:700;letter-spacing:.01em}
+#rep .li .ic{grid-area:ic;width:32px;height:32px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:18px}
+#rep .li .nm{grid-area:nm;min-width:0;display:flex;flex-direction:column;font-size:13px;font-weight:600;overflow-wrap:anywhere}#rep .li .nm small{color:var(--mut);font-size:11.5px;font-weight:400}
+#rep .li .am{grid-area:am;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:3px;font-variant-numeric:tabular-nums}#rep .li .am b{font-size:14.5px}#rep .li .am em{font-style:normal;font-size:12px}#rep .li .am em i{font-style:normal;display:inline-block;padding:1px 9px;border-radius:999px;font-size:11.5px;font-weight:700;letter-spacing:.01em}
 #rep .li .pb{grid-area:pb;height:8px;border-radius:999px;background:color-mix(in srgb,var(--line) 75%,transparent);box-shadow:inset 0 1px 2px rgba(15,23,42,.1);overflow:hidden;margin-top:8px}#rep .li .pb u{display:block;height:100%;border-radius:999px;text-decoration:none;min-width:8px}
 #tbw{overflow:auto;max-height:420px;margin-top:8px;border:1px solid var(--line);border-radius:12px}
 #tbw table{border-collapse:collapse;width:100%;min-width:340px}
@@ -438,7 +439,7 @@ function drawEvo(all,pf,ff){
 const RCOL=['#0ea5e9','#8b5cf6','#f59e0b','#10b981','#14b8a6','#ec4899','#f97316'];
 const NCOL={'PEA':'#0ea5e9','CTO':'#8b5cf6','Crypto':'#f59e0b','Épargne salariale':'#10b981','Comptes bancaires':'#14b8a6','Livrets':'#ec4899','Immobilier':'#fb7185'};
 const lite=(h,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)+(255-parseInt(h.slice(i,i+2),16))*k).toString(16).padStart(2,'0')).join('');
-const heroNum=v=>{const t=eur(v),m=t.match(/^(.*?)[\s\u00a0\u202f]*€$/);return m?m[1]+'<span class="cu">€</span>':esc(t)};
+const heroNum=v=>{const t=eur2(v),m=t.match(/^(.*?)[\s\u00a0\u202f]*€$/);return m?m[1]+'<span class="cu">€</span>':esc(t)};
 function drawRep(items,net_){
   const el=$('#rep'),L=items.map((x,i)=>({n:x[0],ic:x[1],v:x[2],s:x[3]||'',c:NCOL[x[0]]||RCOL[i%RCOL.length]})).filter(x=>x.v>0.5),T=L.reduce((s,x)=>s+x.v,0);
   if(!T){el.innerHTML='<div class="hd"><h2>🥧 Répartition du patrimoine</h2></div><div class="sub" style="margin-top:6px">Pas encore de données.</div>';return}
@@ -514,13 +515,6 @@ function renderHome(){
   document.querySelectorAll('#sw button').forEach(b=>b.classList.toggle('on',b.dataset.m===(net_?'net':'brut')));
   $('#hl').textContent=net_?'Patrimoine net':'Patrimoine brut';
   $('#totsub').textContent='';
-  /* épargne salariale : gain = valeur actuelle + retraits − versements placés (seulement si le solde réel est renseigné) */
-  /* immobilier : gain = valeur − restant dû − argent réellement sorti (apport + capital, intérêts et assurances payés), comme sur les tuiles des biens */
-  const immoGA=()=>{const AB_=Array.isArray(D.biens)?D.biens:[],PR=Dv.prets||[];let g=0,a=0;
-    if(!AB_.length){if(imOk&&hasIm&&iv>0){const co=ia+di.paid+di.ip+di.ass;if(co>0){g+=iv-di.crd-co;a+=co}}return{g,a}}
-    AB_.filter(b=>owned(b,(D.prets||[]).filter(p=>p.bien===b.id))).forEach(b=>{const L=PR.filter(p=>p.bien===b.id),d=crdPrets({...Dv,prets:L},at),k=(+b.part>0&&+b.part<=100?+b.part:100)/100,val=(+b.valeur||0)*k,co=(+b.apport||0)+d.paid+d.ip+d.ass;if(val>0&&co>0){g+=val-d.crd-co;a+=co}});return{g,a}};
-  {const IG=immoGA(),EG=de.has&&de.tp>0?{g:de.cur+de.tr-de.tp,a:de.tp}:{g:0,a:0},tg=(p?p.gain:0)+(ct?ct.gain:0)+(cr?cr.gain:0)+IG.g+EG.g,ta=(p?p.apports||0:0)+(ct?ct.apports||0:0)+(cr?cr.apports||0:0)+IG.a+EG.a,tp=ta>0?tg/ta*100:null,tr=$('#trend');
-   if(tp==null||!isFinite(tp)){tr.hidden=true}else{const k=tg>=0?'up':'dn';tr.hidden=false;tr.className='tr '+k;tr.innerHTML='<i></i><b>'+(tg<0?'−':'+')+eur(Math.abs(tg))+' · '+(tg<0?'−':'+')+Math.abs(tp).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' %</b>'}}
   const cl=v=>v>0?'up':v<0?'dn':'';
   const pct=v=>v==null||!isFinite(v)?'':`<div class="m"><b class="${cl(v)}">${v>0?'▲':v<0?'▼':'■'} ${v<0?'−':'+'}${Math.abs(v).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})} %</b></div>`,
     acct=c=>c?`<div class="v">${eur2(c.total)}</div>`+pct(c.apports>0?c.gain/c.apports*100:null):`<div class="m">${past?'Aucune donnée à cette date':'Pas encore de données'}</div>`,
@@ -550,7 +544,7 @@ function renderHome(){
    ...immoTiles(),
    ...(()=>{const E=endetHub(Dv,at);if(!E.n&&!(E.cr>0))return[];return[['immo','📊',"Taux d'endettement",E.taux==null?'<div class="m">Revenus (salaires) à renseigner</div>':`<div class="v ${E.taux>35?'dn':''}">${E.taux.toLocaleString('fr-FR',{maximumFractionDigits:1})} %</div><div class="m">Mensualités <b>${eur2(E.cr)}</b> / mois · revenus <b>${eur2(E.net)}</b> / mois</div>`+(E.taux>35?'<div class="m"><b class="dn">Au-dessus du seuil de 35 %</b></div>':'')]]})(),
    ];
-  $('#tiles').innerHTML=T.map(([id,ic,t,b])=>`<button class="t${b.includes('À venir')?' soon':''}" data-go="${id}"><h3>${ic} ${t}</h3>${b}</button>`).join('');
+  $('#tiles').innerHTML=T.map(([id,ic,t,b])=>`<button class="t${b.includes('À venir')?' soon':''}${t==='Comptes bancaires'?' ctrd':''}" data-go="${id}"><h3>${ic} ${t}</h3>${b}</button>`).join('');
   /* instantané du jour (points réels du graphique) */
   if(!past&&p&&ct&&brut>0){const td=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10),sn=LS.g('hub_snap')||{},o=sn[td],b=Math.round(brut),n=Math.round(net);
     if(!o||o.b!==b||o.n!==n){sn[td]={b,n};const ks=Object.keys(sn).sort();while(ks.length>900)delete sn[ks.shift()];LS.s('hub_snap',sn)}}
