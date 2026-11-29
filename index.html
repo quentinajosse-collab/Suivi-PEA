@@ -177,6 +177,8 @@ body.demo-on #demo{background:color-mix(in srgb,#7c3aed 16%,transparent);color:#
 #tiles .ov2-per>div{padding:3px 2px}#tiles .ov2-per .v{font-size:clamp(.78rem,3.4vw,1rem)}
 #tiles .ov2:not(.det) .m.x{display:none}
 .tdb{all:unset;cursor:pointer;display:block;margin:8px 0 0 auto;padding:3px 10px;border-radius:999px;border:1px solid var(--line);font-size:11px;font-weight:600;color:var(--mut)}
+/* valeurs en gras */
+.bc .br span:last-child,td,.t .m b,.ov2-row .m b{font-weight:800}
 </style>
 </head>
 <body>
@@ -582,7 +584,7 @@ function renderHome(){
    ...(lvAll.length?[['livrets','🐖','Livrets',`<div class="v">${eur2(sl)}</div>`+(()=>{const li=lvA.map(a=>livAcc(Dv,a,at)),ok=li.some(x=>x.taux!=null),ti=li.reduce((t,x)=>t+x.acc,0);return ok?`<div class="m">Intérêts en cours : <b class="up">+${ti.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})} €</b></div>`:''})()+lvA.map(a=>`<div class="m">${esc(nm(a))}${brokerOf(a,A)?' · '+esc(brokerOf(a,A)):''} : <b>${eur2(balV(a))}</b></div>`).join('')+(lvC?`<div class="m">${lvC} livret${lvC>1?'s':''} clôturé${lvC>1?'s':''} (solde à 0)</div>`:'')]]:[]),
    ['epargne','🎁','Épargne salariale'+(de.n&&de.has&&de.cur<.005?' · clôturé':''),de.n?`<div class="v">${eur2(de.cur)}</div>`+Object.entries(de.plans).filter(([k,v])=>k&&Math.abs(+v||0)>=.005).sort((a,b)=>{const o=['PEE','PERCO','PEG'],i=o.indexOf(a[0]),j=o.indexOf(b[0]);return(i<0?9:i)-(j<0?9:j)}).map(([k,v])=>`<div class="m">${esc(k)} : <b>${eur2(v)}</b></div>`).join('')+(epCourt(Dv).length>1?epCourt(Dv).map(([n,v])=>`<div class="m">🏛️ ${esc(n)} : <b>${eur2(v)}</b></div>`).join(''):'')+pct(de.has&&de.tp>0?(de.cur+de.tr-de.tp)/de.tp*100:null):'<div class="m">Aucun versement saisi</div>'],
    ...immoTiles(),
-   ...(()=>{const E=endetHub(Dv,at);if(!E.n&&!(E.cr>0))return[];return[['immo','📊',"Taux d'endettement",E.taux==null?'<div class="m">Revenus (salaires) à renseigner</div>':`<div class="v ${E.taux>35?'dn':''}">${E.taux.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})} %</div><div class="m">Mensualités <b>${eur2(E.cr)}</b> / mois · revenus <b>${eur2(E.net)}</b> / mois</div>`+(E.taux>35?'<div class="m"><b class="dn">Au-dessus du seuil de 35 %</b></div>':'')]]})(),
+   ...(()=>{const E=endetHub(Dv,at);if(!E.n&&!(E.cr>0))return[];return[['immo','📊',"Taux d'endettement",E.taux==null?'<div class="m">Revenus (salaires) à renseigner</div>':`<div class="v ${E.taux>35?'dn':''}">${E.taux.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})} %</div><div class="m">Mensualités <b>${eur2(E.cr)}</b> / mois</div><div class="m">Revenus <b>${eur2(E.net)}</b> / mois</div>`+(E.taux>35?'<div class="m"><b class="dn">Au-dessus du seuil de 35 %</b></div>':'')]]})(),
    ];
   /* Vue d'ensemble : même format que les autres modules (grand chiffre, répartition, 3 colonnes, sections) */
   {const grp=([id,ic])=>id==='livrets'||ic==='🏧'?'li':id==='depenses'?'dp':id==='immo'?'im':'pl',
@@ -618,7 +620,7 @@ function renderHome(){
   $('#acc').innerHTML='<h2>🏛️ Mes comptes par courtier</h2>'+ks.map(k=>{const L=G[k],tot=L.reduce((s,a)=>s+(val(a)||0),0);
     return `<div class="bc"><div class="bh"><span>${k?esc(k):'Courtier non renseigné'}</span><span>${eur2(tot)}</span></div>`+L.map(a=>{const v=val(a);
       const r=v==null?'–':eur2(v);
-      return `<div class="br"><span>${TYI[a.type]} ${esc(nm(a))}</span><span>${r}</span></div>`}).join('')+'</div>'}).join('')+'<div class="sub">Courtiers et comptes : ⚙️ Réglages.</div>';
+      return `<div class="br"><span>${TYI[a.type]} ${esc(nm(a))}</span><span>${r}</span></div>`}).join('')+'</div>'}).join('');
   $('#asof').onchange=e=>{const v=e.target.value;if(!v||v<'1990')return; /* saisie en cours */ASOF=v<tdy()?v:null;renderHome()};$('#asoft').onclick=()=>{ASOF=null;renderHome()};
   $('#sw').onclick=e=>{const b=e.target.closest('button');if(b){CF.v={...CF.v,mode:b.dataset.m};renderHome()}};
   $('#tiles').onclick=e=>{const b=e.target.closest('[data-go]');if(b){const[i,sb]=b.dataset.go.split('@');go(i,sb,true)}};
@@ -643,7 +645,7 @@ async function token(){
 function localData(){try{return JSON.parse(localStorage.getItem(DK))}catch{return null}}
 async function sync(){
   const s=sbs();
-  if(!(s.url&&s.refresh)){dot('err','Non connecté à Supabase : se connecter dans ⚙️ Réglages');setSy('Dépenses : sauvegarde locale uniquement (connexion Supabase à faire dans ⚙️ Réglages).');return}
+  if(!(s.url&&s.refresh)){dot('err','Non connecté à Supabase : se connecter dans ⚙️ Réglages');setSy('');return}
   if(!navigator.onLine){dot('off','Hors connexion — synchronisation au retour du réseau');setSy('Hors connexion : les modifications sont gardées et seront envoyées au retour du réseau.');return}
   if(busy)return;busy=true;
   try{
@@ -702,7 +704,7 @@ $('#sbsend').onclick=async()=>{LS.s('sb',{...sbs(),url:gv('#sbu').trim().replace
 $('#sbok').onclick=async()=>{try{const j=await api('/auth/v1/verify',{method:'POST',body:JSON.stringify({type:'email',email:sbs().email,token:gv('#sbc').trim()})});
   LS.s('sb',{...sbs(),access:j.access_token,refresh:j.refresh_token,uid:j.user.id,exp:Math.floor(Date.now()/1000)+(j.expires_in||3600)});
   $('#sbcode').hidden=true;sbst('Connecté ✓');later(300)}catch(e){sbst('Code invalide ou expiré : '+e.message)}};
-$('#sbout').onclick=()=>{LS.s('sb',{...sbs(),access:null,refresh:null,uid:null});sbst('Déconnecté.');dot('err','Non connecté à Supabase');setSy('Dépenses : sauvegarde locale uniquement.')};
+$('#sbout').onclick=()=>{LS.s('sb',{...sbs(),access:null,refresh:null,uid:null});sbst('Déconnecté.');dot('err','Non connecté à Supabase');setSy('')};
 function accSave(list,apply=true){LS.s('hub_acc',{list});AM={...AM,t:Date.now()};LS.s('hub_acc_m',AM);if(apply){buildMods();renderNav();renderHome();go(cur);later(500)}}
 const cryOpts=(a,A)=>'<option value="">Compte crypto dédié (hors CTO)</option>'+A.filter(x=>x.type==='CTO').map(x=>`<option value="${x.id}"${a.inCto===x.id?' selected':''}>Dans le CTO « ${esc(nm(x))} »</option>`).join('');
 let DR=[]; /* brouillon des comptes : modifié dans la fenêtre, enregistré par Appliquer / OK */

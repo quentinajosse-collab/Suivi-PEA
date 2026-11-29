@@ -343,6 +343,9 @@ div.pea-duo div.pea-duo-item.tint{background:color-mix(in srgb,var(--c) 10%,#fff
 .sm-ba small{display:block;font-size:.6rem;font-weight:700;text-transform:uppercase;color:#94a3b8}
 .sm-ba .av{font-size:.92rem;font-weight:600;color:#64748b}.sm-ba .to{text-align:right}.sm-ba .ap{font-size:1.18rem;font-weight:800;color:#0f172a}
 .sm-ph{padding:24px 18px;border:1.5px dashed #cbd5e1;border-radius:16px;background:#fff;text-align:center;color:#64748b;font-size:.88rem;font-weight:600}.sm-ph .i{font-size:1.6rem;margin-bottom:6px}
+/* valeurs en gras */
+td,td .ca .rv,.hm2 .yl,.hm2 .hc,.hm2 .hm2cb span,.mtr .mv{font-weight:700!important}
+header.pg h1#ttl{font-size:clamp(1.05rem,5.4vw,2.2rem)!important;letter-spacing:-.03em;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -954,7 +957,7 @@ function ovX(v){
     <div class="ov2-rows">${ovRow('Plus-Value Latente',oGE(pnl),oDP(pl),0,ovSign(pnl))}${ovRow('Plus-Value Actée',oGE(real),pa!=null?oDP(pa):null,0,ovSign(real))}${ovRow('Dividendes Reçus',oGE(dv),pd!=null?oDP(pd):null)}${ovRow('Frais Totaux',oGE(fees),pf!=null?pf.toFixed(2).replace('.',',')+'%':null,1)}${ovRow('Rendement sur cours',rc,dam!=null?oDE(dam):null)}${ovRow('Rendement sur coût',rk,dam!=null?oDE(dam):null)}</div>
   </div></div></details>
   <details class="exp" open><summary>🎯 Objectif</summary><div class="in">
-    <div class="sbox"><div class="ocols">${num('yearly_target','Valeur visée (€)',T,1,0)}<div><label>Date de fin</label><div class="din"><input type="date" data-cfg="objectif_fin" value="${fin}" min="2000-01-01" max="2100-12-31"></div></div>${num('objectif_perf','Performance / an (%)',pfo.toFixed(1),.5,-50,100)}</div></div>
+    <div class="sbox"><div class="ocols">${num('yearly_target','Valeur visée (€)',T,1,0)}<div><label>Date de fin</label><div class="din"><input type="date" data-cfg="objectif_fin" value="${fin}" min="2000-01-01" max="2100-12-31"></div></div>${num('objectif_perf','Perf / an (%)',pfo.toFixed(1),.5,-50,100)}</div></div>
     ${body}</div></details>`;
   if(!H)setTimeout(ensureHist,0);
   if(!S.cfgOk)setTimeout(cfgLoad,0)}
