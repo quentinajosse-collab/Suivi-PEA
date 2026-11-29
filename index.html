@@ -79,7 +79,7 @@ dialog .hint{color:var(--mut);font-size:12px;margin:6px 0 0}
 .cd h2{font-size:1rem;margin:0}
 .evr{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:10px}.evr button{all:unset;cursor:pointer;text-align:center;padding:7px 0;border-radius:999px;font-size:12px;font-weight:600;color:var(--mut)}.evr button.on{background:var(--acc);color:#fff}.evc{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap;justify-content:center;font-size:12px;color:var(--mut)}.evc input{font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--txt)}
 .rg{display:inline-flex;gap:4px;flex:none}.rg button{all:unset;cursor:pointer;padding:3px 10px;border-radius:999px;font-size:12px;color:var(--mut);border:1px solid var(--line)}.rg button.on{background:var(--acc);border-color:var(--acc);color:#fff}
-#rep .tot{margin-top:10px;font-size:1.5rem;font-weight:800;letter-spacing:-.02em;text-align:center}
+#rep .hd{justify-content:center;text-align:center}#rep .tot{margin-top:10px;font-size:1.5rem;font-weight:800;letter-spacing:-.02em;text-align:center}
 #rep .bars{margin:8px 0 14px}#rep .br1{padding:5px 6px;border-radius:8px;cursor:pointer}
 #rep .br1 .h{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:0 8px;font-size:13px}#rep .br1 .h b{margin-left:auto;white-space:nowrap;font-weight:800;font-variant-numeric:tabular-nums}
 #rep .tr1{height:9px;border-radius:5px;background:rgba(100,116,139,.18);margin-top:4px;overflow:hidden}#rep .tr1 i{display:block;height:100%;min-width:3px;border-radius:5px}
@@ -175,6 +175,18 @@ body.demo-on #demo{background:color-mix(in srgb,#7c3aed 16%,transparent);color:#
 .tdb{all:unset;cursor:pointer;display:block;margin:8px 0 0 auto;padding:3px 10px;border-radius:999px;border:1px solid var(--line);font-size:11px;font-weight:600;color:var(--mut)}
 /* valeurs en gras */
 .bc .br span:last-child,td,.t .m b,.ov2-row .m b{font-weight:800}
+#tiles .ov2 .bars{margin:0;padding:2px 8px 10px}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap">
+<style id="uni">
+/* Uniformisation : même police (Inter / Manrope), mêmes titres et valeurs en gras partout */
+html body h1,html body header h1,html body header.pg h1#ttl,html body main>h1,html body .top h1{font-family:'Inter',-apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;font-weight:800!important;font-size:clamp(1.5rem,6.6vw,2.1rem)!important;letter-spacing:-.03em!important;line-height:1.15!important;color:#0f172a!important;-webkit-text-fill-color:#0f172a!important;background:none!important;padding-top:0!important}
+.pea-tbl td,.ov2 .v,.ov2 .d,.mtv,.mtd,.op .am,.bar .v,.kpi b{font-family:'Manrope','Inter',system-ui,sans-serif;font-variant-numeric:tabular-nums lining-nums}
+.pea-tbl td,.ov2 .v,.mtv,.op .am,.bar .v,.kpi b{font-weight:800}
+.pea-tbl td{font-weight:700}
+.ov2 .d,.mtd{font-weight:700}
+.ov2 .n,.ov2 .d.n,.mtd.n{color:#475569}
 </style>
 </head>
 <body>
@@ -478,11 +490,11 @@ function drawRep(items,net_){
   const el=$('#rep'),L=items.map((x,i)=>({n:x[0],ic:x[1],v:x[2],s:x[3]||'',c:NCOL[x[0]]||RCOL[i%RCOL.length]})).filter(x=>x.v>0.5),T=L.reduce((s,x)=>s+x.v,0);
   if(!T){el.innerHTML='<div class="hd"><h2>📊 Répartition du patrimoine</h2></div><div class="sub" style="margin-top:6px">Pas encore de données.</div>';return}
   L.sort((a,b)=>b.v-a.v);
-  const max=L[0].v,pc=x=>(x.v/T*100).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1})+' %';
+  const max=L[0].v,pc=x=>(x.v/T*100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' %';
   el.innerHTML=`<div class="hd"><div><h2>📊 Répartition du patrimoine</h2><div class="sub">${net_?'Par actif · immobilier en capital net':'Par actif · valeur brute'}</div></div></div>
    <div class="tot">${eur2(T)}</div>
    <div class="bars">${L.map((x,i)=>`<div class="br1 ri" data-i="${i}"><div class="h"><span>${x.ic} ${esc(x.n)}</span><b>${eur2(x.v)} · ${pc(x)}</b></div><div class="tr1"><i style="width:${(x.v/max*100).toFixed(2)}%;background:${x.c}"></i></div></div>`).join('')}</div>
-   <div class="lg"><div class="ov2"><div class="ov2-rows c2">${L.map((x,i)=>`<div class="ov2-row ri" data-i="${i}"><span class="l"><span class="ov2-dot" style="background:${x.c}"></span>${x.ic} ${esc(x.n)}</span><span class="v">${eur2(x.v)}</span><div class="m"><b style="color:${x.c}">${pc(x)}</b></div></div>`).join('')}</div></div></div>`;
+`;
   const hl=i=>el.querySelectorAll('.ri').forEach(c=>c.classList.toggle('on',i!=null&&+c.dataset.i===i));
   let sel=null;el.querySelectorAll('.ri').forEach(n=>{const i=+n.dataset.i;n.onpointerenter=e=>{if(e.pointerType==='mouse')hl(i)};n.onpointerleave=e=>{if(e.pointerType==='mouse')hl(sel)};n.onclick=()=>{sel=sel===i?null:i;hl(sel)}})}
 /* ---------- Récapitulatif du patrimoine : 31 décembre de chaque année / fin de chaque mois ---------- */
@@ -587,9 +599,18 @@ function renderHome(){
     kv=[['Placements',plT,'#0284c7'],['Livrets',sl,'#0d9488'],['Comptes bancaires',sb,'#7c3aed']].map(([l,v,c])=>`<div><span class="l"><span class="ov2-dot" style="background:${c}"></span>${l}</span><span class="v">${eur(v)}</span></div>`).join(''),
     mk=b=>b.includes('<div class="v')?b.replace(/<div class="m">(.*?)<\/div>/g,(s,i)=>/[▲▼■]|saisir|Au-dessus|clôturé|Pas encore|Aucun/.test(i)?s:'<div class="m x">'+i+'</div>'):b,
     sec=(g,ttl)=>{const L=T.filter(x=>grp(x)===g);return L.length?`<h4>${ttl}</h4><div class="ov2-rows c2">${L.map(([id,ic,t,b])=>`<div class="ov2-row" data-go="${id}"><span class="l">${ic} ${t}</span>${mk(b)}</div>`).join('')}</div>`:''},
+fb=(()=>{const NC=NCOL,R=[];
+    if(p&&p.total>.5)R.push({n:'PEA',ic:'📈',v:p.total,c:NC['PEA'],go:'pea'});
+    ctos.forEach((a,i)=>{const c=cd[i];if(c&&c.total>.5)R.push({n:nm(a),ic:'🏦',v:c.total,c:NC['CTO'],go:'cto@'+a.id})});
+    if(cr&&cr.total>.5)R.push({n:'Crypto',ic:'₿',v:cr.total,c:NC['Crypto'],go:'crypto'});
+    if(de.cur>.5)R.push({n:'Épargne salariale',ic:'🎁',v:de.cur,c:NC['Épargne salariale'],go:'epargne'});
+    if(sb>.5)R.push({n:'Comptes bancaires',ic:'🏧',v:sb,c:NC['Comptes bancaires'],go:'depenses'});
+    if(sl>.5)R.push({n:'Livrets',ic:'🐖',v:sl,c:NC['Livrets'],go:'livrets'});
+    const Tt=R.reduce((t,x)=>t+x.v,0);if(!Tt)return'';R.sort((a,b)=>b.v-a.v);const mx=R[0].v;
+    return`<h4>📊 Répartition du patrimoine financier</h4><div class="bars">${R.map(x=>`<div class="br1 ri" data-go="${x.go}"><div class="h"><span>${x.ic} ${esc(x.n)}</span><b>${eur2(x.v)} · ${(x.v/Tt*100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})} %</b></div><div class="tr1"><i style="width:${(x.v/mx*100).toFixed(2)}%;background:${x.c}"></i></div></div>`).join('')}</div>`})(),
     dpT=T.find(x=>grp(x)==='dp'),dpS=dm.r-dm.d,
     dp=dpT?`<h4>${dpT[1]} ${dpT[2]}</h4><div class="ov2-per">${[['Revenus',dm.r,''],['Dépenses',dm.d,'dn'],['Solde',dpS,dpS<0?'dn':'up']].map(([l,v,c])=>`<div data-go="depenses"><span class="l">${l}</span><span class="v ${c}">${eur(v)}</span></div>`).join('')}</div>`:'';
-   const det=!!LS.g('hub_tdet');$('#tiles').innerHTML=`<div class="ov2${det?' det':''}"><div class="ov2-top"><div><span class="l">Patrimoine financier · hors immobilier</span><span class="v big">${eur2(fin)}</span></div>${chip}${spl}<div class="ov2-kv">${kv}</div><button type="button" class="tdb" id="tdet">${det?'Masquer le détail ▴':'Voir le détail ▾'}</button></div>${sec('pl','📈 Placements')}${sec('li','🏧 Liquidités')}${sec('im','🏡 Immobilier et crédits')}${dp}</div>`;$('#tdet').onclick=()=>{const o=$('#tiles .ov2'),v=!o.classList.contains('det');o.classList.toggle('det',v);LS.s('hub_tdet',v);$('#tdet').textContent=v?'Masquer le détail ▴':'Voir le détail ▾'}}
+   const det=!!LS.g('hub_tdet');$('#tiles').innerHTML=`<div class="ov2${det?' det':''}"><div class="ov2-top"><div><span class="l">Patrimoine financier · hors immobilier</span><span class="v big">${eur2(fin)}</span></div>${chip}${spl}<div class="ov2-kv">${kv}</div><button type="button" class="tdb" id="tdet">${det?'Masquer le détail ▴':'Voir le détail ▾'}</button></div>${fb}${sec('im','🏡 Immobilier et crédits')}${dp}</div>`;$('#tdet').onclick=()=>{const o=$('#tiles .ov2'),v=!o.classList.contains('det');o.classList.toggle('det',v);LS.s('hub_tdet',v);$('#tdet').textContent=v?'Masquer le détail ▴':'Voir le détail ▾'}}
   /* instantané du jour (points réels du graphique) */
   const SG=structSig(A,D);
   if(!past&&p&&ct&&brut>0){const td=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10),sn=LS.g('hub_snap')||{},o=sn[td],b=Math.round(brut),n=Math.round(net);

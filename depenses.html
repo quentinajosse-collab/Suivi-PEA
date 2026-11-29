@@ -282,6 +282,18 @@ details.exp .in>.card{margin:0}
 /* valeurs en gras */
 td,.hl>span{font-weight:700}
 .ov2-kv:has(>div:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+.ov2-rows.ctr>.ov2-row:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:50%}.ov2-rows.ctr>.ov2-row:last-child:nth-child(odd):not(:first-child){border-top:1px solid rgba(100,116,139,.18)}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap">
+<style id="uni">
+/* Uniformisation : même police (Inter / Manrope), mêmes titres et valeurs en gras partout */
+html body h1,html body header h1,html body header.pg h1#ttl,html body main>h1,html body .top h1{font-family:'Inter',-apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;font-weight:800!important;font-size:clamp(1.5rem,6.6vw,2.1rem)!important;letter-spacing:-.03em!important;line-height:1.15!important;color:#0f172a!important;-webkit-text-fill-color:#0f172a!important;background:none!important;padding-top:0!important}
+.pea-tbl td,.ov2 .v,.ov2 .d,.mtv,.mtd,.op .am,.bar .v,.kpi b{font-family:'Manrope','Inter',system-ui,sans-serif;font-variant-numeric:tabular-nums lining-nums}
+.pea-tbl td,.ov2 .v,.mtv,.op .am,.bar .v,.kpi b{font-weight:800}
+.pea-tbl td{font-weight:700}
+.ov2 .d,.mtd{font-weight:700}
+.ov2 .n,.ov2 .d.n,.mtd.n{color:#475569}
 </style>
 </head>
 <body>
@@ -1948,16 +1960,17 @@ if(new URLSearchParams(location.search).get("m")==="watchlist"){const src=docume
 <dialog id="dlgOe"><form method="dialog" id="frmOe">
  <div class="row" style="justify-content:space-between;margin:0 0 6px"><h3 id="oeTitle" style="margin:0">📝 Nouvelle opération</h3><button type="button" class="sec" id="oeX" style="padding:6px 12px" aria-label="Fermer">✕</button></div>
  <div class="d" id="oeCap" style="margin:0 0 8px">Sélectionne un type d'opération pour afficher le formulaire correspondant.</div>
- <select id="oeType"><option value="" selected disabled hidden>Choisis un type d'opération…</option><option value="achat">🛒 Achat</option><option value="vente">📤 Vente</option><option value="div">💶 Dividende réinvesti</option></select>
+ <select id="oeType"><option value="" selected disabled hidden>Choisis un type d'opération…</option><option value="achat">🛒 Achat</option><option value="vente">📤 Vente</option><option value="div">💶 Dividende réinvesti</option><option value="retrait">➖ Retrait</option></select>
  <div id="oeBody" class="hide">
-  <label>Fonds</label><select id="oeSel" required></select>
+  <div id="oeFW"><label>Fonds</label><select id="oeSel" required></select></div>
   <div id="oeNomW" class="hide"><label>Nom du nouveau fonds</label><input id="oeNom" type="text" list="mvFonds" autocomplete="off"></div>
   <div class="d" id="oeHint"></div>
-  <label>Ticker <small>(facultatif)</small></label><input id="oeTk" type="text" autocomplete="off" autocapitalize="characters">
-  <label>Plan</label><select id="oePlan"><option value="PEE">PEE</option><option value="PERCO">PERCO</option><option value="PEG">PEG</option></select>
-  <div class="row" style="margin:0"><div style="flex:1;min-width:0"><label>Parts</label><input id="oeQte" type="number" step="any" min="0" inputmode="decimal" required></div><div style="flex:1;min-width:0"><label>Prix unitaire (€)</label><input id="oePx" type="number" step="any" min="0" inputmode="decimal"></div></div>
-  <label>Montant (€)</label><input id="oeMt" type="number" step="0.01" min="0.01" inputmode="decimal" required>
-  <label>🗓️ Date de l'opération</label><input id="oeDate" type="date" required>
+  <div id="oeTkW"><label>Ticker <small>(facultatif)</small></label><input id="oeTk" type="text" autocomplete="off" autocapitalize="characters"></div>
+  <label>Plan</label><select id="oePlan"><option value="" id="oePlan0" disabled hidden>— Non précisé —</option><option value="PEE">PEE</option><option value="PERCO">PERCO</option><option value="PEG">PEG</option></select>
+  <div class="row" id="oeQW" style="margin:0"><div style="flex:1;min-width:0"><label>Parts</label><input id="oeQte" type="number" step="any" min="0" inputmode="decimal" required></div><div style="flex:1;min-width:0"><label>Prix unitaire (€)</label><input id="oePx" type="number" step="any" min="0" inputmode="decimal"></div></div>
+  <label id="oeMtL">Montant (€)</label><input id="oeMt" type="number" step="0.01" min="0.01" inputmode="decimal" required>
+  <label id="oeDtL">🗓️ Date de l'opération</label><input id="oeDate" type="date" required>
+  <div id="oeRW" class="hide"><label>Employeur / plan (facultatif)</label><input id="oeEmp" type="text" list="wEmps" autocomplete="off"><label>Motif (facultatif)</label><input id="oeMotif" type="text" placeholder="Ex : déblocage anticipé, fin de blocage…"></div>
  </div>
  <div class="rqn" id="oeErr"></div>
  <div class="row" style="margin-top:14px"><button type="button" class="sec" id="oeCancel" style="flex:1">Annuler</button><button type="submit" id="oeOk" class="hide" style="flex:2">💾 Enregistrer l'opération</button></div>
@@ -3567,8 +3580,14 @@ function openOpEp(pre){pre=pre||{};$("#frmOe").reset();$("#oeErr").textContent="
  $("#mvFonds").innerHTML=[...new Set((D.mouvements_epargne||[]).map(x=>x.fond))].map(f=>`<option value="${esc(f)}">`).join("");
  if(pre.kind){$("#oeType").value=pre.kind;oeSet(pre.kind,pre)}
  dlgOe.showModal()}
+function oeMode(r){["#oeFW","#oeTkW","#oeQW","#oeHint"].forEach(s=>$(s).classList.toggle("hide",r));$("#oeRW").classList.toggle("hide",!r);
+ $("#oeSel").required=!r;$("#oeQte").required=!r;if(r){$("#oeNom").required=false;$("#oeNomW").classList.add("hide")}
+ $("#oePlan0").disabled=!r;$("#oePlan0").hidden=!r;$("#oeMtL").textContent=r?"Montant retiré (€)":"Montant (€)";$("#oeDtL").textContent=r?"🗓️ Date du retrait":"🗓️ Date de l'opération"}
 function oeSet(k,pre){pre=pre||{};oeK=k;const{P,all,held}=oeData(),sel=$("#oeSel");
  $("#oeCap").classList.add("hide");$("#oeBody").classList.remove("hide");$("#oeOk").classList.remove("hide");$("#oeErr").textContent="";
+ oeMode(k==="retrait");
+ if(k==="retrait"){const emps=[...new Set([...(D.interessement||[]),...(D.retraits_epargne||[])].map(x=>x.employeur).filter(Boolean))];$("#wEmps").innerHTML=emps.map(e=>`<option value="${esc(e)}">`).join("");
+  $("#oePlan").value=["PEE","PERCO","PEG"].includes(UI.epp)?UI.epp:"";$("#oeMt").value=pre.montant>0?pre.montant:"";$("#oeEmp").value="";$("#oeMotif").value="";return}
  const lb=n=>{const r=P.rows.find(x=>x.nom===n);return supNm(n)+(r&&r.plan==="PEG"?" · PEG":"")+(k==="vente"&&r?" · "+pQ(r.qte)+" parts":"")},list=k==="vente"?held:all;
  sel.innerHTML=(k==="vente"?(list.length?"":'<option value="" selected>Aucune position à vendre</option>'):'<option value="__new">➕ Ajouter un nouveau nom…</option>')+list.map(n=>`<option value="${esc(n)}">${esc(lb(n))}</option>`).join("");
  if(pre.fond){if(list.includes(pre.fond))sel.value=pre.fond;else if(k!=="vente"){sel.value="__new"}}
@@ -3588,6 +3607,8 @@ $("#oeSel").onchange=()=>oeSync();
 $("#oeX").onclick=$("#oeCancel").onclick=()=>dlgOe.close();
 $("#frmOe").onsubmit=e=>{const k=oeK,bad=m=>{e.preventDefault();$("#oeErr").textContent=m};
  if(!k)return bad("⚠️ Choisis d'abord un type d'opération.");
+ if(k==="retrait"){const mt=parseFloat($("#oeMt").value),dt=$("#oeDate").value;if(!(mt>0)||!dt)return bad("⚠️ Impossible d'enregistrer le retrait : tous les champs obligatoires (encadrés en rouge) ne sont pas renseignés.");
+  D.retraits_epargne=D.retraits_epargne||[];D.retraits_epargne.push({date:dt,montant:Math.round(mt*100)/100,employeur:$("#oeEmp").value.trim(),motif:$("#oeMotif").value.trim(),plan:$("#oePlan").value});save();render();return}
  const isNew=$("#oeSel").value==="__new",fond=(isNew?$("#oeNom").value:$("#oeSel").value).trim(),q=parseFloat($("#oeQte").value),mt=parseFloat($("#oeMt").value),dt=$("#oeDate").value;
  if(!fond||!(q>0)||!(mt>0)||!dt)return bad("⚠️ Impossible d'enregistrer l'opération : tous les champs obligatoires (encadrés en rouge) ne sont pas renseignés.");
  if(k==="vente"){const r=oeData().P.rows.find(x=>x.nom===fond);if(r&&q>r.qte+1e-6)return bad("⚠️ Tu ne peux pas vendre plus de parts que tu n'en détiens ("+pQ(r.qte)+").")}
@@ -3807,8 +3828,8 @@ function vLiv(){
   <div class="ov2-split">${C.map((x,i)=>`<i style="width:${pos>0?(Math.max(0,x.c.bal)/pos*100).toFixed(2):0}%;background:${col(i)}"></i>`).join("")}</div>
   <div class="ov2-kv"><div><span class="l">Projetés au 31/12</span><span class="v">${any?"+"+eur2(ip):"—"}</span></div><div><span class="l">Crédités ${y}</span><span class="v">${eur2(cred)}</span></div><div><span class="l">Total crédité</span><span class="v">${eur2(credAll)}</span></div></div></div>
   <h4>🐖 ${one?"Mon livret":"Mes livrets"}</h4>
-  <div class="ov2-rows c2">${C.map(({a,c},i)=>box(`<span class="ov2-dot" style="background:${col(i)}"></span>${esc(hubNm(a))}${a.broker?" · "+esc(a.broker):""}`,eur2(c.bal),c.taux!=null?`Taux ${fpx(c.taux)} ${txl(a)}`:"Taux à saisir")).join("")}</div>
-  ${any?`<h4>📈 Intérêts en cours par livret</h4><div class="ov2-rows c2">${C.map(({a,c})=>box(esc(hubNm(a)),c.taux!=null?"+"+eur2(c.acc):"—",c.taux!=null?`31/12 : +${eur2(c.proj)}${livNet(a)?"":" · net de PFU"}${c.next?`<br>${fpx(c.next.v)} dès le ${fdy(c.next.date)}`:""}`:"",c.taux!=null?"g":"")).join("")}</div>`:""}
+  <div class="ov2-rows c2 ctr">${C.map(({a,c},i)=>box(`<span class="ov2-dot" style="background:${col(i)}"></span>${esc(hubNm(a))}${a.broker?" · "+esc(a.broker):""}`,eur2(c.bal),c.taux!=null?`Taux ${fpx(c.taux)} ${txl(a)}`:"Taux à saisir")).join("")}</div>
+  ${any?`<h4>📈 Intérêts en cours par livret</h4><div class="ov2-rows c2 ctr">${C.map(({a,c})=>box(esc(hubNm(a)),c.taux!=null?"+"+eur2(c.acc):"—",c.taux!=null?`31/12 : +${eur2(c.proj)}${livNet(a)?"":" · net de PFU"}${c.next?`<br>${fpx(c.next.v)} dès le ${fdy(c.next.date)}`:""}`:"",c.taux!=null?"g":"")).join("")}</div>`:""}
  </div>`);
  return ovl+act+exp2("liv-t","📋 Détail des livrets",tbl)+shut
 }
