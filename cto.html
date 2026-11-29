@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0284c7">
-<title>Tableau de bord CTO</title>
+<title>Compte-Titres Ordinaire</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap">
 <style>
@@ -348,8 +348,8 @@ div.pea-duo div.pea-duo-item.tint{background:color-mix(in srgb,var(--c) 10%,#fff
 <body>
 <main>
 <header class="pg">
-  <h1 id="ttl">📊 Tableau de Bord CTO</h1>
-  <script>if(new URLSearchParams(location.search).get("v")==="crypto"){document.title="Tableau de bord Crypto";document.getElementById("ttl").textContent="₿ Tableau de Bord Crypto"}</script>
+  <h1 id="ttl">📊 Compte-Titres Ordinaire</h1>
+  <script>if(new URLSearchParams(location.search).get("v")==="crypto"){document.title="Cryptomonnaie";document.getElementById("ttl").textContent="₿ Cryptomonnaie"}</script>
   <p id="hopen"></p>
   <p id="hbro"></p>
   <div class="hrow">
@@ -898,7 +898,7 @@ function omt(label,val,delta,sec,inv){let d='';
 function orelD(a,b){let m=(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth();
   const add=k=>{const d=new Date(a.getFullYear(),a.getMonth()+k,1),l=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(a.getDate(),l));return d};
   let an=add(m);if(an>b){m--;an=add(m)}return{y:Math.floor(m/12),m:m%12,d:Math.round((b-an)/864e5)}}
-function ovHdr(){const nm=String(cg('user_name','')).trim();$('#ttl').textContent=(CRY?'₿ Tableau de Bord Crypto':'📊 Tableau de Bord CTO'+(ACC!='cto'&&ACC_L?' · '+ACC_L:''))+(nm?' - '+nm:'');
+function ovHdr(){const nm=String(cg('user_name','')).trim();$('#ttl').textContent=(CRY?'₿ Cryptomonnaie':'📊 Compte-Titres Ordinaire'+(ACC!='cto'&&ACC_L?' · '+ACC_L:''))+(nm?' - '+nm:'');
   const o=$('#hopen');
   if(S.tx.length){const a=S.tx.reduce((m,t)=>t.d<m?t.d:m,S.tx[0].d),a0=new Date(a.getFullYear(),a.getMonth(),a.getDate()),n=new Date(),t0=new Date(n.getFullYear(),n.getMonth(),n.getDate()),rd=orelD(a0,t0);
     o.innerHTML=`🗓️ <b>Date d'ouverture ${CRY?'du compte crypto':'du CTO'} :</b> ${pad(a.getDate())}-${pad(a.getMonth()+1)}-${a.getFullYear()}<br><span style="color:#64748b">(Ancienneté : <b>${rd.y} an(s) ${rd.m} mois ${rd.d} jour(s)</b>)</span>`}
