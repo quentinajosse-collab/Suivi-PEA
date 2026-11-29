@@ -111,7 +111,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .ttl .ey{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
 .ttl .ey i{width:18px;height:3px;border-radius:2px;background:linear-gradient(90deg,#0284c7,#7c3aed)}
 .top h1{font-size:clamp(1.7rem,6.4vw,2.2rem);font-weight:800;letter-spacing:-.035em;line-height:1.1;margin:4px 0 9px;background:linear-gradient(120deg,#0f172a 30%,#0369a1 70%,#7c3aed);-webkit-background-clip:text;background-clip:text;color:transparent}
-#demo{all:unset;cursor:pointer;flex:none;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:15px;line-height:1;box-shadow:0 1px 4px rgba(15,23,42,.08);opacity:.75}#demo.on{background:var(--acc);border-color:var(--acc);opacity:1}
+body.demo-on #demo{background:color-mix(in srgb,#7c3aed 16%,transparent);color:#7c3aed;font-weight:700}
 .dtp{display:inline-flex;align-items:center;gap:8px;padding:5px 13px 5px 11px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:12.5px;font-weight:600;color:var(--mut);box-shadow:0 1px 4px rgba(15,23,42,.05)}
 .dtp::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:linear-gradient(135deg,#0284c7,#7c3aed);box-shadow:0 0 0 3px rgba(2,132,199,.15)}
 .dpk{flex-wrap:nowrap;gap:4px;padding:3px 3px 3px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:0 2px 8px rgba(15,23,42,.05)}
@@ -184,7 +184,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <button id="ntg" type="button" aria-label="Afficher / masquer le menu" title="Afficher / masquer le menu">‹</button>
 <div id="stage">
   <div id="home"><div class="w">
-    <div class="top"><div class="ttl"><div class="ey"><i></i>Vue d’ensemble</div><h1>Mon patrimoine</h1><div class="dtp" id="date"></div></div><div class="ctl"><div class="dpk"><label for="asof">📅 État au</label><input type="date" id="asof"><button id="asoft" type="button" title="Revenir à aujourd’hui">Aujourd’hui</button></div><div class="sw" id="sw"><button data-m="brut">Brut</button><button data-m="net">Net</button></div><button id="demo" type="button" title="Mode démo : remplace les montants par des valeurs aléatoires" aria-pressed="false">🎭</button></div></div>
+    <div class="top"><div class="ttl"><div class="ey"><i></i>Vue d’ensemble</div><h1>Mon patrimoine</h1><div class="dtp" id="date"></div></div><div class="ctl"><div class="dpk"><label for="asof">📅 État au</label><input type="date" id="asof"><button id="asoft" type="button" title="Revenir à aujourd’hui">Aujourd’hui</button></div><div class="sw" id="sw"><button data-m="brut">Brut</button><button data-m="net">Net</button></div></div></div>
     <div class="hero"><div class="hh"><span class="hl"><i></i><span id="hl">Patrimoine brut</span></span></div><div class="n" id="tot">–</div><div class="hf"><div class="tr" id="trend" hidden></div><small id="totsub"></small></div></div>
     <div class="cd" id="asb" hidden></div>
     <div class="cd" id="evo"></div>
@@ -301,7 +301,7 @@ let cur='home';
 try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(e){}
 const nav=$('#nav');
 let DOT=['','Synchronisation'];
-function renderNav(){nav.innerHTML=MODS.map(m=>`<button data-id="${m.id}"><b>${m.ic}</b>${esc(m.lb)}</button>`).join('')+'<div class="sp"></div><button id="gear"><b>⚙️</b>Réglages</button><div id="dot"></div>';
+function renderNav(){nav.innerHTML=MODS.map(m=>`<button data-id="${m.id}"><b>${m.ic}</b>${esc(m.lb)}</button>`).join('')+'<div class="sp"></div><button id="gear"><b>⚙️</b>Réglages</button><button id="demo" title="Mode démo : remplace les montants par des valeurs aléatoires" aria-pressed="false"><b>🎭</b>Démo</button><div id="dot"></div>';
   const d=$('#dot');d.className=DOT[0]||'';d.title=DOT[1];nav.querySelectorAll('button[data-id]').forEach(b=>b.classList.toggle('on',b.dataset.id===cur))}
 renderNav();
 function navSet(c){document.body.classList.toggle('nc',c);const b=$('#ntg');b.textContent=c?'☰':'‹';b.title=c?'Afficher le menu des modules':'Masquer le menu (pleine largeur)';LS.s('hub_nc',c?1:0)}
@@ -771,26 +771,46 @@ function preload(){if(!navigator.onLine||!LS.g('url'))return;const A=accs(),mk=(
 setTimeout(preload,2500);
 </script>
 <script>
-/* Mode démo : remplace les montants / pourcentages affichés (page générale + modules) par des valeurs aléatoires, sans toucher aux données */
+/* Mode démo : mélange TOUS les montants / pourcentages / quantités affichés (page générale + tous les modules) sans toucher aux données.
+   Les dates, heures, années et libellés de période restent lisibles ; les graphiques canvas et les champs numériques sont floutés. */
 (()=>{
-const btn=document.getElementById('demo');if(!btn)return;
 const SS={g:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},s:(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}},d:k=>{try{sessionStorage.removeItem(k)}catch(e){}}};
-const TOK=/[+\-−]?\d{1,3}(?:[\s\u00a0\u202f]\d{3})+(?:,\d+)?|\d+,\d+|\d+(?=[\s\u00a0\u202f]*(?:k€|M€|€|%))/g;
-let on=false,seed=0;const orig=new Map(),fake=new WeakMap(),docs=new Map();
+const NUM=/\d+(?:[\s\u00a0\u202f]\d{3})*(?:[.,]\d+)?/g,MOIS='janv|févr|fevr|mars|avr|mai|juin|juil|août|aout|sept|oct|nov|déc|dec',L='A-Za-zÀ-ÿ';
+const RX_NEXT_MOIS=new RegExp('^[\\s\\u00a0.]*(?:'+MOIS+')','i'),RX_PREV_MOIS=new RegExp('(?:'+MOIS+')['+L+']*\\.?[\\s\\u00a0]*$','i'),RX_PREV_LBL=/(?:semaine|sem\.?|page|n°|trimestre)[\s\u00a0]*$/i,RX_NEXT_UNIT=/^[\s\u00a0\u202f]*(?:derni|mois\b|jours?\b|j\b|ans?\b|ann[ée]|semaines?\b|sem\b|h\b|min\b)/i,RX_NEXT_SYM=/^[\s\u00a0\u202f]*(?:k€|M€|€|%)/;
+let on=false,seed=0;const orig=new Map(),fake=new WeakMap(),aorig=new Map(),docs=new Map();
 const rnd=s=>{let x=2166136261^seed;for(let i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,16777619)}return()=>{x+=0x6D2B79F5;let t=x;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}};
 const fk=t=>{const r=rnd(t);let first=true;return t.replace(/\d/g,()=>{const d=Math.floor(r()*10);if(first){first=false;return String(1+Math.floor(r()*9))}return String(d)})};
-const mask=v=>v.replace(TOK,fk);
-const proc=n=>{const p=n.parentNode;if(!p||/^(SCRIPT|STYLE|TEXTAREA)$/i.test(p.nodeName))return;const v=n.nodeValue;if(fake.get(n)===v)return;const nv=mask(v);if(nv!==v){orig.set(n,v);fake.set(n,nv);n.nodeValue=nv}};
-const scan=root=>{if(!root)return;if(root.nodeType===3){proc(root);return}if(root.nodeType!==1)return;const d=root.ownerDocument,w=d.createTreeWalker(root,4);let n;while(n=w.nextNode())proc(n)};
-const ST='canvas{filter:blur(5px)!important}';
-const attach=d=>{try{if(!d||!d.body||docs.has(d))return;const o=new MutationObserver(ms=>{if(!on)return;for(const m of ms){if(m.type==='characterData')proc(m.target);else m.addedNodes.forEach(scan)}});o.observe(d.body,{childList:true,subtree:true,characterData:true});const st=d.createElement('style');st.id='demo-st';st.textContent=ST;d.head.appendChild(st);docs.set(d,{o,st});scan(d.body)}catch(e){}};
+const mask=(v,svg)=>v.replace(NUM,(t,o)=>{
+  const pre=v.slice(0,o),nx=v.slice(o+t.length),p=pre.slice(-1),n=nx.charAt(0),p2=pre.charAt(pre.length-2),n2=nx.charAt(1);
+  if(/[\/:]/.test(p)||/[\/:]/.test(n))return t;                       /* dates 29/11/2026, heures 23:59:59 */
+  if((p==='-'&&/\d/.test(p2))||(n==='-'&&/\d/.test(n2)))return t;      /* 2026-11-29, 2025-2026 */
+  if((p==='.'&&/\d/.test(p2))||(n==='.'&&/\d/.test(n2)))return t;      /* 29.11.2026 */
+  if(new RegExp('['+L+']').test(p))return t;                           /* S12, T3, v26.8 */
+  if(new RegExp('^['+L+']').test(nx)&&!/^[kM]€/.test(nx))return t;     /* 1re, 2e, 12h */
+  if(/^(?:19|20)\d{2}$/.test(t))return t;                              /* années */
+  if(RX_NEXT_MOIS.test(nx)||RX_PREV_MOIS.test(pre)||RX_PREV_LBL.test(pre)||RX_NEXT_UNIT.test(nx))return t;  /* jours/mois, « 12 derniers mois » */
+  if(svg&&!/[.,\s\u00a0\u202f]/.test(t)&&!RX_NEXT_SYM.test(nx))return t; /* graphiques SVG : on garde les graduations d'axe simples */
+  return fk(t)});
+const proc=n=>{const p=n.parentNode;if(!p||/^(SCRIPT|STYLE|TEXTAREA)$/i.test(p.nodeName))return;const v=n.nodeValue;if(fake.get(n)===v)return;const nv=mask(v,!!p.ownerSVGElement);if(nv!==v){orig.set(n,v);fake.set(n,nv);n.nodeValue=nv}};
+const ATTR=['title','aria-label','placeholder'];
+const pa=(el,a)=>{const v=el.getAttribute(a);if(!v||!/\d/.test(v))return;let r=aorig.get(el);if(r&&r[a]&&r[a].f===v)return;const nv=mask(v,false);if(nv!==v){if(!r){r={};aorig.set(el,r)}r[a]={o:v,f:nv};el.setAttribute(a,nv)}};
+const scan=root=>{if(!root)return;if(root.nodeType===3){proc(root);return}if(root.nodeType!==1)return;const w=root.ownerDocument.createTreeWalker(root,4);let n;while(n=w.nextNode())proc(n);
+  const els=[root,...root.querySelectorAll('[title],[aria-label],[placeholder]')];els.forEach(e=>ATTR.forEach(a=>e.hasAttribute&&e.hasAttribute(a)&&pa(e,a)))};
+const ST='canvas{filter:blur(6px)!important}input[type=number],input[inputmode=decimal],input[inputmode=numeric]{filter:blur(5px)!important}';
+const attach=d=>{try{if(!d||!d.body||docs.has(d))return;
+  const o=new MutationObserver(ms=>{if(!on)return;for(const m of ms){if(m.type==='characterData')proc(m.target);else if(m.type==='attributes')pa(m.target,m.attributeName);else m.addedNodes.forEach(scan)}});
+  o.observe(d.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:ATTR});
+  const st=d.createElement('style');st.textContent=ST;(d.head||d.documentElement).appendChild(st);docs.set(d,{o,st});scan(d.body)}catch(e){}};
 const frames=()=>document.querySelectorAll('iframe').forEach(f=>{try{attach(f.contentDocument)}catch(e){}});
-const start=()=>{on=true;attach(document);frames()};
-const stop=()=>{on=false;orig.forEach((o,n)=>{if(n.nodeValue===fake.get(n))n.nodeValue=o});orig.clear();docs.forEach((x)=>{x.o.disconnect();x.st.remove()});docs.clear()};
-const show=()=>{btn.classList.toggle('on',on);btn.setAttribute('aria-pressed',on?'true':'false')};
-document.addEventListener('load',e=>{if(on&&e.target&&e.target.tagName==='IFRAME')setTimeout(()=>{docs.forEach((x,d)=>{if(!d.defaultView)x.o.disconnect()});frames()},50)},true);
-btn.onclick=()=>{if(on){stop();SS.d('hub_demo')}else{seed=Math.floor(Math.random()*4294967296);SS.s('hub_demo',String(seed));start()}show()};
-const sv=SS.g('hub_demo');if(sv){seed=+sv;start();show();setTimeout(frames,1500)}
+const start=()=>{on=true;document.body.classList.add('demo-on');attach(document);frames()};
+const stop=()=>{on=false;document.body.classList.remove('demo-on');orig.forEach((o,n)=>{if(n.nodeValue===fake.get(n))n.nodeValue=o});orig.clear();
+  aorig.forEach((r,el)=>{for(const a in r)if(el.getAttribute(a)===r[a].f)el.setAttribute(a,r[a].o)});aorig.clear();docs.forEach(x=>{x.o.disconnect();x.st.remove()});docs.clear()};
+document.addEventListener('load',e=>{if(on&&e.target&&e.target.tagName==='IFRAME'){setTimeout(frames,30);setTimeout(frames,600)}},true);
+setInterval(()=>{if(on)frames()},2000);  /* filet de sécurité : module rechargé ou ajouté entre-temps */
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#demo');if(!b)return;
+  if(on){stop();SS.d('hub_demo')}else{seed=Math.floor(Math.random()*4294967296);SS.s('hub_demo',String(seed));start()}
+  b.setAttribute('aria-pressed',on?'true':'false')});
+const sv=SS.g('hub_demo');if(sv){seed=+sv;start();const b=document.getElementById('demo');if(b)b.setAttribute('aria-pressed','true')}
 })();
 </script>
 </body>
