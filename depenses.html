@@ -23,6 +23,28 @@ header small{opacity:.85}
 #opsbar button{height:50px;padding:0 8px;font-size:.95rem;font-weight:700;border-radius:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #opsbar #fabA{box-shadow:0 4px 14px rgba(2,132,199,.35)}
 #opsbar #fabB{background:var(--card);color:var(--violet);border:1.5px solid var(--violet)}
+#opsbar #fabC{background:var(--card);color:var(--violet);border:1.5px solid var(--violet)}
+#opsbar.three{grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+#opsbar.three button{white-space:normal;line-height:1.15;font-size:.76rem;height:56px;padding:0 4px;text-overflow:clip}
+#opsbar.three #fabB{color:var(--bleu);border-color:var(--bleu)}
+/* Simulation d'une nouvelle opération (épargne salariale) */
+#dlgSm{width:min(96vw,520px);max-height:92vh;overflow:auto}
+.sx-ft{font-size:.78rem;font-weight:700;color:var(--mut);margin:12px 0 4px}
+.sx-rad{display:flex;gap:6px;flex-wrap:wrap}
+.sx-rad label{display:flex;align-items:center;gap:6px;margin:0;padding:8px 12px;border:1px solid var(--line);border-radius:12px;font-size:.88rem;font-weight:700;color:var(--txt);cursor:pointer}
+.sx-rad input{width:auto;margin:0;padding:0}
+.sx-g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.sx-g>div{border:1px solid color-mix(in srgb,var(--c) 35%,var(--line));border-radius:12px;padding:8px 10px;background:color-mix(in srgb,var(--c) 10%,var(--card));text-align:center}
+.sx-g .k{font-size:.68rem;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.sx-g .v{font-size:1rem;font-weight:800;color:var(--c);margin-top:2px}
+.sx-t{font-weight:800;margin:14px 0 6px;font-size:.9rem}
+.sx-r{border:1px solid var(--line);border-left:4px solid var(--c,#94a3b8);border-radius:12px;padding:8px 10px;margin:6px 0}
+.sx-r .top{display:flex;justify-content:space-between;gap:8px;font-size:.78rem;color:var(--mut);font-weight:700}
+.sx-r .top b{color:var(--c)}
+.sx-r .vals{display:flex;align-items:center;gap:8px;margin-top:4px;font-weight:800;font-size:.92rem}
+.sx-r .vals small{display:block;font-size:.62rem;color:var(--mut);font-weight:600;text-transform:uppercase}
+.sx-r .vals i{font-style:normal;color:var(--mut)}
+
 main{padding:0 14px;margin-top:-38px;max-width:760px;margin-left:auto;margin-right:auto}
 .card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 4px 18px rgba(15,23,42,.08);border:1px solid var(--line)}
 .card h3{margin:0 0 10px;font-size:.78rem;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;user-select:none;-webkit-user-select:none}
@@ -1785,7 +1807,7 @@ try{const o=JSON.parse(sessionStorage.getItem('wl_open')||'null');if(o&&W.some(x
 if(new URLSearchParams(location.search).get("m")==="watchlist"){const src=document.getElementById("wlsrc").textContent.replace(/<\\\/script>/g,"<\/script>");window.__wl=1;location.replace(URL.createObjectURL(new Blob([src],{type:"text/html;charset=utf-8"})))}</script>
 <header><h1>💶 Mes finances</h1><small id="sub"></small></header>
 <main><div id="topbar"></div><nav id="nav"></nav><div id="app"></div></main>
-<div id="opsbar"><button id="fabA" type="button"></button><button id="fabB" type="button"></button></div>
+<div id="opsbar"><button id="fabA" type="button"></button><button id="fabB" type="button"></button><button id="fabC" type="button" hidden></button></div>
 
 <dialog id="dlg"><form method="dialog" id="frm">
  <h3 id="opTitle" style="margin:0 0 4px">Nouvelle opération</h3>
@@ -1884,14 +1906,18 @@ if(new URLSearchParams(location.search).get("m")==="watchlist"){const src=docume
 </form></dialog>
 
 <dialog id="dlgI"><form method="dialog" id="frmI">
- <h3 id="iTitle" style="margin:0 0 4px">Nouvel intéressement / participation / abondement / PPV</h3>
- <div class="seg" id="iSeg" style="margin-top:8px"><button type="button" class="sec" id="iI">Intéressement</button><button type="button" class="sec" id="iP">Participation</button><button type="button" class="sec" id="iA">Abondement</button><button type="button" class="sec" id="iV">PPV</button></div>
+ <h3 id="iTitle" style="margin:0 0 4px">Nouveau versement</h3>
+ <div class="seg" id="iSeg" style="margin-top:8px"><button type="button" class="sec" id="iI">Intéressement</button><button type="button" class="sec" id="iP">Participation</button><button type="button" class="sec" id="iA">Abondement</button><button type="button" class="sec" id="iV">PPV</button><button type="button" class="sec" id="iL">Versement volontaire</button></div>
  <label>Date de versement</label><input id="iDate" type="date" required>
  <label>Montant brut (€)</label><input id="iBrut" type="number" step="0.01" min="0" inputmode="decimal">
  <label>Montant net (€)</label><input id="iNet" type="number" step="0.01" min="0.01" inputmode="decimal" required>
  <div id="iDestW"><label>Destination</label><select id="iDest"><option value="Perçu (versé sur le compte)">Perçu (versé sur le compte)</option><option value="Placé (PEE / PERCO)">Placé (PEE / PERCO / PEG)</option></select></div><div class="d hide" id="iAbN" style="margin-top:6px">L'abondement est versé directement sur ton plan d'épargne : il est toujours placé (PEE / PERCO / PEG).</div>
  <div id="iPlanW"><label>Plan</label><select id="iPlan"><option value="PEE">PEE</option><option value="PERCO">PERCO</option><option value="PEG">PEG</option></select></div>
  <label>Entreprise</label><select id="iEmp"></select>
+ <div id="iFondW"><label>Fonds</label><input id="iFond" type="text" list="iFonds" autocomplete="off" placeholder="ex. nom du fonds"><datalist id="iFonds"></datalist>
+ <label>Ticker</label><input id="iTk" type="text" autocomplete="off" autocapitalize="characters" placeholder="facultatif, ex. AI.PA">
+ <div class="row" style="margin:0"><div style="flex:1;min-width:0"><label>Parts</label><input id="iQte" type="number" step="any" min="0" inputmode="decimal"></div><div style="flex:1;min-width:0"><label>Prix de la part (€)</label><input id="iPx" type="number" step="any" min="0" inputmode="decimal"></div></div>
+ <div class="d" style="margin-top:4px">Facultatif. Avec un fonds, indique les parts ou le prix : l'autre est calculé à partir du montant. Avec un ticker, le cours se met à jour tout seul.</div></div>
  <div class="rqn">Les champs encadrés en rouge sont obligatoires.</div>
  <div class="row" style="margin-top:14px"><button type="button" class="sec" id="iCancel" style="flex:1">Annuler</button><button type="submit" style="flex:2">Enregistrer</button></div>
  <button type="button" class="sec hide" id="iDel" style="width:100%;color:var(--rouge)">🗑 Supprimer</button>
@@ -1907,16 +1933,39 @@ if(new URLSearchParams(location.search).get("m")==="watchlist"){const src=docume
 <dialog id="dlgMv"><form method="dialog" id="frmMv">
  <h3 id="mvTitle" style="margin:0 0 4px">Nouveau mouvement de fonds</h3>
  <label>Date</label><input id="mvDate" type="date" required>
- <label>Opération</label><select id="mvSens"><option value="achat">Achat (versement investi, arbitrage entrant)</option><option value="rachat">Rachat (vente, arbitrage sortant)</option></select>
+ <label>Opération</label><select id="mvSens"><option value="achat">Achat (versement investi, arbitrage entrant)</option><option value="rachat">Vente (retrait, arbitrage sortant)</option></select>
  <label>Fonds</label><input id="mvFond" type="text" list="mvFonds" autocomplete="off" required><datalist id="mvFonds"></datalist>
+ <label>Ticker</label><input id="mvTk" type="text" autocomplete="off" autocapitalize="characters" placeholder="facultatif">
  <div class="row" style="margin:0"><div style="flex:1;min-width:0"><label>Parts</label><input id="mvQte" type="number" step="any" min="0" inputmode="decimal"></div><div style="flex:1;min-width:0"><label>Prix (€)</label><input id="mvPrix" type="number" step="any" min="0" inputmode="decimal"></div></div>
  <label>Montant (€)</label><input id="mvMt" type="number" step="0.01" min="0.01" inputmode="decimal" required>
  <label>Plan</label><select id="mvPlan"><option value="PEE">PEE</option><option value="PERCO">PERCO</option><option value="PEG">PEG</option></select>
  <label class="pdfr"><input id="mvDiv" type="checkbox"><div class="m"><b>Dividende réinvesti</b><small>Compté comme gain, pas comme capital investi</small></div></label>
  <div class="rqn">Les champs encadrés en rouge sont obligatoires.</div>
  <div class="row" style="margin-top:14px"><button type="button" class="sec" id="mvCancel" style="flex:1">Annuler</button><button type="submit" style="flex:2">Enregistrer</button></div>
+ <button type="button" class="sec hide" id="mvVers" style="width:100%;margin-top:6px"></button>
  <button type="button" class="sec hide" id="mvDel" style="width:100%;color:var(--rouge)">🗑 Supprimer ce mouvement</button>
 </form></dialog>
+<dialog id="dlgOe"><form method="dialog" id="frmOe">
+ <div class="row" style="justify-content:space-between;margin:0 0 6px"><h3 id="oeTitle" style="margin:0">📝 Nouvelle opération</h3><button type="button" class="sec" id="oeX" style="padding:6px 12px" aria-label="Fermer">✕</button></div>
+ <div class="d" id="oeCap" style="margin:0 0 8px">Sélectionne un type d'opération pour afficher le formulaire correspondant.</div>
+ <select id="oeType"><option value="" selected disabled hidden>Choisis un type d'opération…</option><option value="achat">🛒 Achat</option><option value="vente">📤 Vente</option><option value="div">💶 Dividende réinvesti</option></select>
+ <div id="oeBody" class="hide">
+  <label>Fonds</label><select id="oeSel" required></select>
+  <div id="oeNomW" class="hide"><label>Nom du nouveau fonds</label><input id="oeNom" type="text" list="mvFonds" autocomplete="off"></div>
+  <div class="d" id="oeHint"></div>
+  <label>Ticker <small>(facultatif)</small></label><input id="oeTk" type="text" autocomplete="off" autocapitalize="characters">
+  <label>Plan</label><select id="oePlan"><option value="PEE">PEE</option><option value="PERCO">PERCO</option><option value="PEG">PEG</option></select>
+  <div class="row" style="margin:0"><div style="flex:1;min-width:0"><label>Parts</label><input id="oeQte" type="number" step="any" min="0" inputmode="decimal" required></div><div style="flex:1;min-width:0"><label>Prix unitaire (€)</label><input id="oePx" type="number" step="any" min="0" inputmode="decimal"></div></div>
+  <label>Montant (€)</label><input id="oeMt" type="number" step="0.01" min="0.01" inputmode="decimal" required>
+  <label>🗓️ Date de l'opération</label><input id="oeDate" type="date" required>
+ </div>
+ <div class="rqn" id="oeErr"></div>
+ <div class="row" style="margin-top:14px"><button type="button" class="sec" id="oeCancel" style="flex:1">Annuler</button><button type="submit" id="oeOk" class="hide" style="flex:2">💾 Enregistrer l'opération</button></div>
+</form></dialog>
+<dialog id="dlgSm">
+ <div class="row" style="justify-content:space-between;margin:0 0 6px"><h3 style="margin:0">🧪 Simulation nouvelle opération</h3><button type="button" class="sec" id="smX" style="padding:6px 12px" aria-label="Fermer">✕</button></div>
+ <div id="smIn"></div><div id="smOut"></div>
+</dialog>
 
 <dialog id="dlgB"><form method="dialog" id="frmB">
  <h3 id="bTitle" style="margin:0 0 4px">Nouveau bien immobilier</h3>
@@ -1986,7 +2035,7 @@ function grpNames(){const used=[...new Set(D.depenses.map(o=>o.groupe).filter(Bo
 function gsetpos(n,pos){const L=grpNames(),i=L.indexOf(n);if(i<0)return;L.splice(i,1);const p=Math.min(Math.max(parseInt(pos)||i+1,1),L.length+1);L.splice(p-1,0,n);D.groupes=L.map(nom=>({nom}));save();render()}
 function assignGroup(name,idxs,pos){const L=grpNames(),isNew=!L.includes(name);idxs.forEach(i=>{if(D.depenses[i])D.depenses[i].groupe=name});
  if(isNew){const p=Math.min(Math.max(parseInt(pos)||L.length+1,1),L.length+1);L.splice(p-1,0,name);D.groupes=L.map(nom=>({nom}))}save()}
-function save(){if(Array.isArray(D.biens))syncImmo();const GL=grpNames();D.sgroupes=(D.sgroupes||[]).map(x=>({nom:x.nom,groupes:(x.groupes||[]).filter(g=>GL.includes(g))}));try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){alert("Stockage impossible")}}
+function save(){if(MOD==="epargne")setTimeout(()=>epPrix(),0);if(Array.isArray(D.biens))syncImmo();const GL=grpNames();D.sgroupes=(D.sgroupes||[]).map(x=>({nom:x.nom,groupes:(x.groupes||[]).filter(g=>GL.includes(g))}));try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){alert("Stockage impossible")}}
 function loadTab(){try{const t=sessionStorage.getItem(TKEY);if(TIDS.includes(t))return t}catch(e){}return TIDS[0]} /* rafraîchir garde l'onglet ; le menu ramène à la page générale */
 function saveTab(){try{sessionStorage.setItem(TKEY,tab)}catch(e){}}
 function saveFold(){try{localStorage.setItem(FKEY,JSON.stringify(FOLD))}catch(e){}}
@@ -2515,6 +2564,16 @@ function vSal(){
  ${card("sal-emp","Répartition par employeur (net avant impôts)",bars(emp,null,(k,v)=>tipHtml(k,[tl("Total net avant impôts",eur2(v),TC.g),tl("Part",(net>0?v/net*100:0).toFixed(1).replace(".",",")+" %"),tl("Versements",ecn[k])])))}
  ${card("sal-hist","Historique des versements · touche une ligne pour la modifier",`<div class="lst">${hist}</div>`)}`}
 /* ---------- Intéressement / Participation (onglet « Prime ») ---------- */
+/* Historique des primes (intéressement, participation, PPV) et, à part, des mouvements de fonds */
+function epHistos(){
+ const K=epLiens(),jour=(a,b)=>b.date.localeCompare(a.date),aide='<div class="d">Touche une ligne pour la modifier ou la supprimer.</div>';
+ const P=(D.interessement||[]).map((s,i)=>({...s,i})).filter(s=>s.date&&["Intéressement","Participation","PPV"].includes(s.type)).sort(jour),
+  M=(D.mouvements_epargne||[]).map((m,i)=>({...m,i:m._i!=null?m._i:i,vs:K.de.get(m)})).filter(m=>m.date).sort(jour);
+ const t1=P.length?pTbl(["Date","Type","Brut (€)","Net (€)","Destination","Plan","Entreprise"],P.map(s=>{const pl=String(s.dest||"").startsWith("Placé");return[fdy(s.date),s.type,s.brut>0?oGE(s.brut):"",oGE(s.montant),pl?"Placé":"Perçu",pl?s.plan||"":"",s.employeur||""]}),
+   {attr:P.map(s=>`data-int="${s.i}"`),total:["Total","",oGE(sum(P,"brut")),oGE(sum(P,"montant")),"","",""],maxH:500})+aide:'<div class="ovnote">Aucun intéressement, participation ou PPV enregistré.</div>';
+ const t2=M.length?pTbl(["Date","Mouvement","Fonds","Parts","Prix (€)","Montant (€)","Plan"],M.map(m=>[fdy(m.date),m.sens==="achat"?(m.div?"Dividende réinvesti":"Achat"):"Vente",supNm(m.fond),pQ(m.qte),pPx(m.prix),oGE(m.montant),m.plan||""]),
+   {attr:M.map(m=>m.vs&&m.vs.v.mvId?`data-int="${m.vs.i}"`:`data-mvt="${m.i}"`),maxH:500})+aide:'<div class="ovnote">Aucun mouvement de fonds enregistré.</div>';
+ return exp2("hpr","🎁 Historique intéressement, participation & PPV",t1)+exp2("hmv","🔁 Historique des mouvements",t2)}
 function vMvt(){
  const vers=(D.interessement||[]).map((s,i)=>({...s,i})).filter(s=>s.date),rets=(D.retraits_epargne||[]).map((r,i)=>({...r,i})).filter(r=>r.date),
   addBtn=`<button type="button" class="sec" id="bAddRet" style="width:100%;margin-bottom:12px">➖ Ajouter un retrait</button>`;
@@ -2530,23 +2589,21 @@ function vMvt(){
   +exp2("aa","📊 Versements par année",yser(vers,ys,"#06b6d4","Versements"))
   +(vers.length?exp2("ah","🗓️ Cartographie mensuelle des versements",heatG(vers.map(x=>({d:x.date,v:x.montant})),"8,145,178")):"")
   +(rets.length?exp2("ra","📊 Retraits par année",yser(rets,yr,"#dc2626","Retraits"))+exp2("rh","🗓️ Cartographie mensuelle des retraits",heatG(rets.map(x=>({d:x.date,v:x.montant})),"220,38,38")):"")
-  +'<div class="d" style="margin:8px 4px">Pour voir ou modifier chaque opération, ouvre l\'onglet Historique.</div>'}
+  +epHistos()}
 function planStats(){
  const all=(D.interessement||[]).filter(s=>s.date),isP=s=>String(s.dest||"").startsWith("Placé"),pl=all.filter(isP),rt=D.retraits_epargne||[],sv=D.solde_epargne||null,keys=EPF?[EPF]:["PEE","PERCO"];
  [...pl,...rt].forEach(x=>{const k=x.plan||"";if(!keys.includes(k))keys.push(k)});
- const P=keys.map(k=>{const placed=sum(pl.filter(s=>(s.plan||"")===k),"montant"),ret=sum(rt.filter(r=>(r.plan||"")===k),"montant"),base=Math.max(0,placed-ret),ent=k&&sv&&sv[k.toLowerCase()]!=null&&typeof sv[k.toLowerCase()]==="number"?sv[k.toLowerCase()]:null;
-  return{k,lb:k||"Plan non précisé",placed,ret,base,ent,val:ent!=null?ent:base}});
+ const LV=epLive(),P=keys.map(k=>{const placed=sum(pl.filter(s=>(s.plan||"")===k),"montant"),ret=sum(rt.filter(r=>(r.plan||"")===k),"montant"),base=Math.max(0,placed-ret),ent=k&&sv&&sv[k.toLowerCase()]!=null&&typeof sv[k.toLowerCase()]==="number"?sv[k.toLowerCase()]:null;
+  const vd=(sv&&sv.dates&&sv.dates[k.toLowerCase()])||(sv&&sv.date)||"",plus=ent!=null&&vd?sum(pl.filter(s=>(s.plan||"")===k&&s.type==="Versement volontaire"&&s.date>vd),"montant"):0;
+  return{k,lb:k||"Plan non précisé",placed,ret,base,ent,plus,val:Math.max(0,(ent!=null?ent+plus:base)+(LV[k]||0))}});
  const per=!!(sv&&(sv.pee!=null||sv.perco!=null||sv.peg!=null)),legacy=sv&&!per&&sv.valeur>=0?sv.valeur:null;
- return{all,pl,P,sv,per,legacy,tot:legacy!=null?legacy:P.reduce((t,x)=>t+x.val,0),tp:sum(pl,"montant"),tr:sum(rt,"montant"),tc:sum(all.filter(s=>!isP(s)),"montant"),anyEnt:per||legacy!=null}}
-const planInput=()=>planParts().A,planTable=()=>planParts().B;
+ return{all,pl,P,sv,per,legacy,tot:legacy!=null?legacy+Object.values(LV).reduce((a,v)=>a+v,0)+sum(pl.filter(s=>s.type==="Versement volontaire"&&sv.date&&s.date>sv.date),"montant"):P.reduce((t,x)=>t+x.val,0),tp:sum(pl,"montant"),tr:sum(rt,"montant"),tc:sum(all.filter(s=>!isP(s)),"montant"),anyEnt:per||legacy!=null}}
+const planTable=()=>planParts().B;
 function planParts(){
- const S=planStats();if(!S.all.length)return{A:"",B:""};
- const pc=S.P.filter(x=>x.k||x.placed||x.ret),PK=EPF?[EPF]:["PEE","PERCO",...(S.P.some(z=>z.k==="PEG"&&(z.placed||z.ret||z.ent!=null))?["PEG"]:[])],
-  inp=PK.map(k=>{const x=S.P.find(z=>z.k===k)||{ent:null,base:0};return`<label>${k} : montant réel sur ton compte (€)</label><input id="cpt${k}" type="number" step="0.01" min="0" inputmode="decimal" value="${x.ent??""}" placeholder="${Math.round(x.base)}">`}).join("");
+ const S=planStats();if(!S.all.length)return{B:""};
+ const pc=S.P.filter(x=>x.k||x.placed||x.ret),PK=EPF?[EPF]:["PEE","PERCO",...(S.P.some(z=>z.k==="PEG"&&(z.placed||z.ret||z.ent!=null))?["PEG"]:[])];
  const tbl=`<div class="tw"><table class="rc"><thead><tr><th>Plan</th><th>Placé</th><th>Retiré</th><th>Sur le compte</th><th>Plus-value</th></tr></thead><tbody>${pc.map(x=>{const g=x.ent!=null?x.val+x.ret-x.placed:null;return`<tr><th>${esc(x.lb)}</th><td>${eur(x.placed)}</td><td class="neg">${x.ret?"−"+eur(x.ret):"—"}</td><td><b>${eur(x.val)}</b></td><td class="${g==null?"":g>=0?"pos":"neg"}">${g==null?"—":eur(g)}</td></tr>`}).join("")}</tbody></table></div>`;
- return{A:card("cpt-in","💰 Valeur actuelle de chaque plan",inp+`<div class="d" style="margin-top:6px">${S.sv&&S.sv.date?"Saisi le "+fdy(S.sv.date)+". ":""}Sans montant saisi pour un plan : versements placés − retraits.${S.legacy!=null?` Montant global saisi auparavant : ${eur2(S.legacy)} (tous plans confondus) : saisis-le maintenant par plan, il sera remplacé.`:""}</div>`),B:card("cpt-p","Par plan ("+PK.join(" / ")+")",tbl)}}
-document.addEventListener("change",e=>{const id=e.target.id;if(id!=="cptPEE"&&id!=="cptPERCO"&&id!=="cptPEG")return;const k=id.slice(3).toLowerCase(),v=parseFloat(e.target.value),o={...(D.solde_epargne||{})};
- if(o.pee==null&&o.perco==null&&o.peg==null)delete o.valeur;if(v>=0)o[k]=Math.round(v*100)/100;else delete o[k];o.date=TODAY();if(o.dates&&o.dates[k])o.dates={...o.dates,[k]:TODAY()};D.solde_epargne=(o.pee!=null||o.perco!=null||o.peg!=null)?o:null;save();render()});
+ return{B:card("cpt-p","Par plan ("+PK.join(" / ")+")",tbl)}}
 /* ---------- Nouveaux onglets : Recherche, Santé, Impôts ---------- */
 let EPF="";const UI={epp:"all",epc:"all",sq:"",scat:"all",ssens:"Dépense",syr:"all",hAct:"gen",hPrix:null,hQty:1,fy:null,iy:"all",hs:"all",hPr:"o",hS:"n",hMon:null,hg:"all",gd:"",selMode:false,sel:new Set(),gt:"",gn:"",gp:"",addG:"",sg:""};
 const nrm=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
@@ -2867,7 +2924,7 @@ function bind(){document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{
  
  document.querySelectorAll("[data-int]").forEach(b=>b.onclick=()=>openInt(+b.dataset.int));
  document.querySelectorAll("[data-ret]").forEach(b=>b.onclick=()=>openRet(+b.dataset.ret));
- document.querySelectorAll("[data-mvt]").forEach(b=>b.onclick=()=>openMvt(+b.dataset.mvt));g("#bAddMvt",()=>openMvt(-1));
+ document.querySelectorAll("[data-mvt]").forEach(b=>b.onclick=()=>openMvt(+b.dataset.mvt));g("#bAddMvt",()=>openOpEp());
  g("#bImp",()=>$("#file").click());g("#bJ",()=>dl("depenses_"+new Date().toISOString().slice(0,10)+".json",JSON.stringify(stamp(),null,1),"application/json"));
  g("#bExPdf",expPdf);
  g("#bX",()=>dl("depenses.xml",toXml(stamp()),"application/xml"));g("#bC",()=>dl("depenses.csv",toCsv(),"text/csv"));
@@ -2966,14 +3023,14 @@ function fillRec(on){const R=D.recurrentes.map((r,i)=>({r,i})).sort((a,b)=>a.r.l
  $("#fRec").innerHTML='<option value="">— Saisie libre —</option>'+R.map(x=>`<option value="${x.i}">${esc(x.r.libelle)} · ${eur2(x.r.montant)}${x.r.type==="Revenu"?" (revenu)":""}</option>`).join("")}
 function fillGrp(cur){const L=grpNames();$("#fGrpW").classList.toggle("hide",!L.length);$("#fGrp").innerHTML='<option value="">— Aucun —</option>'+L.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("");$("#fGrp").value=cur&&L.includes(cur)?cur:""}
 /* Barre fixe en bas (comme PEA / CTO) : une ou deux actions selon l'onglet */
-function barSet(){const B=$("#opsbar"),a=$("#fabA"),b=$("#fabB"),hid=["sante","tax","sal","simsal","simbien"].includes(tab);B.style.display=hid?"none":"";if(hid)return;
- let A,C=null;
+function barSet(){const B=$("#opsbar"),a=$("#fabA"),b=$("#fabB"),c2=$("#fabC"),hid=["sante","tax","sal","simsal","simbien"].includes(tab);B.style.display=hid?"none":"";if(hid)return;
+ let A,C=null,E=null;
  if(tab==="liv"||tab==="lvi"||tab==="hst")A=["➕ Nouvelle ligne",()=>openLv(-1)];
- else if(["int","pos","ov","cla","ehs"].includes(tab))A=["➕ Nouveau versement",()=>openInt(-1)];
+ else if(["int","pos","ov","cla","ehs"].includes(tab)){A=["➕ Nouveau versement",()=>openInt(-1)];C=["📝 Nouvelle opération",()=>openOpEp()];E=["🧪 Simulation nouvelle opération",()=>openSimEp()]}
  else if(tab==="cred")A=["🏠 Nouveau bien",()=>openBien(-1)];
  else if(tab==="rec")A=["🔁 Nouvelle récurrence",()=>openRec(-1)];
  else{A=["➕ Nouvelle opération",()=>newOp()];C=["🧳 Nouveau groupe",()=>newGrp()]}
- a.textContent=A[0];a.onclick=A[1];b.hidden=!C;if(C){b.textContent=C[0];b.onclick=C[1]}B.classList.toggle("one",!C)}
+ a.textContent=A[0];a.onclick=A[1];b.hidden=!C;if(C){b.textContent=C[0];b.onclick=C[1]}c2.hidden=!E;if(E){c2.textContent=E[0];c2.onclick=E[1]}B.classList.toggle("one",!C);B.classList.toggle("three",!!E)}
 function newOp(){tIdx=-1;oIdx=-1;oAllow=true;oLink=null;salOn=false;$("#opTitle").textContent="Nouvelle opération";$("#fDel").classList.add("hide");$("#frm").reset();$("#fDate").value=TODAY();setSens("Dépense");fillTr(null);fillAcc();fillGrp(UI.hg!=="all"&&!UI.hg.startsWith("sg:")?UI.hg:"");fillRec(true);
  $("#libs").innerHTML=[...new Set(D.depenses.slice(-400).map(o=>o.libelle))].map(l=>`<option value="${esc(l)}">`).join("");dlg.showModal()}
 function newGrp(){if(tab!=="home"){tab="home";saveTab();render();scrollTo(0,0)}
@@ -3058,8 +3115,11 @@ $("#frmS").onsubmit=e=>{const n=parseFloat($("#sNet").value),b=parseFloat($("#sB
  save();render()};
 /* Ajout / modification intéressement ou participation */
 const dlgI=$("#dlgI");let iIdx=-1,iType="Intéressement";
-function setIT(t){iType=t;$("#iI").style.outline=t==="Intéressement"?"2px solid var(--bleu)":"none";$("#iP").style.outline=t==="Participation"?"2px solid var(--bleu)":"none";$("#iA").style.outline=t==="Abondement"?"2px solid var(--bleu)":"none";$("#iV").style.outline=t==="PPV"?"2px solid var(--bleu)":"none";$("#iDestW").classList.toggle("hide",t==="Abondement");$("#iAbN").classList.toggle("hide",t!=="Abondement");updPlanVis()}
-function updPlanVis(){$("#iPlanW").classList.toggle("hide",!(iType==="Abondement"||String($("#iDest").value).startsWith("Placé")))}
+function setIT(t){iType=t;$("#iI").style.outline=t==="Intéressement"?"2px solid var(--bleu)":"none";$("#iP").style.outline=t==="Participation"?"2px solid var(--bleu)":"none";$("#iA").style.outline=t==="Abondement"?"2px solid var(--bleu)":"none";$("#iV").style.outline=t==="PPV"?"2px solid var(--bleu)":"none";$("#iL").style.outline=t==="Versement volontaire"?"2px solid var(--bleu)":"none";const f=forced(t);$("#iDestW").classList.toggle("hide",f);$("#iAbN").classList.toggle("hide",!f);$("#iAbN").textContent=t==="Abondement"?"L'abondement est versé directement sur ton plan d'épargne : il est toujours placé (PEE / PERCO / PEG).":"Ton versement volontaire va directement sur ton plan d'épargne : choisis le plan ci-dessous.";$("#iBrut").classList.toggle("hide",t==="Versement volontaire");$("#iBrut").previousElementSibling.classList.toggle("hide",t==="Versement volontaire");$("#iNet").previousElementSibling.textContent=t==="Versement volontaire"?"Montant versé (€)":"Montant net (€)";updPlanVis()}
+const forced=t=>t==="Abondement"||t==="Versement volontaire";
+function updPlanVis(){const p=forced(iType)||String($("#iDest").value).startsWith("Placé");$("#iPlanW").classList.toggle("hide",!p);$("#iFondW").classList.toggle("hide",!p)}
+const fondsEp=()=>[...new Set([...(D.mouvements_epargne||[]).map(x=>x.fond),...(D.releves_epargne||[]).flatMap(r=>(r.sup||[]).map(x=>x.nom))])],tkOf=f=>{const L=(D.mouvements_epargne||[]).filter(m=>m.fond===f&&m.ticker).sort((a,b)=>a.date.localeCompare(b.date));return L.length?L[L.length-1].ticker:""},tkNorm=v=>v.trim().toUpperCase().replace(/\s+/g,"");
+$("#iFond").onchange=()=>{const t=tkOf($("#iFond").value.trim());if(t)$("#iTk").value=t};$("#mvFond").onchange=()=>{const t=tkOf($("#mvFond").value.trim());if(t)$("#mvTk").value=t};
 $("#iDest").onchange=updPlanVis;
 function openInt(i=-1){iIdx=i;$("#frmI").reset();const s=i>=0?D.interessement[i]:null;
  /* Liste déroulante : employeurs déjà présents dans l'onglet Salaire (le plus récent en premier) */
@@ -3067,17 +3127,27 @@ function openInt(i=-1){iIdx=i;$("#frmI").reset();const s=i>=0?D.interessement[i]
  if(s&&s.employeur&&!emps.includes(s.employeur))emps.push(s.employeur);
  $("#iEmp").innerHTML='<option value="">— Choisir —</option>'+emps.map(e=>`<option value="${esc(e)}">${esc(e)}</option>`).join("");
  if(!s&&emps.length)$("#iEmp").value=emps[0];
- $("#iTitle").textContent=s?"Modifier la ligne":"Nouvel intéressement / participation / abondement / PPV";setIT(s?s.type:"Intéressement");$("#iDate").value=s&&s.date?s.date:TODAY();
+ $("#iTitle").textContent=s?"Modifier la ligne":"Nouveau versement";setIT(s?s.type:"Intéressement");$("#iDate").value=s&&s.date?s.date:TODAY();
  if(s){$("#iNet").value=s.montant||"";$("#iBrut").value=s.brut||"";$("#iDest").value=s.dest||$("#iDest").options[0].value;$("#iEmp").value=s.employeur||""}
  else{const l=(D.interessement||[]).slice(-1)[0];if(l&&emps.includes(l.employeur))$("#iEmp").value=l.employeur}
  $("#iPlan").value=s&&s.plan?s.plan:(((D.interessement||[]).filter(x=>x.plan).slice(-1)[0]||{}).plan||"PEE");updPlanVis();
+ $("#iFonds").innerHTML=fondsEp().map(f=>`<option value="${esc(f)}">`).join("");
+ {const m=s&&s.mvId?(D.mouvements_epargne||[]).find(x=>x.lienV===s.mvId):null;if(m){$("#iFond").value=m.fond||"";$("#iTk").value=m.ticker||"";$("#iQte").value=m.qte||"";$("#iPx").value=m.prix||""}}
  $("#iDel").classList.toggle("hide",!s);dlgI.showModal()}
-$("#iI").onclick=()=>setIT("Intéressement");$("#iP").onclick=()=>setIT("Participation");$("#iA").onclick=()=>setIT("Abondement");$("#iV").onclick=()=>setIT("PPV");$("#iCancel").onclick=()=>dlgI.close();
-$("#iDel").onclick=()=>{if(iIdx>=0&&confirm("Supprimer cette ligne ?")){D.interessement.splice(iIdx,1);save();dlgI.close();render()}};
+$("#iI").onclick=()=>setIT("Intéressement");$("#iP").onclick=()=>setIT("Participation");$("#iA").onclick=()=>setIT("Abondement");$("#iV").onclick=()=>setIT("PPV");$("#iL").onclick=()=>setIT("Versement volontaire");$("#iCancel").onclick=()=>dlgI.close();
+$("#iDel").onclick=()=>{if(iIdx>=0&&confirm("Supprimer cette ligne ?")){const id=D.interessement[iIdx].mvId;if(id)D.mouvements_epargne=(D.mouvements_epargne||[]).filter(x=>x.lienV!==id);D.interessement.splice(iIdx,1);save();dlgI.close();render()}};
 $("#frmI").onsubmit=e=>{const m=parseFloat($("#iNet").value);if(!(m>0)){e.preventDefault();return}
- const o={date:$("#iDate").value,type:iType,montant:Math.round(m*100)/100,brut:Math.round((parseFloat($("#iBrut").value)||0)*100)/100,dest:iType==="Abondement"?$("#iDest").options[1].value:$("#iDest").value,employeur:$("#iEmp").value.trim()};
- if(o.type==="Abondement"||String(o.dest).startsWith("Placé"))o.plan=$("#iPlan").value;
- D.interessement=D.interessement||[];if(iIdx>=0)D.interessement[iIdx]=o;else D.interessement.push(o);UI.iy="all";save();render()};
+ const o={date:$("#iDate").value,type:iType,montant:Math.round(m*100)/100,brut:iType==="Versement volontaire"?0:Math.round((parseFloat($("#iBrut").value)||0)*100)/100,dest:forced(iType)?$("#iDest").options[1].value:$("#iDest").value,employeur:$("#iEmp").value.trim()};
+ if(forced(o.type)||String(o.dest).startsWith("Placé"))o.plan=$("#iPlan").value;
+  if(iIdx>=0&&D.interessement[iIdx].ref)o.ref=D.interessement[iIdx].ref;
+ /* fonds saisi : achat lié (créé, mis à jour ou retiré avec le versement) */
+ const old=iIdx>=0?D.interessement[iIdx]:null,id=(old&&old.mvId)||"v"+Date.now().toString(36),fond=o.plan?$("#iFond").value.trim():"";
+ let mv=null;if(fond){let q=parseFloat($("#iQte").value)||0,p=parseFloat($("#iPx").value)||0;if(!(q>0)&&!(p>0)){e.preventDefault();alert("Indique le nombre de parts ou le prix de la part.");return}
+  if(!(q>0))q=Math.round(o.montant/p*10000)/10000;if(!(p>0))p=Math.round(o.montant/q*10000)/10000;
+  mv={date:o.date,sens:"achat",fond,qte:q,prix:p,montant:o.montant,plan:o.plan,lienV:id};const t=tkNorm($("#iTk").value);if(t)mv.ticker=t;o.mvId=id}
+ else if(o.plan&&$("#iTk").value.trim()){e.preventDefault();alert("Indique aussi le nom du fonds.");return}
+ if(old&&old.mvId||mv){const L=D.mouvements_epargne||[],k=L.findIndex(x=>x.lienV===id),prev=k>=0?L[k]:null;D.mouvements_epargne=L.filter(x=>x.lienV!==id);if(mv)D.mouvements_epargne.push({...prev,...mv,...(mv.ticker?{}:{ticker:undefined})})}
+ D.interessement=D.interessement||[];if(iIdx>=0)D.interessement[iIdx]=o;else D.interessement.push(o);UI.iy="all";save();render();epPrix(true)};
 /* ---------- Import de relevés PDF Amundi et Natixis (abondement, intéressement, participation, arbitrage…) ---------- */
 /*PDFPARSE-START*/
 const AMN="\\d{1,3}(?: \\d{3})+,\\d{2}|\\d+,\\d{2}",AM="("+AMN+") €",nF=s=>parseFloat(String(s).replace(/ /g,"").replace(",","."))||0,dF=s=>s?s.slice(6)+"-"+s.slice(3,5)+"-"+s.slice(0,2):"";
@@ -3279,6 +3349,16 @@ $("#frmPdf").onsubmit=()=>{const ck=[...document.querySelectorAll("#pdfBody [dat
  if(document.querySelector("#pdfBody [data-pmv]:checked")){D.mouvements_epargne=[...(D.mouvements_epargne||[]),...PDFS.mv];D.releves_epargne=[...(D.releves_epargne||[]),...PDFS.sn]}
  UI.iy="all";save();render()};
 /* ---------- Positions de l'épargne salariale : parts, PRU, plus-values latentes et réalisées (calculées depuis les relevés PDF) ---------- */
+const LS_ep=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+/* écart (par plan) entre la valeur au cours du ticker et la valeur retenue sans cours */
+function epLive(){const o={};posEp().rows.forEach(r=>{if(!r.liveD)return;const L=Object.entries(r.pq).filter(e=>e[1]>1e-4),t=L.reduce((a,e)=>a+e[1],0);L.forEach(([k,q])=>o[k]=(o[k]||0)+r.liveD*q/t)});return o}
+let epBusy=false;
+async function epPrix(force){try{localStorage.setItem("ep_live",JSON.stringify(epLive()))}catch(e){}
+ const url=LS_ep("url"),tks=[...new Set((D.mouvements_epargne||[]).map(m=>m.ticker).filter(Boolean))];if(!url||!tks.length||epBusy)return;
+ const C=LS_ep("ep_px")||{};if(!force&&tks.every(t=>C[t]&&Date.now()-C[t].t<3e5))return;epBusy=true;
+ try{const j=await(await fetch(url+(url.includes("?")?"&":"?")+"t="+encodeURIComponent(tks.join(",")))).json();let n=0;
+  tks.forEach(t=>{if(j&&j[t]&&j[t].p>0){C[t]={p:+j[t].p,t:Date.now()};n++}});
+  if(n){localStorage.setItem("ep_px",JSON.stringify(C));localStorage.setItem("ep_live",JSON.stringify(epLive()));render()}}catch(e){}finally{epBusy=false}}
 function posEp(DD){
  const DX=DD||D,so=(a,b)=>a.date.localeCompare(b.date)||(a.sens===b.sens?0:a.sens==="achat"?-1:1),M0=[...(DX.mouvements_epargne||[])].sort(so),
   SN=[...(DX.releves_epargne||[])].sort((a,b)=>b.date.localeCompare(a.date)),sn=SN[0]||null,snG=g=>SN.find(x=>(x.gest||"")===g)||null,F={},ventes=[],
@@ -3296,13 +3376,15 @@ function posEp(DD){
    if(part)f.part=true;f.real+=g;f.vendu+=m.montant;f.qte-=qv;f.cout-=cr;f.pq[pk]=Math.max(0,(f.pq[pk]||0)-qv);ventes.push({date:m.date,fond:m.fond,qte:m.qte,prix:m.prix,montant:m.montant,g,part,cr})}
   f.lp=m.prix;f.ld=m.date});
  [...new Set(SN.map(x=>x.gest||""))].forEach(g=>{const s=snG(g);if(s)s.sup.forEach(x=>{if(!F[x.nom])F[x.nom]=nf({fond:x.nom,plan:s.plan,gest:g})})});
- const plans={};
+ const plans={},TK={},PXE=LS_ep("ep_px")||{};M0.forEach(m=>{if(m.ticker)TK[m.fond]=m.ticker});
  const rows=Object.values(F).map(f=>{
-  const s=snG(f.gest||""),zero=!!(s&&s.zero),sv=s?(s.sup.find(x=>x.nom===f.nom)||{}).val||0:f.qte*f.lp,days=s&&f.ld?Math.max(0,(Date.parse(s.date)-Date.parse(f.ld))/864e5):0,
-   inc=!!s&&!zero&&((f.qte>1e-4&&sv<=0&&s.date>f.ld)||(f.qte<=1e-4&&sv>1)||(f.qte>1e-4&&sv>0&&f.lp>0&&Math.abs(sv/f.qte/f.lp-1)>.1+.0006*days));
+  const s=snG(f.gest||""),zero=!!(s&&s.zero),inS=s?(s.sup.find(x=>x.nom===f.nom)||{}).val||0:0,tk=TK[f.nom]||"",live=tk&&PXE[tk]&&PXE[tk].p>0?PXE[tk].p:null,
+   neuf=!!s&&!zero&&!(inS>0)&&f.d0>s.date,sv0=s&&!neuf?inS:f.qte*f.lp,days=s&&f.ld?Math.max(0,(Date.parse(s.date)-Date.parse(f.ld))/864e5):0,
+   inc=!!s&&!zero&&!neuf&&((f.qte>1e-4&&sv0<=0&&s.date>f.ld)||(f.qte<=1e-4&&sv0>1)||(f.qte>1e-4&&sv0>0&&f.lp>0&&Math.abs(sv0/f.qte/f.lp-1)>.1+.0006*days)),
+   useL=live!=null&&!inc&&!zero&&f.qte>1e-4,sv=useL?f.qte*live:sv0,liveD=useL?sv-(inS>0?inS:f.cout):0;
   const act=zero?false:(sv>1||f.qte>1e-4),ok=act&&!inc&&f.qte>1e-4&&f.cout>0,pe=Object.entries(f.pq).filter(e=>e[1]>1e-4).sort((a,b)=>b[1]-a[1]),tq=pe.reduce((t,e)=>t+e[1],0),pv={};
   if(act&&!inc&&tq>1e-6&&sv>0)pe.forEach(([k,v])=>{pv[k]=sv*v/tq;plans[k]=(plans[k]||0)+pv[k]});
-  return{...f,plan:pe.length?pe[0][0]:f.plan,pv,val:sv,act,inc,ok,cours:f.qte>1e-4&&s&&!inc&&!zero?sv/f.qte:f.lp,pru:f.qte>1e-4?f.cout/f.qte:0,jours:f.d0?Math.max(0,Math.round((Date.now()-Date.parse(f.d0))/864e5)):null,lat:ok?sv-f.cout:null,perf:ok?(sv-f.cout)/f.cout*100:null}});
+  return{...f,ticker:tk,liveD,plan:pe.length?pe[0][0]:f.plan,pv,val:sv,act,inc,ok,cours:useL?live:f.qte>1e-4&&s&&!neuf&&!inc&&!zero?sv/f.qte:f.lp,pru:f.qte>1e-4?f.cout/f.qte:0,jours:f.d0?Math.max(0,Math.round((Date.now()-Date.parse(f.d0))/864e5)):null,lat:ok?sv-f.cout:null,perf:ok?(sv-f.cout)/f.cout*100:null}});
  const A=rows.filter(r=>r.act),C=rows.filter(r=>!r.act&&(r.inv>0||r.vendu>0)),OK=A.filter(r=>r.ok);
  return{rows,A,C,ventes,sn,plans,tot:A.reduce((t,r)=>t+r.val,0),lat:OK.reduce((t,r)=>t+r.lat,0),coutOk:OK.reduce((t,r)=>t+r.cout,0),real:rows.reduce((t,r)=>t+r.real,0),inc:A.filter(r=>r.inc),part:rows.some(r=>r.part),
   d0:M[0]?M[0].date:"",d1:M.length?M[M.length-1].date:""}}
@@ -3315,7 +3397,7 @@ const fN=(v,d=2)=>Number(v).toLocaleString("fr-FR",{minimumFractionDigits:d,maxi
  pPx=v=>{if(v==null||isNaN(v))return"N/A";const t=v.toFixed(4);return fN(v,t.endsWith("00")?2:t.endsWith("0")?3:4)+" €"},pQ=q=>q%1===0?fN(q,0):fN(q,4).replace(/0+$/,"").replace(/,$/,""),
  perfAnn=(p,j)=>{if(p==null||isNaN(p)||j==null||j<30)return NaN;const g=1+p/100;return g<=0?-100:(Math.pow(g,365/j)-1)*100},
  perfCell=v=>{const t=String(v);return t.startsWith("▲")?"color:#16a34a;font-weight:700;":t.startsWith("▼")?"color:#dc2626;font-weight:700;":"color:var(--mut);font-weight:700;"};
-const OMT={};const OMT0={"Performance Globale":"% = gain total (valeur du compte + retraits − versements placés) ÷ versements placés. Demande la valeur réelle des comptes (en bas de la Vue d'ensemble ou relevés PDF).","Performance Annuelle Moyenne":"% = (1 + performance globale) ^ (1 ÷ années depuis le premier versement) − 1, soit un taux annuel composé (calculé après 3 mois).","Plus-Value Latente":"% = plus-value latente ÷ capital investi dans les fonds encore détenus (fonds à historique complet uniquement).","Plus-Value Actée":"% = plus-value actée lors des ventes et arbitrages ÷ coût d'achat des parts vendues (rendement au moment de chaque vente).","Abondement Reçu":"% = abondement de l'employeur ÷ total des versements placés.","Intéressement & Participation":"% = intéressement + participation + PPV placés ÷ total des versements placés."};
+const OMT={};const OMT0={"Performance Globale":"% = gain total (valeur du compte + retraits − versements placés) ÷ versements placés. Demande la valeur des comptes (lue dans les relevés PDF).","Performance Annuelle Moyenne":"% = (1 + performance globale) ^ (1 ÷ années depuis le premier versement) − 1, soit un taux annuel composé (calculé après 3 mois).","Plus-Value Latente":"% = plus-value latente ÷ capital investi dans les fonds encore détenus (fonds à historique complet uniquement).","Plus-Value Actée":"% = plus-value actée lors des ventes et arbitrages ÷ coût d'achat des parts vendues (rendement au moment de chaque vente).","Abondement Reçu":"% = abondement de l'employeur ÷ total des versements placés.","Intéressement & Participation":"% = intéressement + participation + PPV placés ÷ total des versements placés."};
 const ovCl=(t,inv)=>{if(t==null||!/[1-9]/.test(t))return"n";const neg=String(t).trim()[0]=="-";return(inv?neg:!neg)?"g":"r"},ovSign=v=>!isFinite(v)||Math.abs(v)<.005?"":v>0?"g":"r",
  ovRow=(l,val,delta,inv,cl)=>`<div class="ov2-row"${OMT[l]?` data-mt="${esc(OMT[l])}"`:""}><span class="l">${l}</span><span><span class="v ${cl||""}">${val}</span>${delta!=null?`<span class="d ${ovCl(delta,inv)}">${delta}</span>`:""}</span></div>`;
 function omt(label,val,delta,sec,inv){let d="";if(delta!=null){const neg=delta[0]=="-",good=inv?neg:!neg;d=`<div class="mtd ${good?"g":"r"}">${neg?OARD:OARU}<span>${delta}</span></div>`}
@@ -3358,7 +3440,7 @@ document.addEventListener("click",e=>{const th=e.target.closest&&e.target.closes
  idx.sort((a,b)=>{const x=keys[a],y=keys[b];if(x===null&&y===null)return a-b;if(x===null)return 1;if(y===null)return-1;if(typeof x=="number"&&typeof y=="number")return(x-y)*d||(a-b);return String(x).localeCompare(String(y),"fr")*d||(a-b)});
  idx.forEach(k=>tb.appendChild(rows[k]))});
 function vOv(){
- const S=planStats(),P=posEp(),ap=S.tp,gt=S.tot+S.tr-S.tp,hasV=S.anyEnt,sm=(a,t)=>sum(a.filter(s=>s.type===t),"montant");
+ const S=planStats(),P=posEp(),ap=S.tp,gt=S.tot+S.tr-S.tp,hasV=S.anyEnt||P.rows.some(r=>r.liveD),sm=(a,t)=>sum(a.filter(s=>s.type===t),"montant");
  if(!S.all.length&&!P.rows.length)return pdfCard()+`<div class="card" style="margin-top:0"><div class="empty">Aucune donnée pour le moment.<br>Ajoute un versement (➕) ou lis un relevé PDF.</div></div>`;
  const f0=S.pl.reduce((m,s)=>s.date<m?s.date:m,"9999-12-31"),ans=S.pl.length?Math.max((Date.now()-Date.parse(f0))/864e5/365.25,0):0,
   pg=hasV&&ap>0?gt/ap*100:null,pam=pg!=null&&ans>=.25&&1+pg/100>0?(Math.pow(1+pg/100,1/ans)-1)*100:null,gam=pg!=null&&ans>=.25?gt/ans:null,
@@ -3377,17 +3459,34 @@ function vOv(){
  <h4>📈 Performances</h4>
  <div class="ov2-rows c2">${ovRow("Performance Annuelle Moyenne",pam!=null?oPT(pam):"N/A",gam!=null?oDE(gam):null,0,pam!=null?ovSign(pam):"")}${ovRow("Ancienneté",ans>0?fN(ans)+" ans":"N/A",null)}</div>
  <h4>🏷️ Plus-values & Versements</h4>
- <div class="ov2-rows c2">${ovRow("Plus-Value Latente",lat!=null?oGE(lat):"N/A",pl!=null?oDP(pl):null,0,lat!=null?ovSign(lat):"")}${ovRow("Plus-Value Actée",oGE(real),paS!=null?oDP(paS):null,0,ovSign(real))}${ovRow("Abondement Reçu",oGE(ab),ap>0?oDP(ab/ap*100):null)}${ovRow("Intéressement & Participation",oGE(ip),ap>0?oDP(ip/ap*100):null)}</div>
+ <div class="ov2-rows c2">${ovRow("Plus-Value Latente",lat!=null?oGE(lat):"N/A",pl!=null?oDP(pl):null,0,lat!=null?ovSign(lat):"")}${ovRow("Plus-Value Actée",oGE(real),paS!=null?oDP(paS):null,0,ovSign(real))}${ovRow("Abondement Reçu",oGE(ab),ap>0?oDP(ab/ap*100):null)}${ovRow("Intéressement & Participation",oGE(ip),ap>0?oDP(ip/ap*100):null)}${ovRow("Versements volontaires",oGE(sm(S.pl,"Versement volontaire")),ap>0?oDP(sm(S.pl,"Versement volontaire")/ap*100):null)}</div>
  </div></div></details>
- ${!hasV?`<div class="ovnote" style="margin-top:12px">Saisis la valeur réelle de tes comptes (en bas de cette page) ou lis un relevé PDF pour obtenir les performances.</div>`:""}
+ ${!hasV?`<div class="ovnote" style="margin-top:12px">Lis un relevé PDF pour obtenir les performances.</div>`:""}
  ${P.inc.length?`<div class="ovnote" style="margin-top:12px">⚠ Historique incomplet pour ${P.inc.map(r=>esc(supNm(r.nom))).join(", ")} : plus-value latente et montant investi sont calculés sans ces fonds. Importe les relevés manquants pour les compléter.</div>`:""}
  ${partNote(P)}
  ${P.sn?`<div class="d" style="margin:8px 4px">Dernière valorisation de fonds : ${fdy(P.sn.date)}.</div>`:""}
  ${planTable()}`}
-function txList(){const a=[];(D.mouvements_epargne||[]).forEach((m,i)=>a.push({d:m.date,t:m.sens==="achat"?(m.div?"Dividende réinvesti":"Achat"):"Rachat",n:supNm(m.fond),q:m.qte,p:m.prix,m:m.montant,pl:m.plan||"",mi:m._i!=null?m._i:i}));
- (D.interessement||[]).forEach((s,i)=>{if(s.date)a.push({d:s.date,t:"Versement · "+s.type,n:String(s.dest||"").startsWith("Placé")?"Placé":"Perçu",q:null,p:null,m:s.montant,pl:s.plan||"",i})});
+/* Un versement placé dont les achats de fonds sont connus n'a pas sa propre ligne : seuls les investissements sont listés */
+function epLiens(){const M=D.mouvements_epargne||[],cov=new Set(),de=new Map();
+ const V=(D.interessement||[]).map((v,i)=>({v,i})).filter(x=>x.v.date&&String(x.v.dest||"").startsWith("Placé"));
+ const lier=(x,L)=>{if(!L.length)return;cov.add(x.i);L.forEach(m=>de.set(m,x))},libre=m=>m.sens==="achat"&&!m.div&&!de.has(m);
+ /* lien direct : saisie dans le versement, ou même relevé PDF */
+ V.forEach(x=>{const v=x.v;if(v.mvId)lier(x,M.filter(m=>libre(m)&&m.lienV===v.mvId));
+  else if(v.ref)lier(x,M.filter(m=>libre(m)&&m.ref===v.ref&&(!v.plan||!m.plan||m.plan===v.plan)))});
+ /* sans lien : mêmes plan et période, et le total des achats d'une même date égale au montant */
+ V.forEach(x=>{if(cov.has(x.i))return;const v=x.v,G={};M.forEach(m=>{if(libre(m)&&!m.lienV&&(!v.plan||(m.plan||"PERCO")===v.plan)&&Math.abs(Date.parse(m.date)-Date.parse(v.date))<=20*864e5)(G[m.date]=G[m.date]||[]).push(m)});
+  const L=Object.values(G).find(g=>Math.abs(sum(g,"montant")-v.montant)<.05)||Object.values(G).flat().filter(m=>Math.abs(m.montant-v.montant)<.05).slice(0,1);lier(x,L)});
+ return{cov,de}}
+function txList(){const a=[],K=epLiens();(D.mouvements_epargne||[]).forEach((m,i)=>a.push({vs:K.de.get(m),d:m.date,t:m.sens==="achat"?(m.div?"Dividende réinvesti":K.de.has(m)?K.de.get(m).v.type:"Achat"):"Vente",n:supNm(m.fond),q:m.qte,p:m.prix,m:m.montant,pl:m.plan||"",mi:m._i!=null?m._i:i}));
+ (D.interessement||[]).forEach((s,i)=>{if(s.date&&!K.cov.has(i))a.push({d:s.date,t:s.type==="Versement volontaire"?s.type:"Versement · "+s.type,n:String(s.dest||"").startsWith("Placé")?"Placé":"Perçu",q:null,p:null,m:s.montant,pl:s.plan||"",i})});
  (D.retraits_epargne||[]).forEach((r,i)=>{if(r.date)a.push({d:r.date,t:"Retrait",n:r.motif||"Retrait",q:null,p:null,m:r.montant,pl:r.plan||"",ri:i})});return a.sort((x,y)=>y.d.localeCompare(x.d))}
 const TXP=["Tout l'historique","Année en cours","12 derniers mois","6 derniers mois","3 derniers mois"];
+function txPerSel(cur){const ms=[...new Set(txList().map(x=>String(x.d).slice(0,7)).filter(x=>x.length===7).concat([TODAY().slice(0,7)],String(cur).startsWith("m:")?[String(cur).slice(2)]:[]))].sort().reverse(),ys=[...new Set(ms.map(m=>m.slice(0,4)).concat(String(cur).startsWith("y:")?[String(cur).slice(2)]:[]))].sort().reverse(),
+  o=(v,l)=>`<option value="${esc(v)}"${v===cur?" selected":""}>${esc(l)}</option>`;
+ return`<optgroup label="Périodes">${TXP.map(p=>o(p,p)).join("")}</optgroup><optgroup label="Années">${ys.map(y=>o("y:"+y,y)).join("")}</optgroup><optgroup label="Mois">${ms.map(m=>o("m:"+m,cap(mlabel(m)))).join("")}</optgroup>`}
+function txRange(l){if(String(l).startsWith("m:")){const m=l.slice(2);return{a:m+"-01",b:addD(nextM(m)+"-01",-1)}}
+ if(String(l).startsWith("y:")){const y=l.slice(2);return{a:y+"-01-01",b:y+"-12-31"}}
+ return{a:txFrom(l),b:""}}
 function txFrom(l){const t=new Date(),d=n=>{const x=new Date(t.getFullYear(),t.getMonth()-n,t.getDate());return x.toISOString().slice(0,10)};return l==="Année en cours"?t.getFullYear()+"-01-01":l==="12 derniers mois"?d(12):l==="6 derniers mois"?d(6):l==="3 derniers mois"?d(3):""}
 document.addEventListener("change",e=>{if(e.target.id==="txPer"){UI.txp=e.target.value;render()}if(e.target.id==="txTy"){UI.txt=e.target.value;render()}});
 function vPos(){
@@ -3397,7 +3496,7 @@ function vPos(){
   cols=["Nom","Quantité","PRU Net (€)","Prix actuel (€)","Valeur Actuel (€)","Gain Latent (€)","Performance (%)","Gain Réalisé (€)","Dividende Reçu (€)","PRU ajusté","Perf. PRU ajusté (%)","Détention (jour)","Perf. annuelle moy. (%)"],
   EQ=["Gain Latent (€)","Performance (%)","Perf. PRU ajusté (%)","Perf. annuelle moy. (%)"],CC=["Gain Latent (€)","Performance (%)","Gain Réalisé (€)","Perf. PRU ajusté (%)","Perf. annuelle moy. (%)"];
  const rows=A.map(r=>{const a=r.qte>1e-4?(r.cout-(r.dv+r.real))/r.qte:NaN,okA=r.ok&&!isNaN(a);
-  return[supNm(r.nom)+(r.plan==="PEG"?" · PEG":"")+(r.inc?" ⚠":""),r.qte>1e-4?pQ(r.qte):"",r.ok?pPx(r.pru):"",r.cours?pPx(r.cours):"",oGE(r.val),r.ok?pEA(r.lat):"",r.ok?pPf(r.perf):"",pEA(r.real),oGE(r.dv),
+  return[supNm(r.nom)+(r.ticker?" ("+r.ticker+")":"")+(r.plan==="PEG"?" · PEG":"")+(r.inc?" ⚠":""),r.qte>1e-4?pQ(r.qte):"",r.ok?pPx(r.pru):"",r.cours?pPx(r.cours):"",oGE(r.val),r.ok?pEA(r.lat):"",r.ok?pPf(r.perf):"",pEA(r.real),oGE(r.dv),
    okA?pPx(Math.max(a,0)):"",okA&&r.cours?(a<=0?"Gratuite":pPf((r.cours-a)/a*100)):"",r.jours!=null&&r.qte>1e-4?String(r.jours):"",r.ok?pPf(perfAnn(r.perf,r.jours)):""]});
  const OK=A.filter(r=>r.ok),cap=OK.reduce((t,r)=>t+r.cout,0),T=cols.map(()=>"");T[0]="Total";T[4]=oGE(P.tot);T[5]=cap>0?pEA(P.lat):"";T[6]=cap>0?pPf(P.lat/cap*100):"";T[7]=pEA(A.reduce((t,r)=>t+r.real,0));T[8]=oGE(A.reduce((t,r)=>t+r.dv,0));
  if(cap>0){const dv=OK.reduce((t,r)=>t+r.dv,0),gr=OK.reduce((t,r)=>t+r.real,0),ca=cap-dv-gr;T[10]=ca>0?pPf((OK.reduce((t,r)=>t+r.val,0)-ca)/ca*100):"Gratuite";const jw=OK.reduce((t,r)=>t+(r.jours||0)*r.cout,0)/cap;T[12]=pPf(perfAnn(P.lat/cap*100,jw))}
@@ -3406,20 +3505,20 @@ function vPos(){
  const cc=["Nom","Investi (€)","Vendu (€)","Gain Réalisé (€)","Performance (%)"],crow=P.C.map(r=>[supNm(r.nom)+(r.plan==="PEG"?" · PEG":""),oGE(r.inv),oGE(r.vendu),pEA(r.real),r.vendu-r.real>0?pPf(r.real/(r.vendu-r.real)*100):""]);
  const clo=P.C.length?pTbl(cc,crow.map(r=>dashRow(r,cc,["Gain Réalisé (€)","Performance (%)"])),{col:["Gain Réalisé (€)","Performance (%)"],total:["Total",oGE(P.C.reduce((t,r)=>t+r.inv,0)),oGE(P.C.reduce((t,r)=>t+r.vendu,0)),pEA(P.C.reduce((t,r)=>t+r.real,0)),""],maxH:600}):"";
  return(P.inc.length?`<div class="ovnote" style="margin-top:12px">⚠ Historique incomplet pour ${P.inc.map(r=>esc(supNm(r.nom))).join(", ")} : il manque des relevés (intéressement, participation, arbitrage…). Importe-les pour un PRU et un gain fiables.</div>`:"")
-  +partNote(P)+exp2("pa","📌 Détail des Positions Actives",act)+(rep?exp2("pr","🥧 Répartition du portefeuille",rep):"")+(clo?exp2("pc","📕 Positions clôturées",clo):"")+planInput()}
+  +partNote(P)+exp2("pa","📌 Détail des Positions Actives",act)+(rep?exp2("pr","🥧 Répartition du portefeuille",rep):"")+(clo?exp2("pc","📕 Positions clôturées",clo):"")}
 /* Retraits d'épargne salariale */
 /* ---------- Épargne salariale : onglet Historique (toutes les opérations, modifiables) ---------- */
 document.addEventListener("change",e=>{if(e.target.id==="ehQ"){UI.ehq=e.target.value;render()}});
 function vEhs(){
- const all=txList(),btn=`<div class="row" style="margin:0 0 12px"><button type="button" class="sec" id="bAddInt" style="flex:1">➕ Versement</button><button type="button" class="sec" id="bAddRet" style="flex:1">➖ Retrait</button><button type="button" class="sec" id="bAddMvt" style="flex:1">➕ Fonds</button></div>`;
+ const all=txList(),btn=`<div class="row" style="margin:0 0 12px"><button type="button" class="sec" id="bAddInt" style="flex:1">➕ Versement</button><button type="button" class="sec" id="bAddRet" style="flex:1">➖ Retrait</button><button type="button" class="sec" id="bAddMvt" style="flex:1">📝 Opération</button></div>`;
  if(!all.length)return pdfCard()+`<div class="card" style="margin-top:0"><div class="empty">Aucune opération pour le moment.<br>Lis un relevé PDF ou ajoute un versement, un retrait ou un mouvement de fonds.</div></div>`+btn;
- const per=UI.txp||TXP[0],ty=UI.txt||"Tous",q=nrm(UI.ehq||"").split(/\s+/).filter(Boolean),dmin=txFrom(per),TY=["Tous","Versements","Achats","Rachats","Retraits"],
-  ok=x=>ty==="Tous"||(ty==="Versements"?x.t.startsWith("Versement"):ty==="Achats"?(x.t==="Achat"||x.t==="Dividende réinvesti"):ty==="Rachats"?x.t==="Rachat":x.t==="Retrait"),
-  tx=all.filter(x=>(!dmin||x.d>=dmin)&&ok(x)&&(!q.length||q.every(w=>nrm([fdy(x.d),x.t,x.n,x.pl,x.m].join(" ")).includes(w)))),
+ const per=UI.txp||TXP[0],ty=UI.txt||"Tous",q=nrm(UI.ehq||"").split(/\s+/).filter(Boolean),dmin=txRange(per).a,dmax=txRange(per).b,TY=["Tous","Versements","Achats","Ventes","Retraits"],
+  ok=x=>ty==="Tous"||(ty==="Versements"?!!x.vs||x.t.startsWith("Versement"):ty==="Achats"?(!!x.vs||x.t==="Achat"||x.t==="Dividende réinvesti"):ty==="Ventes"?x.t==="Vente":x.t==="Retrait"),
+  tx=all.filter(x=>(!dmin||x.d>=dmin)&&(!dmax||String(x.d).slice(0,10)<=dmax)&&ok(x)&&(!q.length||q.every(w=>nrm([fdy(x.d),x.t,x.n,x.pl,x.m].join(" ")).includes(w)))),
   tc=["Date","Type","Fonds / Statut","Parts","Prix (€)","Montant (€)","Plan"],
   trow=tx.map(x=>[fdy(x.d),x.t,x.n,x.q!=null?pQ(x.q):"",x.p!=null?pPx(x.p):"",(x.t==="Retrait"?"-":"")+oGE(x.m),x.pl]),
-  at=tx.map(x=>x.i!=null?`data-int="${x.i}"`:x.ri!=null?`data-ret="${x.ri}"`:`data-mvt="${x.mi}"`);
- const f=`<div class="tfl"><div><label>Période</label><select id="txPer">${TXP.map(p=>`<option${p===per?" selected":""}>${p}</option>`).join("")}</select></div><div><label>Type</label><select id="txTy">${TY.map(p=>`<option${p===ty?" selected":""}>${p}</option>`).join("")}</select></div></div><label>Recherche</label><input id="ehQ" type="search" autocomplete="off" placeholder="🔎 fonds, plan, date, montant…" value="${esc(UI.ehq||"")}">`
+  at=tx.map(x=>x.i!=null?`data-int="${x.i}"`:x.ri!=null?`data-ret="${x.ri}"`:x.vs&&x.vs.v.mvId?`data-int="${x.vs.i}"`:`data-mvt="${x.mi}"`);
+ const f=`<div class="tfl"><div><label>Période</label><select id="txPer">${txPerSel(per)}</select></div><div><label>Type</label><select id="txTy">${TY.map(p=>`<option${p===ty?" selected":""}>${p}</option>`).join("")}</select></div></div><label>Recherche</label><input id="ehQ" type="search" autocomplete="off" placeholder="🔎 fonds, plan, date, montant…" value="${esc(UI.ehq||"")}">`
   +(tx.length?pTbl(tc,trow,{attr:at,total:[tx.length+" opération"+(tx.length>1?"s":""),"","","","","",""],maxH:700})+'<div class="d">Touche une ligne pour la modifier ou la supprimer.</div>':'<div class="ovnote">Aucune opération pour ces filtres.</div>');
  return pdfCard()+btn+exp2("eh","🧾 Toutes les opérations",f)}
 /* ---------- Épargne salariale : classement des fonds par gain ---------- */
@@ -3439,14 +3538,16 @@ function vCla(){
  const Td=dashRow(T,cols,EQ);Td[0]="";
  return(P.inc.length?`<div class="ovnote" style="margin-top:0">⚠ Historique incomplet pour ${P.inc.map(r=>esc(supNm(r.nom))).join(", ")} : leur plus-value latente n'est pas comptée dans le classement.</div>`:"")
   +exp2("clb","🏆 Classement des fonds par gain",bars)+exp2("clt","📋 Détail du classement",pTbl(cols,rows.map(r=>dashRow(r,cols,EQ)),{col:FL,total:Td,maxH:900})+'<div class="d" style="margin:6px 4px">Les dividendes réinvestis sont déjà inclus dans le gain latent (parts reçues sans coût d\'achat) : ils ne sont pas ajoutés une seconde fois au gain total.</div>')+partNote(P)}
-/* ---------- Mouvement de fonds (achat / rachat / dividende réinvesti) : ajout, modification, suppression ---------- */
+/* ---------- Mouvement de fonds (achat / vente / dividende réinvesti) : ajout, modification, suppression ---------- */
 const dlgMv=$("#dlgMv");let mvIdx=-1;
 function openMvt(i=-1){mvIdx=i;$("#frmMv").reset();const m=i>=0?(D.mouvements_epargne||[])[i]:null;
  $("#mvFonds").innerHTML=[...new Set((D.mouvements_epargne||[]).map(x=>x.fond))].map(f=>`<option value="${esc(f)}">`).join("");
  $("#mvTitle").textContent=m?"Modifier le mouvement":"Nouveau mouvement de fonds";
- if(m){$("#mvDate").value=m.date||"";$("#mvSens").value=m.sens==="achat"?"achat":"rachat";$("#mvFond").value=m.fond||"";$("#mvQte").value=m.qte||"";$("#mvPrix").value=m.prix||"";$("#mvMt").value=m.montant||"";$("#mvPlan").value=m.plan||"PERCO";$("#mvDiv").checked=!!m.div}
+ if(m){$("#mvDate").value=m.date||"";$("#mvSens").value=m.sens==="achat"?"achat":"rachat";$("#mvFond").value=m.fond||"";$("#mvTk").value=m.ticker||tkOf(m.fond);$("#mvQte").value=m.qte||"";$("#mvPrix").value=m.prix||"";$("#mvMt").value=m.montant||"";$("#mvPlan").value=m.plan||"PERCO";$("#mvDiv").checked=!!m.div}
  else{$("#mvDate").value=TODAY();$("#mvPlan").value=EPF||"PERCO"}
- $("#mvDiv").parentElement.classList.toggle("hide",$("#mvSens").value!=="achat");$("#mvDel").classList.toggle("hide",!m);dlgMv.showModal()}
+ $("#mvDiv").parentElement.classList.toggle("hide",$("#mvSens").value!=="achat");$("#mvDel").classList.toggle("hide",!m);
+ {const x=m?epLiens().de.get(m):null,b=$("#mvVers");b.classList.toggle("hide",!x);if(x){b.textContent="✎ Modifier le versement : "+x.v.type+" · "+eur2(x.v.montant);b.onclick=()=>{dlgMv.close();openInt(x.i)}}}
+ dlgMv.showModal()}
 $("#mvSens").onchange=()=>$("#mvDiv").parentElement.classList.toggle("hide",$("#mvSens").value!=="achat");
 ["#mvQte","#mvPrix"].forEach(s=>$(s).oninput=()=>{const q=parseFloat($("#mvQte").value),p=parseFloat($("#mvPrix").value);if(q>0&&p>0)$("#mvMt").value=(Math.round(q*p*100)/100).toFixed(2)});
 $("#mvCancel").onclick=()=>dlgMv.close();
@@ -3455,7 +3556,114 @@ $("#frmMv").onsubmit=e=>{const mt=parseFloat($("#mvMt").value);if(!(mt>0)){e.pre
  const q=parseFloat($("#mvQte").value)||0,p=parseFloat($("#mvPrix").value)||(q>0?mt/q:0),sens=$("#mvSens").value,
   o={...(mvIdx>=0?D.mouvements_epargne[mvIdx]:{}),date:$("#mvDate").value,sens,fond:$("#mvFond").value.trim(),qte:q,prix:Math.round(p*10000)/10000,montant:Math.round(mt*100)/100,plan:$("#mvPlan").value};
  if(sens==="achat"&&$("#mvDiv").checked)o.div=true;else delete o.div;
- D.mouvements_epargne=D.mouvements_epargne||[];if(mvIdx>=0)D.mouvements_epargne[mvIdx]=o;else D.mouvements_epargne.push(o);save();render()};
+ {const t=tkNorm($("#mvTk").value);if(t)o.ticker=t;else delete o.ticker}
+ D.mouvements_epargne=D.mouvements_epargne||[];if(mvIdx>=0)D.mouvements_epargne[mvIdx]=o;else D.mouvements_epargne.push(o);save();render();epPrix(true)};
+
+/* ---------- Nouvelle opération (achat / vente / dividende réinvesti de fonds), comme PEA et CTO ---------- */
+const dlgOe=$("#dlgOe");let oeK="";
+const oeSort=(a,b)=>supNm(a).localeCompare(supNm(b),"fr");
+function oeData(){const P=posEp();return{P,all:[...new Set(P.rows.map(r=>r.nom))].sort(oeSort),held:P.A.filter(r=>r.qte>1e-4).map(r=>r.nom).sort(oeSort)}}
+function openOpEp(pre){pre=pre||{};$("#frmOe").reset();$("#oeErr").textContent="";$("#oeBody").classList.add("hide");$("#oeOk").classList.add("hide");$("#oeCap").classList.remove("hide");oeK="";$("#oeType").value="";$("#oeDate").value=TODAY();
+ $("#mvFonds").innerHTML=[...new Set((D.mouvements_epargne||[]).map(x=>x.fond))].map(f=>`<option value="${esc(f)}">`).join("");
+ if(pre.kind){$("#oeType").value=pre.kind;oeSet(pre.kind,pre)}
+ dlgOe.showModal()}
+function oeSet(k,pre){pre=pre||{};oeK=k;const{P,all,held}=oeData(),sel=$("#oeSel");
+ $("#oeCap").classList.add("hide");$("#oeBody").classList.remove("hide");$("#oeOk").classList.remove("hide");$("#oeErr").textContent="";
+ const lb=n=>{const r=P.rows.find(x=>x.nom===n);return supNm(n)+(r&&r.plan==="PEG"?" · PEG":"")+(k==="vente"&&r?" · "+pQ(r.qte)+" parts":"")},list=k==="vente"?held:all;
+ sel.innerHTML=(k==="vente"?(list.length?"":'<option value="" selected>Aucune position à vendre</option>'):'<option value="__new">➕ Ajouter un nouveau nom…</option>')+list.map(n=>`<option value="${esc(n)}">${esc(lb(n))}</option>`).join("");
+ if(pre.fond){if(list.includes(pre.fond))sel.value=pre.fond;else if(k!=="vente"){sel.value="__new"}}
+ else sel.value=list.length?list[0]:(k==="vente"?"":"__new");
+ oeSync(pre);if(sel.value==="__new"&&pre.fond&&!list.includes(pre.fond))$("#oeNom").value=pre.fond}
+function oeSync(pre){const sel=$("#oeSel"),isNew=sel.value==="__new",r=isNew?null:oeData().P.rows.find(x=>x.nom===sel.value)||null;
+ $("#oeNomW").classList.toggle("hide",!isNew);$("#oeNom").required=isNew;
+ $("#oeTk").value=isNew?"":(tkOf(sel.value)||"");
+ $("#oePlan").value=r&&r.plan?r.plan:(UI.epp&&UI.epp!=="all"?UI.epp:"PERCO");
+ const px=pre&&pre.prix>0?pre.prix:(r&&r.cours>0?r.cours:"");
+ $("#oePx").value=px===""?"":Math.round(px*10000)/10000;
+ $("#oeQte").value=pre&&pre.qte>0?pre.qte:"";$("#oeMt").value=pre&&pre.qte>0&&px>0?(Math.round(pre.qte*px*100)/100).toFixed(2):"";
+ $("#oeHint").textContent=oeK==="vente"&&r?"Parts détenues : "+pQ(r.qte)+" · prix actuel "+(r.cours>0?pPx(r.cours):"inconnu"):""}
+$("#oeType").onchange=e=>oeSet(e.target.value);
+$("#oeSel").onchange=()=>oeSync();
+["#oeQte","#oePx"].forEach(s=>$(s).oninput=()=>{const q=parseFloat($("#oeQte").value),p=parseFloat($("#oePx").value);if(q>0&&p>0)$("#oeMt").value=(Math.round(q*p*100)/100).toFixed(2)});
+$("#oeX").onclick=$("#oeCancel").onclick=()=>dlgOe.close();
+$("#frmOe").onsubmit=e=>{const k=oeK,bad=m=>{e.preventDefault();$("#oeErr").textContent=m};
+ if(!k)return bad("⚠️ Choisis d'abord un type d'opération.");
+ const isNew=$("#oeSel").value==="__new",fond=(isNew?$("#oeNom").value:$("#oeSel").value).trim(),q=parseFloat($("#oeQte").value),mt=parseFloat($("#oeMt").value),dt=$("#oeDate").value;
+ if(!fond||!(q>0)||!(mt>0)||!dt)return bad("⚠️ Impossible d'enregistrer l'opération : tous les champs obligatoires (encadrés en rouge) ne sont pas renseignés.");
+ if(k==="vente"){const r=oeData().P.rows.find(x=>x.nom===fond);if(r&&q>r.qte+1e-6)return bad("⚠️ Tu ne peux pas vendre plus de parts que tu n'en détiens ("+pQ(r.qte)+").")}
+ const p=parseFloat($("#oePx").value)||mt/q,o={date:dt,sens:k==="vente"?"rachat":"achat",fond,qte:q,prix:Math.round(p*10000)/10000,montant:Math.round(mt*100)/100,plan:$("#oePlan").value};
+ if(k==="div")o.div=true;{const t=tkNorm($("#oeTk").value);if(t)o.ticker=t}
+ D.mouvements_epargne=D.mouvements_epargne||[];D.mouvements_epargne.push(o);save();render();epPrix(true)};
+
+/* ---------- Simulation d'une nouvelle opération (achat / vente / arbitrage), comme PEA et CTO ---------- */
+const SMNEW="➕ Nouvelle valeur…",SME={type:"Achat",f1:SMNEW,f2:SMNEW,sa:"montant",mt:"",qt:"",px:"",px2:"",nn:"",nn2:"",empty:false},
+ pn=v=>{const x=parseFloat(String(v==null?"":v).replace(/\s/g,"").replace(",","."));return isFinite(x)?x:NaN},
+ smRow=(P,n)=>P.rows.find(r=>r.nom===n)||null,
+ smFmt=v=>v>0?String(Math.round(v*10000)/10000).replace(".",","):"";
+function smDefs(){const P=posEp(),r1=smRow(P,SME.f1),r2=smRow(P,SME.f2);SME.px=r1?smFmt(r1.cours):"";SME.px2=r2?smFmt(r2.cours):""}
+function openSimEp(){const{all}=oeData();SME.type="Achat";SME.f1=all.length?all[0]:SMNEW;SME.f2=SMNEW;SME.sa="montant";SME.mt="";SME.qt="";SME.nn="";SME.nn2="";smDefs();smBuild();smOut();$("#dlgSm").showModal()}
+function smBuild(){const{P,all,held}=oeData(),T=SME.type,sh=n=>supNm(n)+(smRow(P,n)&&smRow(P,n).plan==="PEG"?" · PEG":""),
+  op=(v,l,c)=>`<option value="${esc(v)}"${v===c?" selected":""}>${esc(l)}</option>`;
+ let h=`<div class="sx-ft" style="margin-top:0">Type d'opération</div><div class="sx-rad">${["Achat","Vente","Arbitrage"].map(t=>`<label><input type="radio" name="smT" value="${t}" data-sm="type"${T===t?" checked":""}>${t}</label>`).join("")}</div>`;
+ const src=T==="Achat"?[SMNEW,...all]:held;SME.empty=false;
+ if(!src.length){SME.empty=true;$("#smIn").innerHTML=h+`<div class="ovnote" style="margin-top:12px">Aucune position en portefeuille pour lancer cette simulation.</div>`;return}
+ if(!src.includes(SME.f1))SME.f1=src[0];
+ h+=`<label>${T==="Arbitrage"?"Fonds vendu":"Valeur concernée"}</label><select data-sm="f1">${src.map(n=>op(n,n===SMNEW?SMNEW:sh(n),SME.f1)).join("")}</select>`;
+ if(SME.f1===SMNEW)h+=`<label>Nom de la valeur</label><input type="text" data-sm="nn" autocomplete="off" value="${esc(SME.nn)}" placeholder="Nom du fonds">`;
+ const r1=smRow(P,SME.f1);
+ if(T!=="Achat"&&r1)h+=`<div class="d">Parts détenues : ${pQ(r1.qte)} · valeur ${oGE(r1.val)}</div>`;
+ h+=`<label>Prix par part (€)${T==="Arbitrage"?" — fonds vendu":""}</label><input type="text" inputmode="decimal" data-sm="px" autocomplete="off" value="${esc(SME.px)}" placeholder="0,0000">`;
+ if(T==="Arbitrage"){const dst=[SMNEW,...all.filter(n=>n!==SME.f1)];if(!dst.includes(SME.f2))SME.f2=dst[0];
+  h+=`<label>Fonds acheté</label><select data-sm="f2">${dst.map(n=>op(n,n===SMNEW?SMNEW:sh(n),SME.f2)).join("")}</select>`;
+  if(SME.f2===SMNEW)h+=`<label>Nom de la valeur achetée</label><input type="text" data-sm="nn2" autocomplete="off" value="${esc(SME.nn2)}" placeholder="Nom du fonds">`;
+  h+=`<label>Prix par part (€) — fonds acheté</label><input type="text" inputmode="decimal" data-sm="px2" autocomplete="off" value="${esc(SME.px2)}" placeholder="0,0000">`}
+ h+=`<div class="sx-ft">Saisie par</div><div class="sx-rad">${[["montant","Montant (€)"],["parts","Nombre de parts"]].map(x=>`<label><input type="radio" name="smS" value="${x[0]}" data-sm="sa"${SME.sa===x[0]?" checked":""}>${x[1]}</label>`).join("")}</div>`;
+ h+=SME.sa==="montant"?`<label>Montant (€)</label><input type="text" inputmode="decimal" data-sm="mt" autocomplete="off" value="${esc(SME.mt)}" placeholder="0,00">`:`<label>Nombre de parts</label><input type="text" inputmode="decimal" data-sm="qt" autocomplete="off" value="${esc(SME.qt)}" placeholder="0">`;
+ $("#smIn").innerHTML=h}
+function smOut(){const el=$("#smOut");if(SME.empty){el.innerHTML="";return}
+ const P=posEp(),T=SME.type,isN=SME.f1===SMNEW,nm1=isN?(SME.nn.trim()||"Nouvelle valeur"):SME.f1,r1=isN?null:smRow(P,SME.f1),p=pn(SME.px);
+ let q,m;if(SME.sa==="montant"){m=pn(SME.mt);q=p>0?m/p:NaN}else{q=pn(SME.qt);m=q*p}
+ const ph=t=>`<div class="ovnote" style="margin-top:14px;text-align:center">🧪 ${t}</div>`;
+ if(!(p>0)||!(q>0)||!(m>0))return el.innerHTML=ph("Renseigne un prix et un montant (ou un nombre de parts) pour lancer la simulation");
+ const tot=P.tot,pc=v=>fN(v)+" %",dE=d=>d>.005?["▲ +"+fN(d)+" €","#16a34a"]:d<-.005?["▼ "+fN(d)+" €","#dc2626"]:["▬ 0,00 €","#64748b"],
+  dQ=d=>d>1e-6?["▲ +"+pQ(d),"#16a34a"]:d<-1e-6?["▼ -"+pQ(-d),"#dc2626"]:["▬ 0","#64748b"],dP=d=>d>.005?["▲ +"+fN(d)+" pt","#16a34a"]:d<-.005?["▼ "+fN(d)+" pt","#dc2626"]:["▬ 0,00 pt","#64748b"],
+  BA=items=>items.map(([l,a,b,d,c])=>`<div class="sx-r" style="--c:${c}"><div class="top"><span>${l}</span><b>${d}</b></div><div class="vals"><div><small>Avant</small>${a}</div><i>→</i><div><small>Après</small>${b}</div></div></div>`).join(""),
+  GR=items=>`<div class="sx-g">${items.map(([k,v,c])=>`<div style="--c:${c}"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("")}</div>`;
+ /* effet d'un achat de dq parts à un prix px sur un fonds (ligne r, ou nouvelle valeur) */
+ const buy=(r,name,dq,px,dm,totBefore,totAfter)=>{const q0=r?Math.max(r.qte,0):0,c0=r?Math.max(r.cout,0):0,v0=r?r.val:0,vp=r&&r.qte>1e-4&&r.val>0?r.val/r.qte:px,q1=q0+dq,c1=c0+dm,v1=q1*vp,pru0=q0>1e-4?c0/q0:NaN,pru1=q1>0?c1/q1:NaN,w0=totBefore>0?v0/totBefore*100:0,w1=totAfter>0?v1/totAfter*100:0,
+   it=[["Parts détenues",pQ(q0),pQ(q1),...dQ(q1-q0)],["Valeur de la position",oGE(v0),oGE(v1),...dE(v1-v0)],["Poids dans l'épargne salariale",pc(w0),pc(w1),...dP(w1-w0)]];
+  if(q0>1e-4&&r&&r.ok)it.splice(1,0,["PRU net",pPx(pru0),pPx(pru1),...dE(pru1-pru0).map((x,i)=>i?x:x.replace(/ €$/," €"))]);
+  else it.splice(1,0,["PRU net","—",pPx(pru1),"nouveau","#64748b"]);
+  return`<div class="sx-t">${esc(supNm(name))}</div>`+BA(it)};
+ const sell=(r,dq,px,dm,totBefore,totAfter)=>{const q0=r.qte,c0=r.cout,v0=r.val,vp=q0>1e-4&&v0>0?v0/q0:px,pru=q0>1e-4?c0/q0:0,q1=q0-dq,v1=q1*vp,g=dm-dq*pru,cr=dq*pru,w0=totBefore>0?v0/totBefore*100:0,w1=totAfter>0?v1/totAfter*100:0,
+   it=[["Parts détenues",pQ(q0),pQ(q1),...dQ(q1-q0)],["Valeur de la position",oGE(v0),oGE(v1),...dE(v1-v0)],["Poids dans l'épargne salariale",pc(w0),pc(w1),...dP(w1-w0)]];
+  if(r.ok){const l0=v0-c0,l1=q1*(vp-pru);it.push(["Gain latent",pEA(l0),pEA(l1),...dE(l1-l0)]);it.push(["Gain réalisé cumulé",pEA(r.real),pEA(r.real+g),...dE(g)])}
+  return{g,cr,html:`<div class="sx-t">${esc(supNm(r.nom))}</div>`+BA(it)}};
+ let h="",go=null;
+ if(T==="Achat"){const dv=q*(r1&&r1.qte>1e-4&&r1.val>0?r1.val/r1.qte:p);
+  h+=GR([["Montant investi",oGE(m),"#0284c7"],["Parts achetées",pQ(q),"#7c3aed"]])+buy(r1,nm1,q,p,m,tot,tot+dv);
+  go={kind:"achat",fond:isN?SME.nn.trim():SME.f1,qte:Math.round(q*1e4)/1e4,prix:p}}
+ else if(!r1)return el.innerHTML=ph("Choisis un fonds détenu en portefeuille");
+ else{if(q>r1.qte+1e-6)return el.innerHTML=`<div class="ovnote" style="margin-top:14px">⚠️ Cette vente (${pQ(q)} parts) dépasse les parts détenues (${pQ(r1.qte)}).</div>`;
+  const vp=r1.qte>1e-4&&r1.val>0?r1.val/r1.qte:p,dv=q*vp;
+  if(T==="Vente"){const s=sell(r1,q,p,m,tot,tot-dv),gp=s.cr>0?s.g/s.cr*100:NaN;
+   h+=(r1.ok?GR([["Montant récupéré",oGE(m),"#0284c7"],["Plus-value actée",pEA(s.g)+(isFinite(gp)?" ("+pPf(gp).replace(/^[▲▼▬]\s?/,"")+")":""),s.g>=0?"#16a34a":"#dc2626"]]):GR([["Montant récupéré",oGE(m),"#0284c7"],["Parts vendues",pQ(q),"#7c3aed"]]))+s.html;
+   if(!r1.ok)h+=`<div class="ovnote" style="margin-top:10px">ℹ Historique incomplet pour ce fonds : la plus-value actée n'est pas calculée.</div>`;
+   go={kind:"vente",fond:r1.nom,qte:Math.round(q*1e4)/1e4,prix:p}}
+  else{const isN2=SME.f2===SMNEW,r2=isN2?null:smRow(P,SME.f2),nm2=isN2?(SME.nn2.trim()||"Nouvelle valeur"):SME.f2,p2=pn(SME.px2);
+   if(!(p2>0))return el.innerHTML=ph("Renseigne le prix par part du fonds acheté");
+   const q2=m/p2,vp2=r2&&r2.qte>1e-4&&r2.val>0?r2.val/r2.qte:p2,dv2=q2*vp2,s=sell(r1,q,p,m,tot,tot-dv+dv2),gp=s.cr>0?s.g/s.cr*100:NaN;
+   h+=GR([["Montant arbitré",oGE(m),"#0284c7"],r1.ok?["Plus-value actée",pEA(s.g)+(isFinite(gp)?" ("+pPf(gp).replace(/^[▲▼▬]\s?/,"")+")":""),s.g>=0?"#16a34a":"#dc2626"]:["Parts achetées",pQ(q2),"#7c3aed"]])+`<div class="sx-t" style="color:#dc2626">📤 Vente</div>`+s.html+`<div class="sx-t" style="color:#16a34a">🛒 Achat de ${pQ(q2)} parts</div>`+buy(r2,nm2,q2,p2,m,tot,tot-dv+dv2).replace(/^<div class="sx-t">.*?<\/div>/,`<div class="sx-t">${esc(supNm(nm2))}</div>`)}}
+ if(go)h+=`<hr style="border:0;border-top:1px solid var(--line);margin:14px 0"><div class="d">La simulation te semble cohérente ? Transfère-la vers une vraie opération : fonds, parts et prix seront déjà remplis.</div><button type="button" id="smGo" style="width:100%;margin-top:8px">📝 Transférer vers une vraie opération</button>`;
+ el.innerHTML=h;const b=$("#smGo");if(b)b.onclick=()=>{$("#dlgSm").close();openOpEp(go)}}
+$("#smX").onclick=()=>$("#dlgSm").close();
+$("#dlgSm").addEventListener("input",e=>{const k=e.target.dataset&&e.target.dataset.sm;if(!k||e.target.type==="radio"||e.target.tagName==="SELECT")return;SME[k]=e.target.value;smOut()});
+$("#dlgSm").addEventListener("change",e=>{const k=e.target.dataset&&e.target.dataset.sm;if(!k||!(e.target.type==="radio"||e.target.tagName==="SELECT"))return;
+ const old=SME.type;SME[k]=e.target.value;
+ if(k==="type"&&old!==SME.type){SME.mt="";SME.qt="";SME.f1=SME.type==="Achat"?(oeData().all[0]||SMNEW):(oeData().held[0]||SMNEW);SME.f2=SMNEW;smDefs()}
+ if(k==="f1"){SME.f2=SMNEW;smDefs()}
+ if(k==="f2"){const r2=smRow(posEp(),SME.f2);SME.px2=r2?smFmt(r2.cours):""}
+ smBuild();smOut()});
 const dlgW=$("#dlgW");let wIdx=-1;
 function openRet(i=-1){wIdx=i;$("#frmW").reset();const r=i>=0?D.retraits_epargne[i]:null;
  const emps=[...new Set([...(D.interessement||[]),...(D.retraits_epargne||[])].map(x=>x.employeur).filter(Boolean))];
@@ -3588,11 +3796,21 @@ function vLiv(){
  const shut=Sh.length?card("liv-c","🔒 Livrets clôturés · "+Sh.length,`<div class="d" style="margin:0 0 8px">Un livret est clôturé automatiquement quand son solde revient à 0 ; un nouveau transfert vers ce livret le rouvre.</div><div class="lst">${Sh.map(a=>{const m=livMoves(a),T=TODAY(),last=m.filter(x=>x.d<=T).pop(),it=sum(m.filter(x=>x.k==="int"&&x.d<=T),"v");return`<div class="op"><div class="m"><b>${esc(hubNm(a))}</b><small>Clôturé le ${fdy(last.d)}${a.broker?" · "+esc(a.broker):""}</small></div><span class="am">${it>0?"Intérêts reçus "+eur2(it):""}</span></div>`}).join("")}</div>`):"";
  if(!L.length)return card("liv-0","🐖 Épargne",'<div class="d">Tous tes livrets sont clôturés (solde à 0).</div>',"margin-top:0")+shut;
  const C=L.map(a=>({a,c:livCalc(a)})),tot=C.reduce((t,x)=>t+x.c.bal,0),ia=C.reduce((t,x)=>t+(x.c.taux!=null?x.c.acc:0),0),ip=C.reduce((t,x)=>t+(x.c.taux!=null?x.c.proj:0),0),any=C.some(x=>x.c.taux!=null),y=TODAY().slice(0,4),one=C.length===1;
- const boxes=`<div class="bkx"><div class="bal tot lv"><small>🐖 ${one?esc(hubNm(L[0]))+(L[0].broker?" · "+esc(L[0].broker):""):"Total des livrets"}</small><b>${eur2(tot)}</b><div class="s">${any?`Intérêts en cours <b style="display:inline;font-size:inherit">+${eur2(ia)}</b> · projetés au 31/12 <b style="display:inline;font-size:inherit">+${eur2(ip)}</b>`:"Ajoute un taux (onglet Taux &amp; intérêts) pour calculer les intérêts"}</div></div>${one?"":C.map(({a,c})=>`<div class="bal lv"><small>${esc(hubNm(a))}${a.broker?" · "+esc(a.broker):""}</small><b>${eur2(c.bal)}</b><div class="s">${c.taux!=null?`Taux ${fpx(c.taux)} ${txl(a)}${c.next?` · ${fpx(c.next.v)} dès le ${fdy(c.next.date)}`:""}<br>Intérêts en cours +${eur2(c.acc)}${livNet(a)?"":" · net de PFU"}<br>Projeté 31/12 +${eur2(c.proj)}`:"Taux à saisir"}</div></div>`).join("")}</div>`;
  const act=card("liv-a","💰 Intérêts reçus",`<div class="d" style="margin:0 0 8px">Quand ta banque crédite des intérêts, saisis-les ici : ils s'ajoutent au solde du livret.</div>${C.map(({a})=>`<button type="button" class="sec" data-lvadd="${esc(a.id)}" data-lvtyp="cred" style="width:100%;margin-top:6px">💰 Intérêts reçus${one?"":" · "+esc(hubNm(a))}</button>`).join("")}`,"margin-top:0");
  const tbl=`<div class="tw"><table class="rc"><thead><tr><th>Livret</th><th>Solde</th><th>Taux</th><th>Intérêts en cours</th><th>Projeté 31/12</th><th>Crédités ${y}</th><th>Total crédité</th></tr></thead><tbody>${C.map(({a,c})=>`<tr><th>${esc(hubNm(a))}${a.broker?`<div class="d">${esc(a.broker)}</div>`:""}</th><td><b>${eur2(c.bal)}</b></td><td>${c.taux!=null?fpx(c.taux)+`<div class="d">${txl(a)}${c.next?` · ${fpx(c.next.v)} dès le ${fdy(c.next.date)}`:""}</div>`:"—"}</td><td class="${c.taux!=null?"pos":""}">${c.taux!=null?"+"+eur2(c.acc):"—"}${c.taux!=null&&!livNet(a)?'<div class="d">net de PFU</div>':""}</td><td>${c.taux!=null?"+"+eur2(c.proj):"—"}</td><td>${c.cred>0?eur2(c.cred):"—"}</td><td>${c.credAll>0?eur2(c.credAll):"—"}</td></tr>`).join("")}<tr class="tot"><th>Total</th><td><b>${eur2(tot)}</b></td><td></td><td class="pos">${any?"+"+eur2(ia):"—"}</td><td>${any?"+"+eur2(ip):"—"}</td><td>${eur2(C.reduce((t,x)=>t+x.c.cred,0))}</td><td>${eur2(C.reduce((t,x)=>t+x.c.credAll,0))}</td></tr></tbody></table></div>`;
- const m={};C.forEach(({a,c})=>{m[hubNm(a)]=c.bal});
- return boxes+card("liv-t","Détail des livrets",tbl)+shut
+ const cred=C.reduce((t,x)=>t+x.c.cred,0),credAll=C.reduce((t,x)=>t+x.c.credAll,0),
+  PAL=["#0284c7","#2dd4bf","#7c3aed","#f97316","#db2777","#16a34a","#ca8a04"],col=i=>PAL[i%PAL.length],pos=C.reduce((t,x)=>t+Math.max(0,x.c.bal),0),
+  box=(l,v,sub,cls)=>`<div class="ov2-row"><span class="l">${l}</span><span><span class="v ${cls||""}">${v}</span>${sub?`<span class="d n">${sub}</span>`:""}</span></div>`;
+ const ovl=exp2("liv-ov","📊 Vue d'ensemble de l'épargne",`<div class="ov2"><div class="ov2-top">
+  <div><span class="l">${one?esc(hubNm(L[0])):"Total des livrets"}</span><span class="v big">${eur2(tot)}</span></div>
+  ${any?`<div class="ov2-chip"><span class="v">+${eur2(ia)}</span></div><span class="l" style="margin-top:5px">Intérêts en cours</span>`:`<span class="l">Ajoute un taux (onglet Taux &amp; intérêts) pour calculer les intérêts</span>`}
+  <div class="ov2-split">${C.map((x,i)=>`<i style="width:${pos>0?(Math.max(0,x.c.bal)/pos*100).toFixed(2):0}%;background:${col(i)}"></i>`).join("")}</div>
+  <div class="ov2-kv"><div><span class="l">Projetés au 31/12</span><span class="v">${any?"+"+eur2(ip):"—"}</span></div><div><span class="l">Crédités ${y}</span><span class="v">${eur2(cred)}</span></div><div><span class="l">Total crédité</span><span class="v">${eur2(credAll)}</span></div></div></div>
+  <h4>🐖 ${one?"Mon livret":"Mes livrets"}</h4>
+  <div class="ov2-rows c2">${C.map(({a,c},i)=>box(`<span class="ov2-dot" style="background:${col(i)}"></span>${esc(hubNm(a))}${a.broker?" · "+esc(a.broker):""}`,eur2(c.bal),c.taux!=null?`Taux ${fpx(c.taux)} ${txl(a)}`:"Taux à saisir")).join("")}</div>
+  ${any?`<h4>📈 Intérêts en cours par livret</h4><div class="ov2-rows c2">${C.map(({a,c})=>box(esc(hubNm(a)),c.taux!=null?"+"+eur2(c.acc):"—",c.taux!=null?`31/12 : +${eur2(c.proj)}${livNet(a)?"":" · net de PFU"}${c.next?`<br>${fpx(c.next.v)} dès le ${fdy(c.next.date)}`:""}`:"",c.taux!=null?"g":"")).join("")}</div>`:""}
+ </div>`);
+ return ovl+act+exp2("liv-t","📋 Détail des livrets",tbl)+shut
 }
 function vLvi(){
  const L=livAll();if(!L.length)return noLiv();
@@ -3651,6 +3869,7 @@ addEventListener("storage",e=>{if(e.key==="hub_acc")render()});
 /* Plusieurs sections partagent les mêmes données : on recharge si une autre section les modifie */
 addEventListener("storage",e=>{if(e.key===KEY){D=load();render()}});
 render();
+if(MOD==="epargne"){epPrix();setInterval(()=>{if(!document.hidden)epPrix()},3e5)}
 if("serviceWorker"in navigator){const had=!!navigator.serviceWorker.controller;let rl=0;
  /* Si une nouvelle version prend le relais d'une ancienne, la page se recharge toute seule une fois. */
  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!rl){rl=1;location.reload()}});

@@ -79,14 +79,10 @@ dialog .hint{color:var(--mut);font-size:12px;margin:6px 0 0}
 .cd h2{font-size:1rem;margin:0}
 .evr{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:10px}.evr button{all:unset;cursor:pointer;text-align:center;padding:7px 0;border-radius:999px;font-size:12px;font-weight:600;color:var(--mut)}.evr button.on{background:var(--acc);color:#fff}.evc{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap;justify-content:center;font-size:12px;color:var(--mut)}.evc input{font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--txt)}
 .rg{display:inline-flex;gap:4px;flex:none}.rg button{all:unset;cursor:pointer;padding:3px 10px;border-radius:999px;font-size:12px;color:var(--mut);border:1px solid var(--line)}.rg button.on{background:var(--acc);border-color:var(--acc);color:#fff}
-#rep .rw{display:flex;gap:22px;align-items:center;flex-wrap:wrap;margin-top:10px}
-#rep .dn-w{position:relative;width:200px;height:200px;flex:none;margin:0 auto}
-#rep .dn-w svg{width:200px;height:200px;filter:drop-shadow(0 8px 16px rgba(15,23,42,.2))}
-#rep .sl{transition:opacity .2s,stroke-width .2s;cursor:pointer}#rep .sl.dim{opacity:.28}@media(hover:hover){#rep .sl:hover{stroke-width:29}}
-#rep .ctr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center;padding:0}
-#rep .ctr small{color:var(--mut);font-size:11px;line-height:1.2;letter-spacing:.02em}#rep .ctr b{font-size:1.3rem;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}#rep .ctr em{font-style:normal;font-size:12px;color:var(--mut);min-height:14px}
-button.t.ctrd,button.t.ctrd *{text-align:center}button.t.ctrd h3{justify-content:center}button.t.ctrd .v,button.t.ctrd .m{display:block;text-align:center}
-#rep .lg{flex:1;min-width:230px}
+#rep .tot{margin-top:10px;font-size:1.5rem;font-weight:800;letter-spacing:-.02em;text-align:center}
+#rep .bars{margin:8px 0 14px}#rep .br1{padding:5px 6px;border-radius:8px;cursor:pointer}
+#rep .br1 .h{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:0 8px;font-size:13px}#rep .br1 .h b{margin-left:auto;white-space:nowrap;font-weight:800;font-variant-numeric:tabular-nums}
+#rep .tr1{height:9px;border-radius:5px;background:rgba(100,116,139,.18);margin-top:4px;overflow:hidden}#rep .tr1 i{display:block;height:100%;min-width:3px;border-radius:5px}
 #rep .ov2-row{padding:7px 4px;transition:background .15s}#rep .ov2-row .l{min-height:0;margin-bottom:2px}#rep .ov2-row .m{margin-top:2px}#rep .ov2-rows.c2 .ov2-row:nth-child(n+3){border-top:1px solid rgba(100,116,139,.18)}
 #rep .ri.on{background:color-mix(in srgb,var(--acc) 8%,var(--card))}@media(hover:hover){#rep .ri:hover{background:color-mix(in srgb,var(--acc) 6%,var(--card))}}
 #tbw{overflow-x:hidden;overflow-y:auto;max-height:420px;margin-top:8px;border:1px solid var(--line);border-radius:12px}
@@ -360,9 +356,9 @@ const CF={get v(){return LS.g('hub_cfg')||{mode:'brut',immo:0}},set v(x){LS.s('h
 function epargne(D){const L=(D.interessement||[]).filter(s=>s.date),P=s=>String(s.dest||'').startsWith('Placé'),tp=L.filter(P).reduce((a,s)=>a+(s.montant||0),0),tc=L.filter(s=>!P(s)).reduce((a,s)=>a+(s.montant||0),0),sv=D.solde_epargne,RT=D.retraits_epargne||[],tr=RT.reduce((a,r)=>a+(r.montant||0),0);
   /* PEE et PERCO séparés : montant réel saisi par plan, sinon versements placés − retraits du plan */
   const per0=!!(sv&&(sv.pee!=null||sv.perco!=null||sv.peg!=null)),ks=['PEE','PERCO'];[...L.filter(P),...RT].forEach(x=>{const k=x.plan||'';if(!ks.includes(k))ks.push(k)});
-  const plans={};ks.forEach(k=>{const pl=L.filter(s=>P(s)&&(s.plan||'')===k).reduce((a,s)=>a+(s.montant||0),0),rt=RT.filter(r=>(r.plan||'')===k).reduce((a,r)=>a+(r.montant||0),0),ent=k&&sv&&typeof sv[k.toLowerCase()]==='number'?sv[k.toLowerCase()]:null;plans[k]=ent!=null?ent:(per0&&!k?0:Math.max(0,pl-rt))});
+  const plans={};ks.forEach(k=>{const pl=L.filter(s=>P(s)&&(s.plan||'')===k).reduce((a,s)=>a+(s.montant||0),0),rt=RT.filter(r=>(r.plan||'')===k).reduce((a,r)=>a+(r.montant||0),0),ent=k&&sv&&typeof sv[k.toLowerCase()]==='number'?sv[k.toLowerCase()]:null;const vd=(sv&&sv.dates&&sv.dates[k.toLowerCase()])||(sv&&sv.date)||'',plus=ent!=null&&vd?L.filter(s=>P(s)&&(s.plan||'')===k&&s.type==='Versement volontaire'&&s.date>vd).reduce((a,s)=>a+(s.montant||0),0):0;plans[k]=ent!=null?ent+plus:(per0&&!k?0:Math.max(0,pl-rt))});
   const per=!!(sv&&(sv.pee!=null||sv.perco!=null||sv.peg!=null)),leg=!!(sv&&!per&&sv.valeur>=0);
-  return{n:L.length,tp,tc,tr,has:per||leg,plans,cur:leg?sv.valeur:per?Object.values(plans).reduce((a,v)=>a+v,0):Math.max(0,tp-tr)}}
+  return{n:L.length,tp,tc,tr,has:per||leg,plans,cur:leg?sv.valeur+L.filter(s=>P(s)&&s.type==='Versement volontaire'&&sv.date&&s.date>sv.date).reduce((a,s)=>a+(s.montant||0),0):per?Object.values(plans).reduce((a,v)=>a+v,0):Math.max(0,tp-tr)}}
 /* Livrets : intérêts en cours (même calcul que le module Épargne : relevé / taux / intérêts crédités) */
 const livNetI=a=>a.rate?a.rate==='net':/livret\s*a\b|\bldds?\b|d[ée]veloppement durable|\blep\b|[ée]pargne populaire|livret jeune|livret bleu/i.test(a.label||'');
 /* Intérêts : mêmes règles que ta banque. Base par quinzaine (1er-15, 16-fin de mois) = plus petit solde atteint (un dépôt ne compte qu'à la quinzaine suivante, un retrait fait perdre la quinzaine en cours) ;
@@ -478,22 +474,17 @@ const RCOL=['#0ea5e9','#8b5cf6','#f59e0b','#10b981','#14b8a6','#ec4899','#f97316
 const NCOL={'PEA':'#0ea5e9','CTO':'#8b5cf6','Crypto':'#f59e0b','Épargne salariale':'#10b981','Comptes bancaires':'#14b8a6','Livrets':'#ec4899','Immobilier':'#fb7185'};
 const lite=(h,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)+(255-parseInt(h.slice(i,i+2),16))*k).toString(16).padStart(2,'0')).join('');
 const heroNum=v=>{const t=eur2(v),m=t.match(/^(.*?)[\s\u00a0\u202f]*€$/);return m?m[1]+'<span class="cu">€</span>':esc(t)};
-const fitC=(b,t)=>{b.textContent=t;b.style.fontSize=Math.min(20.8,Math.max(10,104/(t.length*.62))).toFixed(1)+'px'};
 function drawRep(items,net_){
   const el=$('#rep'),L=items.map((x,i)=>({n:x[0],ic:x[1],v:x[2],s:x[3]||'',c:NCOL[x[0]]||RCOL[i%RCOL.length]})).filter(x=>x.v>0.5),T=L.reduce((s,x)=>s+x.v,0);
-  if(!T){el.innerHTML='<div class="hd"><h2>🥧 Répartition du patrimoine</h2></div><div class="sub" style="margin-top:6px">Pas encore de données.</div>';return}
+  if(!T){el.innerHTML='<div class="hd"><h2>📊 Répartition du patrimoine</h2></div><div class="sub" style="margin-top:6px">Pas encore de données.</div>';return}
   L.sort((a,b)=>b.v-a.v);
-  const r=70,C=2*Math.PI*r,gap=L.length>1?3:0,pc=x=>(x.v/T*100).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1})+' %';let off=0;
-  const defs=L.map((x,i)=>`<linearGradient id="rg${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${lite(x.c,.25)}"/><stop offset="1" stop-color="${x.c}"/></linearGradient>`).join('');
-  const arcs=L.map((x,i)=>{const d=x.v/T*C,a=Math.max(0.5,d-gap),sv=`<circle class="sl" data-i="${i}" cx="100" cy="100" r="${r}" fill="none" stroke="url(#rg${i})" stroke-width="24" stroke-dasharray="${a.toFixed(2)} ${(C-a).toFixed(2)}" stroke-dashoffset="${(-off-gap/2).toFixed(2)}" transform="rotate(-90 100 100)"/>`;off+=d;return sv}).join('');
-  el.innerHTML=`<div class="hd"><div><h2>🥧 Répartition du patrimoine</h2><div class="sub">${net_?'Par actif · immobilier en capital net':'Par actif · valeur brute'}</div></div></div>
-   <div class="rw"><div class="dn-w"><svg viewBox="0 0 200 200" role="img" aria-label="Répartition du patrimoine par actif"><defs>${defs}</defs><circle cx="100" cy="100" r="${r}" fill="none" stroke="var(--line)" stroke-width="24" opacity=".45"/>${arcs}<circle cx="100" cy="100" r="57" fill="var(--card)" opacity=".6" style="pointer-events:none"/><circle cx="100" cy="100" r="91" fill="none" stroke="var(--line)" stroke-width="1.4" stroke-dasharray="1.5 5" stroke-linecap="round" style="pointer-events:none"/></svg>
-   <div class="ctr"><small id="rpl">Total</small><b id="rpv"></b><em id="rpp"></em></div></div>
-   <div class="lg"><div class="ov2"><div class="ov2-rows c2">${L.map((x,i)=>`<div class="ov2-row ri" data-i="${i}"><span class="l"><span class="ov2-dot" style="background:${x.c}"></span>${x.ic} ${esc(x.n)}</span><span class="v">${eur2(x.v)}</span><div class="m"><b style="color:${x.c}">${pc(x)}</b></div></div>`).join('')}</div></div></div></div>`;
-  fitC($('#rpv'),eur2(T));
-  const hl=i=>{const x=L[i];el.querySelectorAll('.sl').forEach(c=>c.classList.toggle('dim',i!=null&&+c.dataset.i!==i));el.querySelectorAll('.ri').forEach(c=>c.classList.toggle('on',i!=null&&+c.dataset.i===i));
-    $('#rpl').textContent=x?x.n:'Total';fitC($('#rpv'),eur2(x?x.v:T));$('#rpp').textContent=x?pc(x):''};
-  let sel=null;el.querySelectorAll('.sl,.ri').forEach(n=>{const i=+n.dataset.i;n.onpointerenter=e=>{if(e.pointerType==='mouse')hl(i)};n.onpointerleave=e=>{if(e.pointerType==='mouse')hl(sel)};n.onclick=()=>{sel=sel===i?null:i;hl(sel)}})}
+  const max=L[0].v,pc=x=>(x.v/T*100).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1})+' %';
+  el.innerHTML=`<div class="hd"><div><h2>📊 Répartition du patrimoine</h2><div class="sub">${net_?'Par actif · immobilier en capital net':'Par actif · valeur brute'}</div></div></div>
+   <div class="tot">${eur2(T)}</div>
+   <div class="bars">${L.map((x,i)=>`<div class="br1 ri" data-i="${i}"><div class="h"><span>${x.ic} ${esc(x.n)}</span><b>${eur2(x.v)} · ${pc(x)}</b></div><div class="tr1"><i style="width:${(x.v/max*100).toFixed(2)}%;background:${x.c}"></i></div></div>`).join('')}</div>
+   <div class="lg"><div class="ov2"><div class="ov2-rows c2">${L.map((x,i)=>`<div class="ov2-row ri" data-i="${i}"><span class="l"><span class="ov2-dot" style="background:${x.c}"></span>${x.ic} ${esc(x.n)}</span><span class="v">${eur2(x.v)}</span><div class="m"><b style="color:${x.c}">${pc(x)}</b></div></div>`).join('')}</div></div></div>`;
+  const hl=i=>el.querySelectorAll('.ri').forEach(c=>c.classList.toggle('on',i!=null&&+c.dataset.i===i));
+  let sel=null;el.querySelectorAll('.ri').forEach(n=>{const i=+n.dataset.i;n.onpointerenter=e=>{if(e.pointerType==='mouse')hl(i)};n.onpointerleave=e=>{if(e.pointerType==='mouse')hl(sel)};n.onclick=()=>{sel=sel===i?null:i;hl(sel)}})}
 /* ---------- Récapitulatif du patrimoine : 31 décembre de chaque année / fin de chaque mois ---------- */
 let TBM=LS.g('hub_tbm')||'an';
 const MOISL=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
@@ -544,6 +535,7 @@ function renderHome(){
   const D=LS.g('depenses_v1')||{},Dv=past?upTo(D,ao):D,at=past?ao:undefined,
     p=past?accAt('hub_pea_hist',ao):LS.g('hub_pea'),dm=depMois(at),cf=CF.v,cr=past?accAt('hub_crypto_hist',ao):LS.g('hub_crypto'),di=crdPrets(Dv,at);
   let de=epargne(Dv);
+  if(!past){const lv=LS.g('ep_live')||{};Object.entries(lv).forEach(([k,v])=>{if(k in de.plans){de.plans[k]=Math.max(0,de.plans[k]+v);de.cur=Math.max(0,de.cur+v);de.has=true}})}
   if(past){const h=(Dv.releves_epargne||[]).length>0,c=EPV(Dv,ao,()=>Math.max(0,de.tp-de.tr));de={...de,n:de.n||(c>0?1:0),cur:c,has:h&&c>0,plans:h?{}:de.plans}}
   const balV=a=>past?acctBalAt(a,D,ao):bal(a),closedV=a=>past?livMv(a,Dv).length>0&&Math.abs(livBal(a,Dv,ao))<.005:livClosed(a,D);
   const cd=ctos.map(a=>past?accAt('hub_'+a.id+'_hist',ao):LS.g('hub_'+a.id)),cl_=cd.filter(Boolean),ct=cl_.length?{total:cl_.reduce((s,c)=>s+c.total,0),gain:cl_.reduce((s,c)=>s+c.gain,0),apports:cl_.reduce((s,c)=>s+(c.apports||0),0),day:cl_.reduce((s,c)=>s+(c.day||0),0)}:null;
