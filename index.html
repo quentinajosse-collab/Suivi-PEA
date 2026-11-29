@@ -95,7 +95,7 @@ button.t.ctrd,button.t.ctrd *{text-align:center}button.t.ctrd h3{justify-content
 #rep .li .pb{grid-area:pb;height:8px;border-radius:999px;background:color-mix(in srgb,var(--line) 75%,transparent);box-shadow:inset 0 1px 2px rgba(15,23,42,.1);overflow:hidden;margin-top:8px}#rep .li .pb u{display:block;height:100%;border-radius:999px;text-decoration:none;min-width:8px}
 #tbw{overflow-x:hidden;overflow-y:auto;max-height:420px;margin-top:8px;border:1px solid var(--line);border-radius:12px}
 #tbw table{border-collapse:collapse;width:100%;table-layout:auto}
-#tbw th,#tbw td{padding:7px 6px;text-align:right;border-bottom:1px solid var(--line);font-size:clamp(11px,3.2vw,13px);white-space:nowrap;font-variant-numeric:tabular-nums}#tbw td:first-child{white-space:normal}#tbw td small{display:block;font-size:.92em}
+#tbw th,#tbw td{padding:6px 3px;text-align:right;border-bottom:1px solid var(--line);font-size:clamp(9.5px,2.6vw,13px);white-space:nowrap;font-variant-numeric:tabular-nums}#tbw td:first-child{white-space:normal}
 #tbw th{position:sticky;top:0;background:var(--card);color:var(--mut);font-weight:600}
 #tbw th:first-child,#tbw td:first-child{text-align:left}
 #tbw tr:last-child td{border-bottom:0}
@@ -156,12 +156,12 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .ov2-top .big{font-size:2.3rem;line-height:1.15;display:block;margin:2px 0 8px}
 .ov2-chip{display:inline-flex;flex-wrap:wrap;gap:2px 8px;align-items:center;padding:5px 12px;border-radius:999px;font-weight:700;font-size:.86rem;background:rgba(21,128,61,.11);color:#15803d}.ov2-chip.r{background:rgba(220,38,38,.1)}.ov2-chip .l{display:inline;color:inherit;font-size:inherit}
 .ov2-split{display:flex;height:8px;border-radius:4px;overflow:hidden;background:rgba(100,116,139,.18);margin:16px 0 10px}.ov2-split i{display:block}
-.ov2-kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ov2-kv>div+div{text-align:center}.ov2-kv>div:last-child{text-align:right}.ov2-kv .l{font-size:.74rem;white-space:nowrap}.ov2-kv .v{display:block;font-size:clamp(.82rem,3.8vw,1.1rem)}
+.ov2-kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ov2-kv>div+div{text-align:center}.ov2-kv>div:last-child{text-align:right}.ov2-kv .l{font-size:.74rem;white-space:nowrap}.ov2-kv .v{display:block;font-size:clamp(.7rem,3.3vw,1rem)}
 .ov2-rows.c1{grid-template-columns:1fr}
 .ov2-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px}
 .ov2 h4{margin:0;padding:16px 15px 6px;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);border-top:1px solid rgba(100,116,139,.18)}
 .ov2-per{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:2px 8px 12px}
-.ov2-per>div{text-align:center;padding:6px 4px;min-width:0}.ov2-per>div+div{border-left:1px solid rgba(100,116,139,.18)}.ov2-per .v{display:block;font-size:1.15rem}
+.ov2-per>div{text-align:center;padding:6px 4px;min-width:0}.ov2-per>div+div{border-left:1px solid rgba(100,116,139,.18)}.ov2-per .v{display:block;font-size:clamp(.8rem,3.6vw,1.1rem)}
 .ov2-rows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:2px 8px 12px}.ov2-rows.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .ov2-row{display:block;text-align:center;padding:8px 4px;min-width:0}.ov2-row+.ov2-row{border-left:1px solid rgba(100,116,139,.18)}.ov2-row:nth-child(3n+1){border-left:0}.ov2-row:nth-child(n+4){border-top:1px solid rgba(100,116,139,.18)}.ov2-rows.c2 .ov2-row:nth-child(3n+1){border-left:1px solid rgba(100,116,139,.18)}.ov2-rows.c2 .ov2-row:nth-child(2n+1){border-left:0}.ov2-rows.c2 .ov2-row:nth-child(n+3){border-top:0}
 .ov2-row .l{font-size:.76rem;color:var(--mut);line-height:1.25;min-height:2.5em;display:flex;align-items:center;justify-content:center}.ov2-row>span:last-child{display:block;text-align:center}.ov2-row .v{display:block;font-size:clamp(.82rem,3.9vw,1.1rem)}.ov2-row .d{font-size:.74rem}
@@ -171,6 +171,14 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .ov2-row .v.up{color:var(--up)}.ov2-row .v.dn{color:var(--dn)}
 .ov2-row[data-go],.ov2-per>div[data-go]{cursor:pointer}
 #tiles{margin:0 0 12px}
+#tiles .ov2-top{padding:11px 14px 9px}#tiles .ov2-top .big{font-size:1.8rem;margin:0 0 5px}#tiles .ov2-split{margin:10px 0 8px}
+#tiles .ov2 h4{padding:8px 12px 2px;font-size:.64rem}
+#tiles .ov2-rows,#tiles .ov2-per{padding:0 6px 6px}
+#tiles .ov2-row{padding:4px 3px}#tiles .ov2-row .l{font-size:.66rem;min-height:0;margin-bottom:1px;line-height:1.2}
+#tiles .ov2-row .v{font-size:clamp(.76rem,3.3vw,.98rem)}#tiles .ov2-row .m{font-size:.66rem;margin-top:1px;line-height:1.25}
+#tiles .ov2-per>div{padding:3px 2px}#tiles .ov2-per .v{font-size:clamp(.78rem,3.4vw,1rem)}
+#tiles .ov2:not(.det) .m.x{display:none}
+.tdb{all:unset;cursor:pointer;display:block;margin:8px 0 0 auto;padding:3px 10px;border-radius:999px;border:1px solid var(--line);font-size:11px;font-weight:600;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -496,9 +504,9 @@ function drawTab(all){
   if(TBM==='an'){rows=[];all.forEach((q,i)=>{const y=q[0].slice(0,4),isDec=q[0].slice(5,7)==='12';if(i===last)rows.push([lastLab(),q[1]]);else if(isDec)rows.push([fdd(lastDay(q[0])),q[1]])})}
   else rows=all.map((q,i)=>[i===last?lastLab():fdd(lastDay(q[0])),q[1]]);
   const body=rows.map((r,i)=>{const pv=i?rows[i-1][1]:null,d=pv==null?null:r[1]-pv,p=pv>0?d/pv*100:null,c=d==null?'':d>0?'up':d<0?'dn':'';
-    return`<tr><td>${esc(r[0])}</td><td><b>${eur2(r[1])}</b></td><td class="${c}">${d==null?'–':(d<0?'−':'+')+eur2(Math.abs(d))+'<small>'+(p==null||!isFinite(p)?'':(p<0?'−':'+')+Math.abs(p).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1})+' %')+'</small>'}</td></tr>`}).reverse().join('');
+    return`<tr><td>${esc(r[0])}</td><td><b>${eur2(r[1])}</b></td><td class="${c}">${d==null?'–':(d<0?'−':'+')+eur2(Math.abs(d))}</td><td class="${c}">${p==null||!isFinite(p)?'–':(p<0?'−':'+')+Math.abs(p).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1})+' %'}</td></tr>`}).reverse().join('');
   el.innerHTML=`<div class="hd"><div><h2>🗓️ Récapitulatif du patrimoine</h2><div class="sub">${TBM==='an'?'Au 31/12 à 23:59:59 de chaque année':'Au dernier jour de chaque mois à 23:59:59'} · le plus récent en haut</div></div><div class="rg"><button data-t="an"${TBM==='an'?' class="on"':''}>Années</button><button data-t="mois"${TBM==='mois'?' class="on"':''}>Mois</button></div></div>
-   <div id="tbw"><table><thead><tr><th>Date</th><th>Patrimoine</th><th>Variation</th></tr></thead><tbody>${body}</tbody></table></div>`;
+   <div id="tbw"><table><thead><tr><th>Date</th><th>Patrimoine</th><th>Variation</th><th>%</th></tr></thead><tbody>${body}</tbody></table></div>`;
   el.onclick=e=>{const b=e.target.closest('[data-t]');if(b){TBM=b.dataset.t;LS.s('hub_tbm',TBM);drawTab(all)}}}
 /* ---------- État du patrimoine à une date passée (reconstitué) ---------- */
 const todayI=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
@@ -583,10 +591,11 @@ function renderHome(){
     sp=[[plT,'#0284c7'],[sl,'#0d9488'],[sb,'#7c3aed']],st_=sp.reduce((s,x)=>s+Math.max(0,x[0]),0),
     spl=st_>0?`<div class="ov2-split">${sp.map(x=>`<i style="width:${(Math.max(0,x[0])/st_*100).toFixed(2)}%;background:${x[1]}"></i>`).join('')}</div>`:'',
     kv=[['Placements',plT,'#0284c7'],['Livrets',sl,'#0d9488'],['Comptes bancaires',sb,'#7c3aed']].map(([l,v,c])=>`<div><span class="l"><span class="ov2-dot" style="background:${c}"></span>${l}</span><span class="v">${eur(v)}</span></div>`).join(''),
-    sec=(g,ttl)=>{const L=T.filter(x=>grp(x)===g);return L.length?`<h4>${ttl}</h4><div class="ov2-rows c2">${L.map(([id,ic,t,b])=>`<div class="ov2-row" data-go="${id}"><span class="l">${ic} ${t}</span>${b}</div>`).join('')}</div>`:''},
+    mk=b=>b.includes('<div class="v')?b.replace(/<div class="m">(.*?)<\/div>/g,(s,i)=>/[▲▼■]|saisir|Au-dessus|clôturé|Pas encore|Aucun/.test(i)?s:'<div class="m x">'+i+'</div>'):b,
+    sec=(g,ttl)=>{const L=T.filter(x=>grp(x)===g);return L.length?`<h4>${ttl}</h4><div class="ov2-rows c2">${L.map(([id,ic,t,b])=>`<div class="ov2-row" data-go="${id}"><span class="l">${ic} ${t}</span>${mk(b)}</div>`).join('')}</div>`:''},
     dpT=T.find(x=>grp(x)==='dp'),dpS=dm.r-dm.d,
     dp=dpT?`<h4>${dpT[1]} ${dpT[2]}</h4><div class="ov2-per">${[['Revenus',dm.r,''],['Dépenses',dm.d,'dn'],['Solde',dpS,dpS<0?'dn':'up']].map(([l,v,c])=>`<div data-go="depenses"><span class="l">${l}</span><span class="v ${c}">${eur(v)}</span></div>`).join('')}</div>`:'';
-   $('#tiles').innerHTML=`<div class="ov2"><div class="ov2-top"><div><span class="l">Patrimoine financier · hors immobilier</span><span class="v big">${eur2(fin)}</span></div>${chip}${spl}<div class="ov2-kv">${kv}</div></div>${sec('pl','📈 Placements')}${sec('li','🏧 Liquidités')}${sec('im','🏡 Immobilier et crédits')}${dp}</div>`}
+   const det=!!LS.g('hub_tdet');$('#tiles').innerHTML=`<div class="ov2${det?' det':''}"><div class="ov2-top"><div><span class="l">Patrimoine financier · hors immobilier</span><span class="v big">${eur2(fin)}</span></div>${chip}${spl}<div class="ov2-kv">${kv}</div><button type="button" class="tdb" id="tdet">${det?'Masquer le détail ▴':'Voir le détail ▾'}</button></div>${sec('pl','📈 Placements')}${sec('li','🏧 Liquidités')}${sec('im','🏡 Immobilier et crédits')}${dp}</div>`;$('#tdet').onclick=()=>{const o=$('#tiles .ov2'),v=!o.classList.contains('det');o.classList.toggle('det',v);LS.s('hub_tdet',v);$('#tdet').textContent=v?'Masquer le détail ▴':'Voir le détail ▾'}}
   /* instantané du jour (points réels du graphique) */
   const SG=structSig(A,D);
   if(!past&&p&&ct&&brut>0){const td=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10),sn=LS.g('hub_snap')||{},o=sn[td],b=Math.round(brut),n=Math.round(net);
