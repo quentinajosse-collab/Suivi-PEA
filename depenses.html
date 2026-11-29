@@ -423,6 +423,7 @@ dialog{background:radial-gradient(circle at 8% 8%,rgba(2,132,199,.10) 0%,transpa
   <div class="mode" id="mode"><button data-m="c" class="on">📈 Cours</button><button data-m="a">🔍 Analyse</button><button data-m="f">📊 Fondamentaux</button></div>
   <div id="pane1">
   <div class="chips" id="chips"></div>
+  <div class="chips" id="clsb" style="display:none;margin-top:0"><button type="button"></button></div>
   <div class="cust" id="cust"><div><label>Du</label><input type="date" id="d1"></div><div><label>Au</label><input type="date" id="d2"></div><button class="pri" id="dok">OK</button></div>
   <div id="tbar"></div>
   <div id="cc"><div id="tip"></div></div>
@@ -629,9 +630,9 @@ async function series(tk,rg,d1,d2){
     if(INTRA[rg]){const[r,i]=INTRA[rg],u=qs('chart=1&tk='+enc(tk)+'&rg='+r+'&iv='+i),j=await cached(tk+'|'+r+'|'+i,6e4,async()=>{const rs=await fetch(u),tx=await rs.text();try{return JSON.parse(tx)}catch(_){return{_raw:tx.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,140),_http:rs.status}}});
       if(!j||!Array.isArray(j.t)||!j.t.length){delete MEM[tk+'|'+r+'|'+i];const lk=u;
         return{link:lk,err:j&&j._raw!=null?'Le script Google n’a pas renvoyé de JSON (HTTP '+j._http+') : « '+j._raw+' ». Vérifie le déploiement (accès « Tout le monde ») et que la dernière version est déployée.':j&&j.error?'Yahoo ne renvoie pas de données intraday pour ce titre ('+j.error+').':'Le script Google ne renvoie pas l’intraday (réponse : '+JSON.stringify(j||{}).slice(0,120)+'). Colle la version « script_google_complet.gs » puis redéploie-le (Déployer > Gérer les déploiements > crayon > Nouvelle version).'}}
-      const hl=Array.isArray(j.h)&&Array.isArray(j.l),hv=Array.isArray(j.v);let pts=j.t.map((t,k)=>[t*1000,j.c[k],hl&&j.h[k]!=null?j.h[k]:j.c[k],hl&&j.l[k]!=null?j.l[k]:j.c[k],hv&&j.v[k]!=null?j.v[k]:null]);const cl=j.cl?pts[pts.length-1]:euClose(tk,pts);if(cl&&!j.cl)pts.push(cl);const last=pts[pts.length-1][0];
+      const hl=Array.isArray(j.h)&&Array.isArray(j.l),hv=Array.isArray(j.v);let pts=j.t.map((t,k)=>[t*1000,j.c[k],hl&&j.h[k]!=null?j.h[k]:j.c[k],hl&&j.l[k]!=null?j.l[k]:j.c[k],hv&&j.v[k]!=null?j.v[k]:null]);const CS=new Set((j.cls||[]).map(t=>t*1000));if(!j.cls){const e=euClose(tk,pts);if(e){pts.push(e);CS.add(e[0])}}const hasCl=CS.size>0,real=pts.length?pts[pts.length-1][1]:null;if(LS.g('wl_cls')===false)pts=pts.filter(p=>!CS.has(p[0]));if(!pts.length)return{err:'Pas assez de points sur cette période.'};const last=pts[pts.length-1][0];
       if(rg==='1h')pts=pts.filter(p=>p[0]>=last-36e5);else if(rg==='7j')pts=pts.filter(p=>p[0]>=last-7*864e5);
-      return pts.length<2?{err:'Pas assez de points sur cette période.'}:{pts,ref:rg==='1j'&&j.pc?j.pc:null,intra:rg!=='7j',hl,cl:cl?cl[0]:null}}
+      return pts.length<2?{err:'Pas assez de points sur cette période.',hasCl}:{pts,ref:rg==='1j'&&j.pc?j.pc:null,intra:rg!=='7j',hl,hasCl,real,cl:CS.has(last)?last:null}}
     const from=rg==='custom'?d1:rg==='max'?'1990-01-01':dstr(new Date(Date.now()-DAYS[rg]*864e5));
     const j=await cached(tk+'|hl|'+from,18e5,async()=>(await fetch(qs('h='+enc(tk)+'&from='+from+'&hl=1'))).json()),h=j&&(j[tk]||Object.values(j)[0]);
     if(!h||!Array.isArray(h.d)||!h.d.length)return{err:'Historique indisponible pour ce titre.'};
@@ -662,13 +663,14 @@ async function loadChart(){const c=CUR;if(!c)return;const my=++TOK;try{sessionSt
   document.querySelectorAll('#chips button').forEach(b=>b.classList.toggle('on',b.dataset.r===c.rg));$('#cust').classList.toggle('on',c.rg==='custom');
   const q=PX[c.tk]||{};$('#cp').textContent=q.p!=null?fPx(q.p)+CU():'';$('#cv').innerHTML=dayVarHtml(c.tk);
   $('#cc').style.height='300px';$('#cc').innerHTML='<div class="cmsg">Chargement…</div><div id="tip"></div>';$('#tbar').innerHTML='';
-  const R=await series(c.tk,c.rg,$('#d1').value,$('#d2').value);if(my!==TOK)return;
+  $('#clsb').style.display='none';const R=await series(c.tk,c.rg,$('#d1').value,$('#d2').value);if(my!==TOK)return;
+  {const on=LS.g('wl_cls')!==false,b=$('#clsb button');$('#clsb').style.display=R.hasCl?'':'none';b.textContent=on?'✓ Clôtures affichées':'Clôtures masquées';b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
   if(R.err){$('#cc').innerHTML=`<div class="cmsg"><div>${esc(R.err)}${R.link?`<br><a href="${esc(R.link)}" target="_blank" rel="noopener" style="color:var(--acc);font-weight:600">Ouvrir la réponse du script</a>`:''}</div></div><div id="tip"></div>`;$('#cv').innerHTML=dayVarHtml(c.tk);return}
   c.R=R;draw()}
 function draw(){const c=CUR;if(!c||!c.R)return;const R=c.R,P=R.pts,n=P.length,box=$('#cc'),Wd=box.clientWidth||320,pr=10,pt=12,pb=26,hasV=P.some(p=>p[4]>0),vh=hasV?58:0,Ht=300+vh,yb=Ht-pb-(vh?vh+8:0);box.style.height=Ht+'px';
   const DEC=decs(P.flatMap(p=>[p[1],p[2],p[3]])),nfd=nfr(DEC,DEC),fC=v=>v==null||!isFinite(v)?'–':nfd.format(v);
   const axL=Math.max(fC(Math.max(...P.map(p=>p[2]))).length,fC(Math.min(...P.map(p=>p[3]))).length),axFs=axL>9?10:11,pl=Math.min(92,Math.max(40,Math.ceil(axL*axFs*.58)+14));
-  const ref=R.ref!=null?R.ref:P[0][1],last=P[n-1][1],dd=last-ref,dp=ref?dd/ref*100:0,col=dd>=0?'var(--up)':'var(--dn)';
+  const ref=R.ref!=null?R.ref:P[0][1],last=R.real!=null?R.real:P[n-1][1],dd=last-ref,dp=ref?dd/ref*100:0,col=dd>=0?'var(--up)':'var(--dn)';
   $('#cp').textContent=fC(last)+CU();$('#cv').innerHTML=`<span class="${cls(dd)}">${arrow(dd)} ${fVar(dd,dp,fC)}</span> <span class="sub" style="font-weight:400">${c.rg==='1j'?'sur la journée':'sur la période'}</span>`+(R.hl?'':'<div class="sub" style="font-weight:400;font-size:11.5px">Plus haut / plus bas calculés sur les clôtures (mets à jour le script Google pour les extrêmes réels).</div>');
   const hs=P.map(p=>p[2]),ls=P.map(p=>p[3]),dmax=Math.max(...hs),dmin=Math.min(...ls),imax=hs.indexOf(dmax),imin=ls.indexOf(dmin);
   {const vtot=P.reduce((t,p)=>t+(p[4]||0),0),stc=(l,v,k)=>`<div><span>${l}</span><b${k?` class="${k}"`:''}>${v}</b></div>`;
@@ -700,6 +702,7 @@ function draw(){const c=CUR;if(!c||!c.R)return;const R=c.R,P=R.pts,n=P.length,bo
     xl_.setAttribute('x1',x);xl_.setAttribute('x2',x);xl_.setAttribute('y2',vyx);xc.setAttribute('cx',x);xc.setAttribute('cy',y);xl_.style.display=xc.style.display='';setHL(P[i][2],P[i][3],true);
     if(hasV&&P[i][4]>0){const h=Math.max(1,P[i][4]/vmx*(vh-6));xv.setAttribute('x',(x-bwx/2).toFixed(1));xv.setAttribute('width',bwx.toFixed(1));xv.setAttribute('y',(vyx-h).toFixed(1));xv.setAttribute('height',h.toFixed(1));xv.style.display=''}else xv.style.display='none';show(i)};
   sv.onpointermove=mv;sv.onpointerdown=mv;sv.onpointerleave=e=>{if(e.pointerType==='touch')return;rel()};sv.onpointerup=sv.onpointercancel=e=>{if(e.pointerType==='touch')rel()}}
+$('#clsb').onclick=e=>{if(!e.target.closest('button')||!CUR)return;LS.s('wl_cls',LS.g('wl_cls')===false);loadChart()};
 $('#chips').onclick=e=>{const b=e.target.closest('[data-r]');if(!b||!CUR)return;CUR.rg=b.dataset.r;loadChart()};
 $('#dok').onclick=()=>{if($('#d1').value&&$('#d2').value&&$('#d1').value<=$('#d2').value)loadChart()};
 $('#ccl').onclick=()=>$('#cdlg').close();
