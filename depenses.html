@@ -396,7 +396,7 @@ dialog{background:radial-gradient(circle at 8% 8%,rgba(2,132,199,.10) 0%,transpa
 .mqb{border:1.5px solid;border-radius:999px;padding:1px 8px;font-size:10.5px;font-weight:700;line-height:1.3;text-align:center}
 .mqn{color:var(--mute);font-size:10.5px;line-height:1.35;margin-top:3px}
 .mqc .cw{margin:0 -2px}
-.wtabs{display:flex;gap:6px;overflow-x:auto;margin:10px 0 0;padding-bottom:2px}.wtabs button{flex:1 0 auto;padding:9px 12px;border-radius:999px;border:1px solid var(--line);background:var(--alt);color:var(--ink);font:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}.wtabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}#al,#rk,#rkh,#cal,#nw{display:none}body[data-wt=al] #al,body[data-wt=rk] #rk,body[data-wt=rk] #rkh,body[data-wt=cal] #cal,body[data-wt=nw] #nw{display:block}.rk>details>summary{pointer-events:none;cursor:default}.rkb{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}#rkh:empty{display:none}#rk .wsec{margin-top:0}body[data-wt=""] #wtf{display:none}#wtf{align-items:center;flex-wrap:wrap}#wtf .nwsel{flex:1 1 100%;margin:0}
+.wtabs{display:flex;gap:4px;overflow:hidden;margin:10px 0 0;padding-bottom:2px}.wtabs button{flex:1 1 0;min-width:0;padding:8px 3px;border-radius:16px;border:1px solid var(--line);background:var(--alt);color:var(--ink);font:inherit;font-size:clamp(10.5px,3vw,13px);line-height:1.2;font-weight:600;white-space:normal;overflow-wrap:anywhere;text-align:center;cursor:pointer}.wtabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}#al,#rk,#rkh,#cal,#nw{display:none}body[data-wt=al] #al,body[data-wt=rk] #rk,body[data-wt=rk] #rkh,body[data-wt=cal] #cal,body[data-wt=nw] #nw{display:block}.rk>details>summary{pointer-events:none;cursor:default}.rkb{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}#rkh:empty{display:none}#rk .wsec{margin-top:0}body[data-wt=""] #wtf{display:none}#wtf{align-items:center;flex-wrap:wrap}#wtf .nwsel{flex:1 1 100%;margin:0}
 </style>
 </head>
 <body>
@@ -2150,7 +2150,7 @@ function depOv(LP,r,d,extra){const n=new Set(LP.map(o=>o.date.slice(0,7))).size|
   body:`<h4>📅 Moyennes par mois</h4><div class="ov2-per">${ovBox("Revenus",eur(r/n))}${ovBox("Dépenses",eur(d/n),"","r")}${ovBox("Solde",eur(s/n),"",s<0?"r":"g")}</div><h4>🧾 Opérations</h4><div class="ov2-rows">${ovBox("Nombre de dépenses",nd)}${ovBox("Dépense moyenne",nd?eur2(d/nd):"—")}${ovBox("Plus grosse dépense",nd?eur2(max):"—")}</div>${extra}`})}
 function salOv(L,brut,net,imp){const n=new Set(L.map(s=>s.date.slice(0,7))).size||1,ap=net-imp;
  return ovCard("ovsal","📊 Vue d'ensemble du salaire",{lb:"Net après impôts",big:eur2(ap),chip:rate(imp,net),neg:imp>0,chipLb:"Taux d'impôt moyen",
-  split:{w:net>0?Math.max(0,Math.min(100,ap/net*100)):0,on:imp>0,a:"#0284c7",b:"#f97316"},kv:[["Net après",eur(ap),"#0284c7"],["Impôt payé",eur(imp),"#f97316"],["Net avant",eur(net)]],
+  split:{w:net>0?Math.max(0,Math.min(100,ap/net*100)):0,on:imp>0,a:"#0284c7",b:"#f97316"},kv:[["Net avant",eur(net)],["Net après",eur(ap),"#0284c7"],["Impôts payés",eur(imp),"#f97316"]],
   body:`<h4>📅 Moyennes par mois</h4><div class="ov2-per">${ovBox("Brut",brut>0?eur(brut/n):"—")}${ovBox("Net avant impôts",eur(net/n))}${ovBox("Net après impôts",eur(ap/n))}</div><h4>🏷️ Totaux de la période</h4><div class="ov2-rows">${ovBox("Salaire brut",brut>0?eur(brut):"—")}${ovBox("Impôt moyen par mois",eur(imp/n))}${ovBox("Versements",L.length)}</div>`})}
 function vHome(){
  fixPer();
@@ -2278,15 +2278,16 @@ function vRec(){const R=D.recurrentes,c=R.filter(r=>r.type==="Charge").reduce((a
  so=+((D.rec||{}).solde)||0,hasSo=so!==0,base=hasSo?so:(v>0?v:sv),vir=base-c,
  srcTxt=v>0?"revenus récurrents saisis ci-dessous":(ls?"dernier salaire reçu ("+mlabel(ls.date.slice(0,7))+", net après impôts)":"aucun salaire connu");
  const soldeCard=`<div class="card" style="margin-top:0"><div class="sh">💶 Somme sur le compte du salaire</div><label>Montant actuellement sur le compte (€)</label><input type="number" step="0.01" inputmode="decimal" data-d="rec.solde" value="${hasSo?so:""}" placeholder="${base>0?Math.round(base):"ex. 2500"}"><div class="d" style="margin-top:6px">Saisis le solde juste avant le passage des prélèvements du mois. Vide : on utilise le salaire (${srcTxt}).</div></div>`,
- kp=hasSo
-  ?`<div class="kpis k3" style="margin-top:10px"><div class="kpi" style="--c:var(--bleu)"><span>Somme sur le compte</span><b>${eur2(so)}</b></div><div class="kpi" style="--c:var(--rouge)"><span>Prélèvements du mois</span><b>${eur2(c)}</b></div><div class="kpi" style="--c:var(${vir>=0?"--vert":"--rouge"})"><span>${vir>=0?"Virement à faire vers l'autre compte":"Il manque sur le compte"}</span><b>${eur2(Math.abs(vir))}</b></div></div>
- <div class="d" style="margin:6px 4px 12px">${vir>=0?`Sur les ${eur2(so)} du compte, ${eur2(c)} restent pour les prélèvements : tu peux virer ${eur2(vir)} vers l'autre compte (loisirs, épargne…).`:`Les prélèvements du mois (${eur2(c)}) dépassent la somme sur le compte : il manque ${eur2(-vir)} pour tous les couvrir, rien à virer.`}</div>`
-  :`<div class="kpis k3" style="margin-top:10px"><div class="kpi" style="--c:var(--rouge)"><span>Montant à laisser sur le compte</span><b>${eur2(c)}</b></div><div class="kpi" style="--c:var(--bleu)"><span>Salaire pris en compte</span><b>${eur2(base)}</b></div><div class="kpi" style="--c:var(--vert)"><span>Virement possible vers l'autre compte</span><b>${eur2(vir)}</b></div></div>
- <div class="d" style="margin:6px 4px 12px">Les prélèvements restent sur le compte du salaire : tu y laisses le montant des charges et tu peux virer le reste (loisirs, épargne…). Salaire retenu : ${srcTxt}.</div>`;
+  sd=v-c,
+  recOv=ovCard("rec-ov","📊 Vue d'ensemble de la simulation",{lb:"Solde / mois",big:eur2(sd),chip:v>0?(sd/v*100).toFixed(1).replace(".",",")+" %":"",neg:sd<0,chipLb:"Part des revenus restante",
+   split:{w:Math.max(v,c)>0?Math.min(100,v>0?c/v*100:100):0,on:v>c,a:"#dc2626",b:"#2dd4bf"},kv:[["Revenus",eur(v)],["Dépenses",eur(c),"#dc2626"],["Reste",eur(Math.max(0,sd)),"#2dd4bf"]],
+   body:`<h4>📅 Par mois</h4><div class="ov2-per">${ovBox("Revenus",eur(v))}${ovBox("Dépenses",eur(c),"","r")}${ovBox("Solde",eur(sd),"",sd<0?"r":"g")}</div><h4>🗓️ Par an</h4><div class="ov2-per">${ovBox("Revenus",eur(v*12))}${ovBox("Dépenses",eur(c*12),"","r")}${ovBox("Solde",eur(sd*12),"",sd<0?"r":"g")}</div>`}),
+  kp=ovCard("rec-vir","💶 Compte du salaire",{lb:vir>=0?"Virement possible vers l'autre compte":"Il manque sur le compte",big:eur2(Math.abs(vir)),chip:"",neg:vir<0,chipLb:"",
+   split:{w:base>0?Math.max(0,Math.min(100,c/base*100)):(c>0?100:0),on:vir>0,a:"#dc2626",b:"#2dd4bf"},kv:[[hasSo?"Somme sur le compte":"Salaire pris en compte",eur(base)],["Prélèvements",eur(c),"#dc2626"],[vir>=0?"À virer":"Manque",eur(Math.abs(vir)),"#2dd4bf"]],
+   body:`<div class="d" style="margin:6px 14px 12px;white-space:normal">${hasSo?(vir>=0?`Sur les ${eur2(so)} du compte, ${eur2(c)} restent pour les prélèvements : tu peux virer ${eur2(vir)} vers l'autre compte (loisirs, épargne…).`:`Les prélèvements du mois (${eur2(c)}) dépassent la somme sur le compte : il manque ${eur2(-vir)} pour tous les couvrir, rien à virer.`):`Les prélèvements restent sur le compte du salaire : tu y laisses le montant des charges et tu peux virer le reste (loisirs, épargne…). Salaire retenu : ${srcTxt}.`}</div>`});
  return`<button id="bAddRec" style="width:100%;margin-bottom:12px">➕ Ajouter une récurrence</button>
  ${soldeCard}
- <div class="kpis" style="margin-top:10px"><div class="kpi" style="--c:var(--rouge)"><span>Charges / mois</span><b>${eur2(c)}</b></div><div class="kpi" style="--c:var(--vert)"><span>Revenus / mois</span><b>${eur2(v)}</b></div>
- <div class="kpi" style="--c:var(--bleu)"><span>Solde / mois</span><b>${eur2(v-c)}</b></div><div class="kpi" style="--c:var(--orange)"><span>Charges / an</span><b>${eur2(c*12)}</b></div></div>
+ ${recOv}
  ${kp}
  ${card("rec-list","Prélèvements simulés · touche une ligne pour la modifier",`<div class="lst">${R.length?R.map((r,i)=>`<div class="op" data-rec="${i}"><div class="m"><b>${esc(r.libelle)}</b><small>${esc(r.categorie||"")} · ${r.type==="Revenu"?"Revenu":"Charge"}${r.groupe?" · 🧳 "+esc(r.groupe):""}</small></div><span class="am ${r.type==="Revenu"?"pos":"neg"}">${eur2(r.montant)}</span><span style="color:var(--mut)">✎</span></div>`).join(""):'<div class="empty">Aucune récurrence</div>'}</div>`)}`}
 
@@ -2344,8 +2345,9 @@ function fillAcc(cur){const L=bkList(),s=$("#fAcc");$("#fAccW").classList.toggle
 function vBanks(){
  const L=hubAcc().filter(a=>a.type==="Compte bancaire");
  if(!L.length)return card("home-bk","🏧 Comptes bancaires",'<div class="d">Aucun compte bancaire. Ajoute-en dans ⚙️ Réglages du tableau de bord général (nom, banque, solde de départ).</div>',"margin-top:0");
- const tot=L.reduce((t,a)=>t+acctBal(a),0),one=L.length===1;
- return`<div class="bkx"><div class="bal tot"><small>🏧 ${one?esc(hubNm(L[0]))+(L[0].broker?" · "+esc(L[0].broker):""):"Total des comptes bancaires"}</small><b>${eur2(tot)}</b><div class="s">${one?"":L.length+" comptes"}</div></div>${one?"":L.map(a=>`<div class="bal"><small>${esc(hubNm(a))}${a.broker?" · "+esc(a.broker):""}</small><b>${eur2(acctBal(a))}</b></div>`).join("")}</div>`}
+ const B=L.map(a=>({a,v:acctBal(a)})),tot=B.reduce((t,x)=>t+x.v,0),one=L.length===1,COL=["#0284c7","#7c3aed","#0d9488","#f97316","#dc2626","#64748b"];
+ const sub=one?(L[0].broker?esc(L[0].broker):""):L.length+" comptes";
+ return imEx("home-bk","🏧 Vue d'ensemble des comptes bancaires",`<div class="ov2"><div class="ov2-top"><div><span class="l">${one?esc(hubNm(L[0])):"Total des comptes bancaires"}</span><span class="v big${tot<0?" r":""}">${eur2(tot)}</span></div>${sub?`<span class="l">${sub}</span>`:""}${one?"":imSplit(B.map((x,i)=>[x.v,COL[i%COL.length]]))}</div>${one?"":`<h4>🏧 Solde par compte</h4><div class="ov2-rows">${B.map(x=>ovBox(esc(hubNm(x.a)),eur2(x.v),x.a.broker?esc(x.a.broker):"",x.v<0?"r":"")).join("")}</div>`}</div>`)}
 /* ---------- Biens immobiliers (D.biens) : plusieurs biens, % de détention, crédits associés (prêt.bien = id du bien) ---------- */
 const IMT=["Résidence principale","Résidence secondaire","Investissement locatif","SCI","Autre"],isLoc=t=>t==="Investissement locatif"||t==="SCI";
 function biens(){
@@ -2468,13 +2470,12 @@ function taxEst(y,noOv){
  rest=y===cy?Math.max(0,12-mr):0,ov=false,pr=rest*moy,proj=recu+pr,R=irCalc(proj*ratio,parts,B,F.ded!==false),reste=Math.max(0,R.ir-imp),prNet=Math.max(0,pr-reste);
  return{recu,imp,rest,moy,pr,prNet,proj,netAp:Math.max(0,proj-R.ir),ir:R.ir,reste,taux:proj>0?R.ir/proj:0,tauxR:pr>0?Math.min(1,reste/(pr*ratio)):null,np:pm.length}}
 function taxCard(y){const t=taxEst(y);if(!(t.proj>0))return"";
- const k=(l,v,c,w)=>`<div class="kpi${w?" wide":""}" style="--c:var(--${c})"><span>${l}</span><b>${v}</b></div>`,cy=y===TODAY().slice(0,4);
- const du=t.taux*t.recu,ks=[k("Impôt estimé de l'année",eur(t.ir),"orange",1),k("Net avant impôts estimé / an",eur(t.proj),"bleu"),k("Net après impôts estimé / an",eur(t.netAp),"vert"),k("Taux moyen estimé de l'année",fp(t.taux*100),"orange")];
- if(cy)ks.push(k("Impôt qui aurait dû être payé à ce jour",eur(du),"violet"));
- ks.push(k("Impôt déjà payé",eur(t.imp),"rouge"),k("Reste à payer estimé",eur(t.reste),"violet"));
- if(cy)ks.push(k("Taux à indiquer sur impots.gouv (pour le reste de l'année)",t.rest>0?(t.reste>0?fp(t.tauxR*100):"0 % (impôt déjà couvert)"):"—","vert",1));
- return card("sal-taxe","Impôt estimé en "+y,`<div class="kpis" style="margin-top:0">${ks.join("")}</div>
- `)}
+ const cy=y===TODAY().slice(0,4),du=t.taux*t.recu,
+ suivi=ovBox("Impôt déjà payé",eur(t.imp),"","r")+(cy?ovBox("Dû à ce jour",eur(du)):"")+ovBox("Reste à payer estimé",eur(t.reste),"",t.reste>0?"r":"g"),
+ gouv=cy?`<div class="ov2-rows c1">${ovBox("Taux à indiquer sur impots.gouv",t.rest>0?(t.reste>0?fp(t.tauxR*100):"0 % (impôt déjà couvert)"):"—","pour le reste de l'année","g")}</div>`:"";
+ return ovCard("sal-taxe","🧾 Impôt estimé en "+y,{lb:"Impôt estimé de l'année",big:eur2(t.ir),chip:fp(t.taux*100),neg:true,chipLb:"Taux moyen estimé de l'année",
+  split:{w:Math.max(0,Math.min(100,t.proj>0?t.netAp/t.proj*100:0)),on:t.ir>0,a:"#0284c7",b:"#f97316"},kv:[["Net avant impôts",eur(t.proj)],["Net après impôts",eur(t.netAp),"#0284c7"],["Impôts estimés",eur(t.ir),"#f97316"]],
+  body:`<h4>📅 Moyennes par mois</h4><div class="ov2-per">${ovBox("Net avant impôts",eur(t.proj/12))}${ovBox("Net après impôts",eur(t.netAp/12))}${ovBox("Impôts",eur(t.ir/12),"","r")}</div><h4>🧾 Suivi de l'année</h4><div class="ov2-rows">${suivi}</div>${gouv}`})}
 /* ---------- Salaires : brut, net avant impôts, impôt payé, net après impôt ---------- */
 /* Un salaire du suivi est toujours relié à un revenu « Salaire » des dépenses (champ « lien ») */
 const salAmt=s=>Math.round(((+s.net||0)-(+s.impot||0))*100)/100;
@@ -2659,7 +2660,9 @@ function vTax(){
  <label>Nombre de parts</label><input type="number" step="0.5" min="1" inputmode="decimal" data-d="fisc.parts" value="${parts}">
  <label style="display:flex;align-items:center;gap:10px;margin-top:12px;font-size:.85rem;color:var(--txt)"><input type="checkbox" data-d="fisc.ded" ${ded?"checked":""} style="width:22px;height:22px;padding:0;flex:none"> Déduction fiscale de 10 %</label>
  <div class="d" style="margin-top:8px">Estimation simplifiée (sans crédits ni réductions d'impôt, ni revenus du capital). Net imposable ≈ net avant impôts × ${String(ratio).replace(".",",")}.</div>`,"margin-top:0")}
- ${ca>0?`<div class="kpis k3"><div class="kpi" style="--c:var(--bleu)"><span>Net avant impôts / mois</span><b>${eur(mb)}</b></div><div class="kpi" style="--c:var(--orange)"><span>Taux d'imposition</span><b>${fp(taux*100)}</b></div><div class="kpi" style="--c:var(--vert)"><span>Net après impôts / mois</span><b>${eur(mn)}</b></div></div>`:'<div class="card"><div class="empty">Saisis un salaire net avant impôts annuel, ou ajoute des salaires dans Suivi Salaire.</div></div>'}`}
+  ${ca>0?ovCard("t-res","📊 Résultat de la simulation",{lb:"Impôt estimé / an",big:eur2(R.ir),chip:fp(taux*100),neg:true,chipLb:"Taux d'imposition",
+  split:{w:Math.max(0,Math.min(100,(ca-R.ir)/ca*100)),on:R.ir>0,a:"#0284c7",b:"#f97316"},kv:[["Net avant impôts",eur(ca)],["Net après impôts",eur(ca-R.ir),"#0284c7"],["Impôts",eur(R.ir),"#f97316"]],
+  body:`<h4>📅 Moyennes par mois</h4><div class="ov2-per">${ovBox("Net avant impôts",eur(mb))}${ovBox("Net après impôts",eur(mn))}${ovBox("Impôts",eur(R.ir/12),"","r")}</div><h4>🧾 Détail</h4><div class="ov2-rows">${ovBox("Revenu imposable",eur(R.rev))}${ovBox("Tranche marginale",fp(R.tmi*100))}${ovBox("Nombre de parts",String(parts).replace(".",","))}</div>`}):'<div class="card"><div class="empty">Saisis un salaire net avant impôts annuel, ou ajoute des salaires dans Suivi Salaire.</div></div>'}`}
 /* ---------- Simulateur de salaire : brut → net avant impôts → net après impôts (+ remboursements non imposables, ex. Navigo) ---------- */
 function vSimSal(){
  const S=D.sim||{},H=D.salaires.filter(s=>s.date&&s.brut>0&&s.net>0).sort((a,b)=>a.date<b.date?1:-1).slice(0,12),
@@ -2677,7 +2680,9 @@ function vSimSal(){
  <div class="d" style="margin-top:4px">Appliqué au net imposable (hors remboursements). Vide : ${sn>0?"taux moyen de tes versements ("+String(tauxA).replace(".",",")+" %)":"0 %"}.</div>
  <label>Remboursement non imposable par mois (€) — ex. Navigo</label><input type="number" step="0.01" min="0" inputmode="decimal" data-d="sim.remb" value="${S.remb>0?S.remb:""}" placeholder="0">
  <div class="d" style="margin-top:4px">Ajouté au net à payer, mais sans cotisations ni impôt (par exemple le remboursement de ton abonnement de transport).</div>`,"margin-top:0")}
- ${brut>0?`<div class="kpis k3"><div class="kpi" style="--c:var(--bleu)"><span>Net avant impôts / mois</span><b>${eur2(nA)}</b></div><div class="kpi" style="--c:var(--orange)"><span>Impôt / mois</span><b>${eur2(imp)}</b></div><div class="kpi" style="--c:var(--vert)"><span>Net après impôts / mois</span><b>${eur2(nP)}</b></div></div>
+  ${brut>0?`${ovCard("ss-res","📊 Résultat du calcul",{lb:"Net après impôts / mois",big:eur2(nP),chip:fp(taux),neg:imp>0,chipLb:"Taux d'imposition",
+  split:{w:nA>0?Math.max(0,Math.min(100,nP/nA*100)):0,on:imp>0,a:"#0284c7",b:"#f97316"},kv:[["Net avant impôts",eur2(nA)],["Net après impôts",eur2(nP),"#0284c7"],["Impôts",eur2(imp),"#f97316"]],
+  body:`<h4>🗓️ Par an</h4><div class="ov2-per">${ovBox("Net avant impôts",eur(nA*12))}${ovBox("Net après impôts",eur(nP*12))}${ovBox("Impôts",eur(imp*12),"","r")}</div>`})}
  ${card("ss-out","Détail du calcul",`<div style="overflow-x:auto"><table class="rc"><thead><tr><th></th><th>Par mois</th><th>Par an</th></tr></thead><tbody>
  ${row("Salaire brut",m(bM),y(bM),"",0)}${row("− Cotisations ("+fp(cot)+")","−"+m(cotM),"−"+y(cotM),"neg",0)}${row("= Net imposable",m(nI),y(nI),"",0)}${remb>0?row("+ Remboursement non imposable",m(remb),y(remb),"pos",0):""}${row("= Net avant impôts",m(nA),y(nA),"",1)}${row("− Impôt ("+fp(taux)+")","−"+m(imp),"−"+y(imp),"neg",0)}${row("= Net après impôts",m(nP),y(nP),"pos",1)}</tbody></table></div>
  <div class="d" style="margin-top:8px">Estimation simplifiée : l'impôt est calculé sur le net imposable, sans les remboursements non imposables. Le net imposable réel peut différer légèrement (CSG non déductible, mutuelle, tickets restaurant…).</div>`)}`:'<div class="card"><div class="empty">Saisis un salaire brut pour calculer le net avant et après impôts.</div></div>'}`}
