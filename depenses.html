@@ -2580,13 +2580,13 @@ function vSal(){
 /* Historique des primes (intéressement, participation, PPV) et, à part, des mouvements de fonds */
 function epHistos(){
  const K=epLiens(),jour=(a,b)=>b.date.localeCompare(a.date),aide='<div class="d">Touche une ligne pour la modifier ou la supprimer.</div>';
- const P=(D.interessement||[]).map((s,i)=>({...s,i})).filter(s=>s.date&&["Intéressement","Participation","PPV"].includes(s.type)).sort(jour),
+ const P=(D.interessement||[]).map((s,i)=>({...s,i})).filter(s=>s.date),R=(D.retraits_epargne||[]).map((r,i)=>({...r,i,_r:1})).filter(r=>r.date),H=[...P,...R].sort(jour),
   M=(D.mouvements_epargne||[]).map((m,i)=>({...m,i:m._i!=null?m._i:i,vs:K.de.get(m)})).filter(m=>m.date).sort(jour);
- const t1=P.length?pTbl(["Date","Type","Brut (€)","Net (€)","Destination","Plan","Entreprise"],P.map(s=>{const pl=String(s.dest||"").startsWith("Placé");return[fdy(s.date),s.type,s.brut>0?oGE(s.brut):"",oGE(s.montant),pl?"Placé":"Perçu",pl?s.plan||"":"",s.employeur||""]}),
-   {attr:P.map(s=>`data-int="${s.i}"`),total:["Total","",oGE(sum(P,"brut")),oGE(sum(P,"montant")),"","",""],maxH:500})+aide:'<div class="ovnote">Aucun intéressement, participation ou PPV enregistré.</div>';
+ const t1=H.length?pTbl(["Date","Type","Brut (€)","Net (€)","Destination","Entreprise"],H.map(s=>{if(s._r)return[fdy(s.date),"Retrait","","−"+oGE(s.montant),"Retiré",s.employeur||""];const pl=String(s.dest||"").startsWith("Placé");return[fdy(s.date),s.type,s.brut>0?oGE(s.brut):"",oGE(s.montant),pl?"Placé":"Perçu",s.employeur||""]}),
+   {attr:H.map(s=>s._r?`data-ret="${s.i}"`:`data-int="${s.i}"`),total:["Total","",oGE(sum(P,"brut")),oGE(sum(P,"montant")-sum(R,"montant")),"",""],maxH:500})+aide:'<div class="ovnote">Aucun versement ni retrait enregistré.</div>';
  const t2=M.length?pTbl(["Date","Mouvement","Fonds","Parts","Prix (€)","Montant (€)","Plan"],M.map(m=>[fdy(m.date),m.sens==="achat"?(m.div?"Dividende réinvesti":"Achat"):"Vente",supNm(m.fond),pQ(m.qte),pPx(m.prix),oGE(m.montant),m.plan||""]),
    {attr:M.map(m=>m.vs&&m.vs.v.mvId?`data-int="${m.vs.i}"`:`data-mvt="${m.i}"`),maxH:500})+aide:'<div class="ovnote">Aucun mouvement de fonds enregistré.</div>';
- return exp2("hpr","🎁 Historique intéressement, participation & PPV",t1)+exp2("hmv","🔁 Historique des mouvements",t2)}
+ return exp2("hpr","🎁 Historique des versements et retraits",t1)+exp2("hmv","🔁 Historique des mouvements",t2)}
 function vMvt(){
  const vers=(D.interessement||[]).map((s,i)=>({...s,i})).filter(s=>s.date),rets=(D.retraits_epargne||[]).map((r,i)=>({...r,i})).filter(r=>r.date),
   addBtn=`<button type="button" class="sec" id="bAddRet" style="width:100%;margin-bottom:12px">➖ Ajouter un retrait</button>`;
@@ -3128,9 +3128,9 @@ $("#frmS").onsubmit=e=>{const n=parseFloat($("#sNet").value),b=parseFloat($("#sB
  save();render()};
 /* Ajout / modification intéressement ou participation */
 const dlgI=$("#dlgI");let iIdx=-1,iType="Intéressement";
-function setIT(t){iType=t;$("#iI").style.outline=t==="Intéressement"?"2px solid var(--bleu)":"none";$("#iP").style.outline=t==="Participation"?"2px solid var(--bleu)":"none";$("#iA").style.outline=t==="Abondement"?"2px solid var(--bleu)":"none";$("#iV").style.outline=t==="PPV"?"2px solid var(--bleu)":"none";$("#iL").style.outline=t==="Versement volontaire"?"2px solid var(--bleu)":"none";const f=forced(t);$("#iDestW").classList.toggle("hide",f);$("#iAbN").classList.toggle("hide",!f);$("#iAbN").textContent=t==="Abondement"?"L'abondement est versé directement sur ton plan d'épargne : il est toujours placé (PEE / PERCO / PEG).":"Ton versement volontaire va directement sur ton plan d'épargne : choisis le plan ci-dessous.";$("#iBrut").classList.toggle("hide",t==="Versement volontaire");$("#iBrut").previousElementSibling.classList.toggle("hide",t==="Versement volontaire");$("#iNet").previousElementSibling.textContent=t==="Versement volontaire"?"Montant versé (€)":"Montant net (€)";updPlanVis()}
+function setIT(t){iType=t;$("#iI").style.outline=t==="Intéressement"?"2px solid var(--bleu)":"none";$("#iP").style.outline=t==="Participation"?"2px solid var(--bleu)":"none";$("#iA").style.outline=t==="Abondement"?"2px solid var(--bleu)":"none";$("#iV").style.outline=t==="PPV"?"2px solid var(--bleu)":"none";$("#iL").style.outline=t==="Versement volontaire"?"2px solid var(--bleu)":"none";const f=forced(t);$("#iDestW").classList.toggle("hide",f);$("#iAbN").classList.toggle("hide",!f);$("#iAbN").textContent=t==="Abondement"?"L'abondement est versé directement sur ton plan d'épargne : il est toujours placé (PEE / PERCO / PEG).":"Ton versement volontaire va directement sur ton plan d'épargne : il est toujours placé.";$("#iBrut").classList.toggle("hide",t==="Versement volontaire");$("#iBrut").previousElementSibling.classList.toggle("hide",t==="Versement volontaire");$("#iNet").previousElementSibling.textContent=t==="Versement volontaire"?"Montant versé (€)":"Montant net (€)";updPlanVis()}
 const forced=t=>t==="Abondement"||t==="Versement volontaire";
-function updPlanVis(){const p=forced(iType)||String($("#iDest").value).startsWith("Placé");$("#iPlanW").classList.toggle("hide",!p);$("#iFondW").classList.toggle("hide",!p)}
+function updPlanVis(){$("#iPlanW").classList.add("hide");$("#iFondW").classList.add("hide")}
 const fondsEp=()=>[...new Set([...(D.mouvements_epargne||[]).map(x=>x.fond),...(D.releves_epargne||[]).flatMap(r=>(r.sup||[]).map(x=>x.nom))])],tkOf=f=>{const L=(D.mouvements_epargne||[]).filter(m=>m.fond===f&&m.ticker).sort((a,b)=>a.date.localeCompare(b.date));return L.length?L[L.length-1].ticker:""},tkNorm=v=>v.trim().toUpperCase().replace(/\s+/g,"");
 $("#iFond").onchange=()=>{const t=tkOf($("#iFond").value.trim());if(t)$("#iTk").value=t};$("#mvFond").onchange=()=>{const t=tkOf($("#mvFond").value.trim());if(t)$("#mvTk").value=t};
 $("#iDest").onchange=updPlanVis;
