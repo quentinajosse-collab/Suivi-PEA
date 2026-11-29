@@ -147,7 +147,7 @@ nav button[aria-selected=true]{background:#f0f9ff;color:#0369a1;border:none}
 nav button[aria-selected=true]::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:linear-gradient(90deg,#0284c7,#7c3aed)}
 button{border-radius:10px;font-weight:600;transition:all .15s ease-in-out}
 .exp{background:transparent;border:1px solid rgba(49,51,63,.2);border-radius:.5rem}
-.exp>summary{padding:.75rem 1rem;font-weight:400;color:#1e293b}
+.exp>summary{padding:.75rem 1rem;font-weight:700;color:#0f172a}
 .exp .in{padding:0 1rem 1rem}
 .info{background:rgba(28,131,225,.1);color:rgb(0,66,128);border-radius:.5rem;padding:1rem;font-size:1rem}
 .dcard{display:flex;flex-direction:column;gap:1rem;background:transparent;border:1px solid #e2e8f0;padding:18px 22px;border-radius:16px;box-shadow:0 2px 6px rgba(0,0,0,.04)}
@@ -2530,5 +2530,6 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&navigator
 /* le menu ramène à la page générale (comme CTO / Crypto) */
 addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.hubHome){document.querySelectorAll('dialog[open]').forEach(d=>{try{d.close()}catch(_){}});tabSave('ov');if(S.tab!=='ov'){S.tab='ov';draw()}scrollTo(0,0)}});
 </script>
+<script>/* titre sur une seule ligne */(function(){const h=document.querySelector('#ttl');if(!h)return;let w=-1,t="";const fit=()=>{if(!h.clientWidth||(h.clientWidth===w&&h.textContent===t))return;w=h.clientWidth;t=h.textContent;h.style.whiteSpace="nowrap";h.style.fontSize="";let s=parseFloat(getComputedStyle(h).fontSize);while(h.scrollWidth>h.clientWidth&&s>17)h.style.fontSize=(--s)+"px";if(h.scrollWidth>h.clientWidth)h.style.whiteSpace="normal"};new ResizeObserver(fit).observe(h);new MutationObserver(fit).observe(h,{childList:true,characterData:true,subtree:true});document.fonts&&document.fonts.ready.then(()=>{w=-1;fit()});fit()})();</script>
 </body>
 </html>
