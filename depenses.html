@@ -2178,10 +2178,10 @@ function recap(){const L=OPS();if(!L.length)return'<div class="empty">Aucune don
  const Y={},T={nd:0,d:0,nr:0,r:0};
  L.forEach(o=>{const y=o.date.slice(0,4),x=Y[y]??={nd:0,d:0,nr:0,r:0};if(isRev(o)){x.nr++;x.r+=o.montant;T.nr++;T.r+=o.montant}else{x.nd++;x.d+=o.montant;T.nd++;T.d+=o.montant}});
  const row=(l,x,tot)=>{const df=x.r-x.d,tx=x.r>0?df/x.r*100:null,c=df>=0?"pos":"neg";
-  return`<tr${tot?' class="tot"':""}><th>${l}</th><td>${x.nd}</td><td>${eur(x.d)}</td><td>${eur(x.r)}</td><td class="${c}">${df>0?"+":""}${eur(df)}</td><td class="${c}">${tx==null?"—":tx.toFixed(1).replace(".",",")+" %"}</td></tr>`};
+  return`<tr${tot?' class="tot"':""}><th>${l}</th><td>${eur(x.d)}</td><td>${eur(x.r)}</td><td class="${c}">${df>0?"+":""}${eur(df)}</td><td class="${c}">${tx==null?"—":tx.toFixed(1).replace(".",",")+" %"}</td></tr>`};
  const ys=Object.keys(Y).sort().reverse();
- return`<div class="tw"><table class="rc"><thead><tr><th rowspan="2">Année</th><th colspan="2" class="g" style="color:var(--rouge)">Dépenses</th><th class="g" style="color:var(--vert)">Revenus</th><th colspan="2" class="g" style="color:var(--bleu)">Bilan</th></tr>
- <tr><th>Nombre</th><th>Montant</th><th>Montant</th><th>Différence</th><th>Épargne</th></tr></thead>
+ return`<div class="tw"><table class="rc"><thead><tr><th rowspan="2">Année</th><th class="g" style="color:var(--rouge)">Dépenses</th><th class="g" style="color:var(--vert)">Revenus</th><th colspan="2" class="g" style="color:var(--bleu)">Bilan</th></tr>
+ <tr><th>Montant</th><th>Montant</th><th>Différence</th><th>Épargne</th></tr></thead>
  <tbody>${ys.map(y=>row(y,Y[y])).join("")}${ys.length>1?row("Total",T,1):""}</tbody></table></div>`}
 
 /* ---------- Cartographie mensuelle (années en lignes, mois en colonnes) ---------- */
@@ -2509,7 +2509,7 @@ function vCred0(){
  return`${selCard}${top}${orph}${imEx("cr-sum","🏦 "+(P.length>1?"Mes crédits":esc(P[0].p.nom)),`<div class="ov2"><div class="ov2-top"><div><span class="l">Capital restant dû</span><span class="v big">${eur(crd)}</span></div>
   <div class="ov2-chip"><span class="v">${pcxI(cap0?pc/cap0*100:0)} remboursé</span></div>
   ${imSplit([[pc,"#0d9488"],[pI,"#f97316"],[crd+(ti-pI),"rgba(100,116,139,.25)"]])}${imKv([["Remboursé",eur(pc),"#0d9488"],["Intérêts payés",eur(pI),"#f97316"],["Reste à payer",eur(crd+(ti-pI))]])}</div>
-  <h4>📅 Échéances</h4><div class="ov2-rows c2">${imRow("Mensualité (hors ass.)",eur2(mens))}${imRow("Avec assurance",eur2(mens+ass))}${imRow("Intérêts restants",eur(ti-pI))}${imRow("Mois restants",left)}${imRow("Fin du prêt",esc(mlabel(end)))}</div></div>`)}
+  <h4>📅 Échéances</h4><div class="ov2-rows c2 ctr">${imRow("Mensualité (hors ass.)",eur2(mens))}${imRow("Avec assurance",eur2(mens+ass))}${imRow("Intérêts restants",eur(ti-pI))}${imRow("Mois restants",left)}${imRow("Fin du prêt",esc(mlabel(end)))}</div></div>`)}
  ${sel==="none"?loans:""}
  ${crYear(P,yi)}
  ${card("cr-crd","Évolution du capital restant dû",areaChart(crdI,{col:"#0284c7"}))}`}
@@ -3472,7 +3472,7 @@ function vOv(){
  <h4>📈 Performances</h4>
  <div class="ov2-rows c2">${ovRow("Performance Annuelle Moyenne",pam!=null?oPT(pam):"N/A",gam!=null?oDE(gam):null,0,pam!=null?ovSign(pam):"")}${ovRow("Ancienneté",ans>0?fN(ans)+" ans":"N/A",null)}</div>
  <h4>🏷️ Plus-values & Versements</h4>
- <div class="ov2-rows c2">${ovRow("Plus-Value Latente",lat!=null?oGE(lat):"N/A",pl!=null?oDP(pl):null,0,lat!=null?ovSign(lat):"")}${ovRow("Plus-Value Actée",oGE(real),paS!=null?oDP(paS):null,0,ovSign(real))}${ovRow("Abondement Reçu",oGE(ab),ap>0?oDP(ab/ap*100):null)}${ovRow("Intéressement & Participation",oGE(ip),ap>0?oDP(ip/ap*100):null)}${ovRow("Versements volontaires",oGE(sm(S.pl,"Versement volontaire")),ap>0?oDP(sm(S.pl,"Versement volontaire")/ap*100):null)}</div>
+ <div class="ov2-rows c2 ctr">${ovRow("Plus-Value Latente",lat!=null?oGE(lat):"N/A",pl!=null?oDP(pl):null,0,lat!=null?ovSign(lat):"")}${ovRow("Plus-Value Actée",oGE(real),paS!=null?oDP(paS):null,0,ovSign(real))}${ovRow("Abondement Reçu",oGE(ab),ap>0?oDP(ab/ap*100):null)}${ovRow("Intéressement & Participation",oGE(ip),ap>0?oDP(ip/ap*100):null)}${ovRow("Versements volontaires",oGE(sm(S.pl,"Versement volontaire")),ap>0?oDP(sm(S.pl,"Versement volontaire")/ap*100):null)}</div>
  </div></div></details>
  ${!hasV?`<div class="ovnote" style="margin-top:12px">Lis un relevé PDF pour obtenir les performances.</div>`:""}
  ${P.inc.length?`<div class="ovnote" style="margin-top:12px">⚠ Historique incomplet pour ${P.inc.map(r=>esc(supNm(r.nom))).join(", ")} : plus-value latente et montant investi sont calculés sans ces fonds. Importe les relevés manquants pour les compléter.</div>`:""}

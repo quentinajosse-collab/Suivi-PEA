@@ -176,6 +176,21 @@ body.demo-on #demo{background:color-mix(in srgb,#7c3aed 16%,transparent);color:#
 /* valeurs en gras */
 .bc .br span:last-child,td,.t .m b,.ov2-row .m b{font-weight:800}
 #tiles .ov2 .bars{margin:0;padding:2px 8px 10px}
+#tiles .br1{padding:5px 6px;border-radius:8px;cursor:pointer}#tiles .br1 .h{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:0 8px;font-size:13px}#tiles .br1 .h b{margin-left:auto;white-space:nowrap;font-weight:800;font-variant-numeric:tabular-nums}#tiles .tr1{height:9px;border-radius:5px;background:rgba(100,116,139,.18);margin-top:4px;overflow:hidden}#tiles .tr1 i{display:block;height:100%;min-width:3px;border-radius:5px}#tiles .ri:hover{background:color-mix(in srgb,var(--acc) 6%,var(--card))}
+#rep .ov2x{border:0;border-radius:0;margin:0 -2px}
+#rep .ov2x .ov2-top{padding:11px 14px 9px}
+#rep .ov2x .ov2-top .big{font-size:1.8rem;margin:0 0 5px}
+#rep .ov2x .ov2-split{margin:10px 0 8px}
+#rep .ov2x h4{padding:8px 12px 2px;font-size:.64rem}
+#rep .ov2x .ov2-rows,#rep .ov2x .ov2-per{padding:0 6px 6px}
+#rep .ov2x .ov2-row{padding:4px 3px}
+#rep .ov2x .ov2-row .l{font-size:.66rem;min-height:0;margin-bottom:1px;line-height:1.2}
+#rep .ov2x .ov2-row .v{font-size:clamp(.76rem,3.3vw,.98rem)}
+#rep .ov2x .ov2-row .m{font-size:.66rem;margin-top:1px;line-height:1.25}
+#rep .ov2x .ov2-per>div{padding:3px 2px}
+#rep .ov2x .ov2-per .v{font-size:clamp(.78rem,3.4vw,1rem)}
+#rep .ov2x:not(.det) .m.x{display:none}
+#rep .ov2x .bars{margin:0;padding:2px 8px 10px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap">
@@ -590,6 +605,7 @@ function renderHome(){
    ...immoTiles(),
    ...(()=>{const E=endetHub(Dv,at);if(!E.n&&!(E.cr>0))return[];return[['immo','📊',"Taux d'endettement",E.taux==null?'<div class="m">Revenus (salaires) à renseigner</div>':`<div class="v ${E.taux>35?'dn':''}">${E.taux.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})} %</div><div class="m">Mensualités <b>${eur2(E.cr)}</b> / mois</div><div class="m">Revenus <b>${eur2(E.net)}</b> / mois</div>`+(E.taux>35?'<div class="m"><b class="dn">Au-dessus du seuil de 35 %</b></div>':'')]]})(),
    ];
+  let LOW='';
   /* Vue d'ensemble : même format que les autres modules (grand chiffre, répartition, 3 colonnes, sections) */
   {const grp=([id,ic])=>id==='livrets'||ic==='🏧'?'li':id==='depenses'?'dp':id==='immo'?'im':'pl',
     plT=(p?p.total:0)+(ct?ct.total:0)+(cr?cr.total:0)+de.cur,gl=[p,ct,cr].filter(Boolean),gn=gl.reduce((s,c)=>s+(+c.gain||0),0),gb=gl.reduce((s,c)=>s+(+c.apports||0),0),
@@ -610,7 +626,7 @@ fb=(()=>{const NC=NCOL,R=[];
     return`<h4>📊 Répartition du patrimoine financier</h4><div class="bars">${R.map(x=>`<div class="br1 ri" data-go="${x.go}"><div class="h"><span>${x.ic} ${esc(x.n)}</span><b>${eur2(x.v)} · ${(x.v/Tt*100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})} %</b></div><div class="tr1"><i style="width:${(x.v/mx*100).toFixed(2)}%;background:${x.c}"></i></div></div>`).join('')}</div>`})(),
     dpT=T.find(x=>grp(x)==='dp'),dpS=dm.r-dm.d,
     dp=dpT?`<h4>${dpT[1]} ${dpT[2]}</h4><div class="ov2-per">${[['Revenus',dm.r,''],['Dépenses',dm.d,'dn'],['Solde',dpS,dpS<0?'dn':'up']].map(([l,v,c])=>`<div data-go="depenses"><span class="l">${l}</span><span class="v ${c}">${eur(v)}</span></div>`).join('')}</div>`:'';
-   const det=!!LS.g('hub_tdet');$('#tiles').innerHTML=`<div class="ov2${det?' det':''}"><div class="ov2-top"><div><span class="l">Patrimoine financier · hors immobilier</span><span class="v big">${eur2(fin)}</span></div>${chip}${spl}<div class="ov2-kv">${kv}</div><button type="button" class="tdb" id="tdet">${det?'Masquer le détail ▴':'Voir le détail ▾'}</button></div>${fb}${sec('im','🏡 Immobilier et crédits')}${dp}</div>`;$('#tdet').onclick=()=>{const o=$('#tiles .ov2'),v=!o.classList.contains('det');o.classList.toggle('det',v);LS.s('hub_tdet',v);$('#tdet').textContent=v?'Masquer le détail ▴':'Voir le détail ▾'}}
+   const det=!!LS.g('hub_tdet');$('#tiles').innerHTML=`<div class="ov2${det?' det':''}"><div class="ov2-top"><div><span class="l">Patrimoine financier · hors immobilier</span><span class="v big">${eur2(fin)}</span></div>${chip}${spl}<div class="ov2-kv">${kv}</div></div>${fb}</div>`;LOW=`<div class="ov2 ov2x${det?' det':''}">${sec('im','🏡 Immobilier et crédits')}${dp}<div style="padding:2px 12px 8px"><button type="button" class="tdb" id="tdet">${det?'Masquer le détail ▴':'Voir le détail ▾'}</button></div></div>`;}
   /* instantané du jour (points réels du graphique) */
   const SG=structSig(A,D);
   if(!past&&p&&ct&&brut>0){const td=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10),sn=LS.g('hub_snap')||{},o=sn[td],b=Math.round(brut),n=Math.round(net);
@@ -625,6 +641,7 @@ fb=(()=>{const NC=NCOL,R=[];
     asb.hidden=false;asb.innerHTML='📅 <b>Vue au '+dl+'</b>'}
   else asb.hidden=true;
   drawRep(items,net_);
+  {const r=$('#rep');if(LOW){r.insertAdjacentHTML('beforeend',LOW);const o=r.querySelector('.ov2x'),t=$('#tdet');o.onclick=e=>{const b=e.target.closest('[data-go]');if(b){const[i,sb]=b.dataset.go.split('@');go(i,sb,true)}};t.onclick=()=>{const v=!o.classList.contains('det');o.classList.toggle('det',v);LS.s('hub_tdet',v);t.textContent=v?'Masquer le détail ▴':'Voir le détail ▾'}}}
   /* par courtier */
   const G={},EC=epCourt(Dv);A.forEach(a=>{if(a.type==='Épargne salariale'&&EC.length>1){EC.forEach(([n,v])=>(G[n]=G[n]||[]).push({id:'ep-'+n,type:'Épargne salariale',label:'Épargne salariale',broker:n,_v:v}));return}const b=brokerOf(a,A).trim();(G[b]=G[b]||[]).push(a)});
   const val=a=>a._v!=null?a._v:isBk(a)?balV(a):a.type==='PEA'?(p?p.total:null):a.type==='CTO'?(cd[ctos.findIndex(c=>c.id===a.id)]||{}).total:a.type==='Épargne salariale'?(de.n?de.cur:null):a.type==='Crypto'?(cr?cr.total:null):null;
