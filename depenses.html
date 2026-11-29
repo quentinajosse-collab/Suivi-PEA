@@ -949,23 +949,35 @@ let NZM=LS.g('wl_nzm')||'q';
 function anQual(N){if(!N||!N.stock)return null;const g=N.groups.filter(x=>QSH.includes(x.sh)),mx=g.reduce((s,x)=>s+x.max,0);if(mx<15)return null;
   let q=g.reduce((s,x)=>s+x.pts,0)/mx*100;if(N.cap)q=Math.min(40,q);return q}
 function anDd(c){if(!c||!c.length)return null;const a=c.slice(-252),m=Math.max(...a);return m>0?c[c.length-1]/m-1:null}
-const QLB={diff:['Qualité élevée (60 et plus) et cours en recul de 20 % ou plus','up'],near:['Qualité élevée, cours proche de ses plus hauts','am'],low:['Qualité faible (moins de 45)','dn']};
-const QHOW='La qualité reprend uniquement les critères de l’entreprise (croissance du chiffre d’affaires et des bénéfices, marges, rentabilité et dette) avec les comptes connus à cette date : elle ne dépend pas du cours, contrairement à la note globale. Le recul est mesuré depuis le plus haut des 12 derniers mois. Les zones vertes marquent les périodes où la qualité était d’au moins 60 alors que le cours avait reculé de 20 % ou plus. Avant la première publication de comptes, la qualité n’est pas calculée.';
-const QLEG='<div class="sub2"><b style="color:var(--acc)">━ Cours (échelle de gauche)</b> &nbsp; <b style="color:var(--ink)">━ Qualité sur 100, hors cours (échelle de droite)</b> &nbsp; <b style="color:var(--up)">▮ Qualité en difficulté</b></div>';
-function anQualStats(pts){const L=[];for(let i=pts.length-1;i>=0;i-=4)L.push({q:pts[i].q,dd:pts[i].dd,fut:i+52<=pts.length-1?pts[i+52].c/pts[i].c-1:null});
-  const cat=(lb,f)=>{const R=L.filter(x=>x.fut!=null&&x.q!=null&&x.dd!=null&&f(x));return{lb,n:R.length,avg:R.length?R.reduce((s,x)=>s+x.fut,0)/R.length:null,up:R.length?R.filter(x=>x.fut>0).length/R.length:null}};
-  return[cat('diff',x=>x.q>=QMIN&&x.dd<=DDMIN),cat('near',x=>x.q>=QMIN&&x.dd>-.1),cat('low',x=>x.q<45)]}
-function anQualVerdict(r){const d=r[0],n=r[1];
-  if(d.n<8)return'Trop peu de relevés « qualité en difficulté » sur cette valeur pour conclure : la qualité a rarement été en recul de 20 % ou plus.';
-  if(n.n>=8)return d.avg>n.avg?'Sur cette valeur, acheter la qualité après un recul a plutôt mieux payé que l’acheter près de ses plus hauts.':'Sur cette valeur, acheter la qualité après un recul n’a pas mieux payé que l’acheter près de ses plus hauts.';
-  return d.avg>0?'Sur cette valeur, après un recul d’une entreprise de qualité, le cours était en moyenne plus haut un an plus tard.':'Sur cette valeur, après un recul d’une entreprise de qualité, le cours n’était pas plus haut un an plus tard.'}
-function nzOpp(V){const o=[];let a=null,pv=null;V.forEach(x=>{const on=x.q!=null&&x.q>=QMIN&&x.dd!=null&&x.dd<=DDMIN;if(on&&a==null)a=x.t;if(!on&&a!=null){o.push({a,b:pv,c:OPC});a=null}pv=x.t});if(a!=null)o.push({a,b:pv,c:OPC});return o}
-function nzHead(T,hasQ,qm,N,p,qn,dd){
-  const btn=hasQ?`<div class="zm" id="nzk"><button data-nm="q" class="${qm?'on':''}">Qualité et recul du cours</button><button data-nm="g" class="${qm?'':'on'}">Note globale</button></div>`:'';
+/* NOTE OPPORTUNITÉ (une seule note) : bons fondamentaux ET cours qui a reculé. Moyenne géométrique de la qualité et du recul (il faut les deux).
+   Recul : 20 points au plus haut, 100 points à partir de 30 % de baisse. Qualité sous 60 : note limitée à 49 (une chute ne rend pas une entreprise fragile intéressante).
+   Aujourd'hui seulement : cours plus de 10 % au-dessus du prix juste = note limitée à 69 (le passé n'a pas de prix juste). Règles maison, non validées sur le passé. */
+function anOpp(q,dd,gap){if(q==null||dd==null)return null;let n=Math.sqrt(q*(20+80*clp(-dd/.3)));if(q<QMIN)n=Math.min(49,n);if(gap!=null&&gap>.1)n=Math.min(69,n);return Math.round(n)}
+const ocls=v=>v>=70?'up':v>=50?'am':'dn',olb=v=>v>=70?'Opportunité':v>=50?'À surveiller':'Pas d’opportunité';
+const gapTxt=g=>g==null?'':Math.abs(g)<.01?'au prix juste':nf(0).format(Math.abs(g)*100)+' % '+(g<0?'sous':'au-dessus du')+(g<0?' le prix juste':' prix juste');
+function oppWhy(q,dd,gap){if(q<QMIN)return'Fondamentaux insuffisants (qualité sous 60) : le recul du cours ne suffit pas.';
+  if(gap!=null&&gap>.1)return'Bons fondamentaux, mais le cours reste au-dessus du prix juste.';
+  return anOpp(q,dd,gap)>=70?'Bons fondamentaux et cours en net recul : à étudier.':dd>-.1?'Bons fondamentaux, mais cours proche de ses plus hauts.':'Bons fondamentaux, recul encore modéré.'}
+const OLB={good:['Note de 70 et plus','up'],mid:['Note de 50 à 69','am'],bad:['Note sous 50','dn']};
+const QHOW='La note Opportunité réunit la qualité de l’entreprise (croissance du chiffre d’affaires et des bénéfices, marges, rentabilité et dette) et le recul du cours depuis son plus haut des 12 derniers mois : il faut les deux pour obtenir une note élevée. Sous 60 de qualité, elle ne dépasse pas 49. Aujourd’hui, elle ne dépasse pas 69 si le cours est plus de 10 % au-dessus du prix juste ; le passé ne tient pas compte du prix juste. Les zones vertes marquent les périodes à 70 et plus. Avant la première publication de comptes, elle n’est pas calculée.';
+const QLEG='<div class="sub2"><b style="color:var(--acc)">━ Cours (échelle de gauche)</b> &nbsp; <b style="color:var(--ink)">━ Note Opportunité sur 100 (échelle de droite)</b> &nbsp; <b style="color:var(--up)">▮ 70 et plus</b></div>';
+const ptOpp=x=>x.o!==undefined?x.o:anOpp(x.q,x.dd);
+function anQualStats(pts){const L=[];for(let i=pts.length-1;i>=0;i-=4)L.push({o:ptOpp(pts[i]),fut:i+52<=pts.length-1?pts[i+52].c/pts[i].c-1:null});
+  const cat=(lb,f)=>{const R=L.filter(x=>x.fut!=null&&x.o!=null&&f(x.o));return{lb,n:R.length,avg:R.length?R.reduce((s,x)=>s+x.fut,0)/R.length:null,up:R.length?R.filter(x=>x.fut>0).length/R.length:null}};
+  return[cat('good',v=>v>=70),cat('mid',v=>v>=50&&v<70),cat('bad',v=>v<50)]}
+function anQualVerdict(r){const d=r[0],n=r[2];
+  if(d.n<8)return'Trop peu de relevés à 70 et plus sur cette valeur pour conclure.';
+  if(n.n>=8)return d.avg>n.avg?'Sur cette valeur, la note a plutôt été utile : le cours montait davantage après une note de 70 et plus.':'Sur cette valeur, la note n’a pas été utile : le cours ne montait pas davantage après une note de 70 et plus.';
+  return d.avg>0?'Après une note de 70 et plus, le cours était en moyenne plus haut un an plus tard.':'Après une note de 70 et plus, le cours n’était pas plus haut un an plus tard.'}
+function nzOpp(V){const o=[];let a=null,pv=null;V.forEach(x=>{const on=ptOpp(x)>=70;if(on&&a==null)a=x.t;if(!on&&a!=null){o.push({a,b:pv,c:OPC});a=null}pv=x.t});if(a!=null)o.push({a,b:pv,c:OPC});return o}
+function nzHead(T,hasQ,qm,N,p,qn,dd,gap){
+  const btn=hasQ?`<div class="zm" id="nzk"><button data-nm="q" class="${qm?'on':''}">Note Opportunité</button><button data-nm="g" class="${qm?'':'on'}">Note globale</button></div>`:'';
   if(!qm)return`<h3>${T}</h3>${btn}<div class="sub2">Aujourd’hui : <b class="${zcls(Math.round(N.total))}">${Math.round(N.total)} / 100</b> · cours <b>${fe(p)}</b></div>`;
-  const opp=qn!=null&&qn>=QMIN&&dd!=null&&dd<=DDMIN,ddt=dd==null?'–':sg0(dd*100),qs=qn==null?'–':`<b class="${zcls(Math.round(qn))}">${Math.round(qn)} / 100</b>`;
-  return`<h3>${T}</h3>${btn}<div class="sub2">Qualité (hors cours) : ${qs} · cours <b>${fe(p)}</b> · ${ddt} depuis son plus haut sur 1 an</div>`
-    +`<div class="sub2"><b class="${opp?'up':''}">${opp?'Qualité en difficulté : entreprise de qualité dont le cours a reculé, à étudier.':qn!=null&&qn>=QMIN?'Entreprise de qualité, mais le cours est proche de ses plus hauts : pas de prix d’entrée intéressant.':'Qualité insuffisante pour y voir une opportunité.'}</b></div>`}
+  const o=anOpp(qn,dd,gap);
+  return`<h3>${T}</h3>${btn}<div class="sub2">Aujourd’hui : ${o==null?'–':`<b class="${ocls(o)}">${o} / 100 · ${olb(o)}</b>`} · cours <b>${fe(p)}</b></div>`}
+function oppCard(A){const q=anQual(A.NS),dd=A.Dl&&A.Dl.c&&A.Dl.c.length?anDd(A.Dl.c):null;if(q==null||dd==null)return'';
+  const p=A.p,gap=A.fair?p/A.fair-1:null,o=anOpp(q,dd,gap),st=(l,v,k)=>`<div><span>${l}</span><b${k?` class="${k}"`:''}>${v}</b></div>`;
+  return`<div class="ac" id="oppc"><h3>Note Opportunité : <span class="${ocls(o)}">${o}/100 · ${olb(o)}</span></h3><div class="sub2">${oppWhy(q,dd,gap)}</div><div class="stats">${st('Qualité',Math.round(q)+'/100')}${st('Recul sur 1 an',sg0(dd*100))}${st('Cours',fe(p))}${st('Juste prix',A.fair?fe(A.fair):'–')}${st('Écart au juste prix',gap==null?'–':sg1(gap*100),gap==null?'':gap<-.1?'up':gap>.1?'dn':'am')}</div>${gap==null?'<div class="sub2">Juste prix non calculable pour cette valeur.</div>':`<div class="sub2">Cours ${gapTxt(gap)}. Le juste prix est une estimation, pas une certitude.</div>`}</div>`}
 
 /* ---------- Données ---------- */
 const ANC={};let ANT=0,ANA=null,ANTAB='mm';
@@ -1206,6 +1218,7 @@ function renderAna(){const A=ANA;if(!A)return;const S=A.S,N=A.NS,p=A.p;
     secL=SEC[A.tk]?`<div class="sub2" style="margin:2px 0 0">🏭 ${esc(SEC[A.tk])}${A.F&&A.F.industry?' · '+esc(A.F.industry):''}</div>`:'';
   const stDiv=A.F&&A.F.divs&&A.F.divs.length;
   $('#ana').innerHTML=`<div class="fh"><div class="fi">${esc(ini)}${logoImg(A.F)}</div><div class="fx"><div class="fk">${esc(mY(A.t[A.i]))}</div><h2>${esc(nomA)}</h2><div class="fpx"><b>${fe(p)}</b> <small>cours au ${dFr(A.t[A.i])}</small></div>${secL}</div><div class="fr">${ring}</div></div>
+  ${oppCard(A)}
   <div class="ac"><h3>Fenêtre d’entrée : ${tot}/100 · <span class="${zcls(tot)}">${zl}</span></h3><div class="nr"><div class="rd">${radar}</div><div class="nd"><h4 class="h4" style="margin-top:0">Le détail de la note</h4><details class="ndet"${noteOpen()}><summary><span class="so1">Afficher le détail</span><span class="so2">Masquer le détail</span></summary>${anTargetHtml(A)}${N.cap?`<div class="sub2 dn">Note plafonnée à 40 : ${N.cap}.</div>`:''}${rows}<div class="sub2">Fiabilité des données : ${N.conf} % des critères disponibles.${N.stock&&!(A.F&&A.F.fin)?' Comptes de l’entreprise absents : redéploie le script Google.':''}</div></details></div></div></div>
   <h2 class="sth">📈 Analyse technique</h2>
 <div class="chips ap" id="apers">${APER.map(([k,l])=>`<button data-p="${k}" class="${k===ANP?'on':''}">${l}</button>`).join('')}</div>${A.days<366?'<div class="sub2">Prix juste et lecture rapide : calculés sur 1 an minimum de recul.</div>':''}
@@ -1326,33 +1339,33 @@ function nzDraw(){const C=NZC,el=$('#nzch');if(!C||!el)return;const[a,b]=nzWin()
   /* partie sans comptes (technique seule) en gris, partie avec les comptes en couleur pleine */
   const iF=C.stock?pts.findIndex(x=>x.fin):0,tF=iF<0?Infinity:pts[iF].t,ser=f=>V.filter(f).map(x=>[x.t,x.note]),S=[{n:'Cours',p:V.map(x=>[x.t,x.c]),c:'var(--acc)',w:1.3,left:true,tf:fe}];
   const qm=C.mode==='q';
-  if(qm)S.push({n:'Qualité (hors cours)',p:V.filter(x=>x.q!=null).map(x=>[x.t,x.q]),c:'var(--ink)',w:2});
+  if(qm)S.push({n:'Note Opportunité',p:V.filter(x=>ptOpp(x)!=null).map(x=>[x.t,ptOpp(x)]),c:'var(--ink)',w:2});
   else if(C.stock){S.push({n:'Note (technique seule)',p:ser(x=>x.t<=tF),c:'var(--mute)',w:1.4});S.push({n:'Note',p:ser(x=>x.t>=tF),c:'var(--ink)',w:2})}else S.push({n:'Note',p:ser(()=>true),c:'var(--ink)',w:1.7});
-  const lv=qm?last.q:last.note;
+  const lv=qm?ptOpp(last):last.note;
   for(const q of Object.keys(CH))if(q===C.id)delete CH[q];
-  const hz=qm?70-10:70,html=svgChart({W:C.W,H:250,lo:0,hi:100,ticks:[0,45,hz,100],fy:v=>nf(0).format(v),tf:v=>nf(0).format(v)+' / 100',fyl:v=>nf(v<10?2:0).format(v),
-    zones:[{a:0,b:45,c:'color-mix(in srgb,var(--dn) 10%,transparent)'},{a:45,b:hz,c:'color-mix(in srgb,#b45309 9%,transparent)'},{a:hz,b:100,c:'color-mix(in srgb,var(--up) 10%,transparent)'}],
+  const hz=70,lz=qm?50:45,html=svgChart({W:C.W,H:250,lo:0,hi:100,ticks:[0,lz,hz,100],fy:v=>nf(0).format(v),tf:v=>nf(0).format(v)+' / 100',fyl:v=>nf(v<10?2:0).format(v),
+    zones:[{a:0,b:lz,c:'color-mix(in srgb,var(--dn) 10%,transparent)'},{a:lz,b:hz,c:'color-mix(in srgb,#b45309 9%,transparent)'},{a:hz,b:100,c:'color-mix(in srgb,var(--up) 10%,transparent)'}],
     vz:qm?nzOpp(V):[],
     S,marks:end&&lv!=null?[{t:last.t,v:lv,c:'var(--ink)'}]:[],hl:end&&lv!=null?[{v:lv,c:'var(--mute)',l:nf(0).format(Math.round(lv))}]:[]});
   const m=html.match(/data-ch="(c\d+)"/);C.id=m?m[1]:null;el.innerHTML=html||'<div class="sub">Pas assez de points sur cette période : élargis-la.</div>';
   $('#nzr').textContent=dFr(a)+' → '+dFr(b);
   const x=t=>(t-T0)/(T1-T0)*100,w=$('#nvw');w.style.left=x(a)+'%';w.style.width=(x(b)-x(a))+'%';$('#nvl').style.width=x(a)+'%';$('#nvr').style.width=(100-x(b))+'%';
   document.querySelectorAll('#nzm button').forEach(z=>{const y=+z.dataset.zy;z.classList.toggle('on',y?end&&Math.abs((b-a)-y*YRMS)<864e5:NZ.a==null&&NZ.b==null)})}
-function nzShow(A,box,T){const R=A.B.nhv,pts=R.pts.slice(),p=A.p,N=A.NS,Wd=anW(),qn=anQual(N),ddn=A.Dl&&A.Dl.c&&A.Dl.c.length?anDd(A.Dl.c):null,hasQ=!!R.stock&&R.pts.some(x=>x.q!=null),mode=hasQ&&NZM!=='g'?'q':'g';
+function nzShow(A,box,T){const R=A.B.nhv,pts=R.pts.slice(),p=A.p,N=A.NS,Wd=anW(),qn=anQual(N),ddn=A.Dl&&A.Dl.c&&A.Dl.c.length?anDd(A.Dl.c):null,gapn=A.fair?p/A.fair-1:null,on=anOpp(qn,ddn,gapn),hasQ=!!R.stock&&R.pts.some(x=>x.q!=null),mode=hasQ&&NZM!=='g'?'q':'g';
   /* dernier point = exactement la note du cercle */
-  if(pts.length){const l=pts[pts.length-1];pts[pts.length-1]={t:l.t,c:p,note:N.total,fin:anHasFin(N),q:qn,dd:ddn}}
-  const dp=(R.dense||R.pts).slice();if(dp.length){const l=dp[dp.length-1];dp[dp.length-1]={t:l.t,c:p,note:N.total,fin:anHasFin(N),q:qn,dd:ddn}}
+  if(pts.length){const l=pts[pts.length-1];pts[pts.length-1]={t:l.t,c:p,note:N.total,fin:anHasFin(N),q:qn,dd:ddn,o:on}}
+  const dp=(R.dense||R.pts).slice();if(dp.length){const l=dp[dp.length-1];dp[dp.length-1]={t:l.t,c:p,note:N.total,fin:anHasFin(N),q:qn,dd:ddn,o:on}}
   if(pts.length<5){box.innerHTML=`<h3>${T}</h3><div class="sub">Historique trop court (il faut plus d’un an de cours).</div>`;return}
   const T0=pts[0].t,T1=pts[pts.length-1].t,yrs=(T1-T0)/YRMS;if(NZ.tk!==A.tk)NZ={tk:A.tk,a:null,b:null};NZC={pts:dp,T0,T1,W:Wd,stock:R.stock,id:null,mode};
   const lc=pts.map(x=>Math.log(x.c)),mn=Math.min(...lc),mx=Math.max(...lc),mini=pts.map((x,i)=>(i?'L':'M')+((x.t-T0)/(T1-T0||1)*1000).toFixed(1)+' '+(37-(lc[i]-mn)/(mx-mn||1)*34).toFixed(1)).join('');
-  const qm=mode==='q',rows=qm?anQualStats(pts):anNoteStats(pts),lb=qm?QLB:{fav:['Favorable (70 et plus)','up'],neu:['Neutre (45 à 69)','am'],bad:['Peu favorable (moins de 45)','dn']},
+  const qm=mode==='q',rows=qm?anQualStats(pts):anNoteStats(pts),lb=qm?OLB:{fav:['Favorable (70 et plus)','up'],neu:['Neutre (45 à 69)','am'],bad:['Peu favorable (moins de 45)','dn']},
     verdict=qm?anQualVerdict(rows):rows[0].n<10||rows[2].n<10?'Trop peu de relevés en zone favorable ou peu favorable pour dire si la note a été utile sur cette valeur.':(rows[0].avg>rows[2].avg?'Sur cette valeur, la note a plutôt été utile : le cours montait davantage après une note favorable.':'Sur cette valeur, la note n’a pas été utile : le cours ne montait pas davantage après une note favorable.'),
     f1=R.stock&&pts.find(x=>x.fin);
   const how=qm?QHOW:!R.stock?'Chaque point reprend le même calcul que la note du cercle (tendance et point d’entrée), avec les seuls cours connus à cette date.'
     :(f1?`Chaque point reprend le calcul de la note du cercle avec les données connues à cette date. Les comptes de l’entreprise comptent à partir de ${mY(f1.t)} ; avant (courbe grise), seuls la tendance et le point d’entrée sont notés.`:'Les comptes passés de l’entreprise sont indisponibles : seuls la tendance et le point d’entrée sont notés dans le passé (courbe grise).')
       +' Le PER prévisionnel et l’objectif des analystes n’ont pas d’historique : ils ne comptent que dans le dernier point, qui peut donc faire un saut.'
       +(f1&&!R.cash?' La trésorerie passée n’est pas fournie : la valeur DCF est absente du passé et la dette est comptée sans la déduire (redéploie la dernière version du script Google pour corriger).':'');
-  box.innerHTML=nzHead(T,hasQ,qm,N,p,qn,ddn)
+  box.innerHTML=nzHead(T,hasQ,qm,N,p,qn,ddn,gapn)
     +'<div class="zm" id="nzm">'+[[1/12,'1 mois'],[.5,'6 mois'],[1,'1 an'],[3,'3 ans'],[5,'5 ans'],[10,'10 ans']].filter(([y])=>y<yrs-.3).map(([y,l])=>`<button data-zy="${y}">${l}</button>`).join('')+'<button data-zy="0">Tout</button></div>'
     +'<div class="sub2" id="nzr" style="margin:6px 0 4px"></div><div id="nzch"></div>'
     +`<div class="nv" id="nv" aria-label="Période affichée"><svg viewBox="0 0 1000 40" preserveAspectRatio="none"><path d="${mini}" fill="none" stroke="var(--acc)" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg><div class="nvs" id="nvl" style="left:0"></div><div class="nvs" id="nvr" style="right:0"></div><div class="nvw" id="nvw"><i data-h="a"></i><i data-h="b"></i></div></div>`
@@ -1603,12 +1616,12 @@ function secNote(tk,F){if(F&&(F.sector||F.qt==='ETF'||F.qt==='MUTUALFUND')){cons
 const SC=LS.g('wl_sc7')||{};let RKC=LS.g('wl_rkc')||'PEA',RKB=false,RKD=0,RKT=0;
 function SCget(tk){try{return SC[tk]?SC[tk][0]:null}catch(e){return null}}
 const rkCat=tk=>isCrypto(tk)?'Crypto':/^\^/.test(tk)?'':isUS(tk)?'US':'PEA';
-const rkOk=tk=>SC[tk]&&SC[tk].length>=4&&Date.now()-SC[tk][1]<864e5; /* une note est refaite au plus une fois par jour */
+const rkOk=tk=>SC[tk]&&SC[tk].length>=6&&Date.now()-SC[tk][1]<864e5; /* une note est refaite au plus une fois par jour */
 let RKA=false,RKS=LS.g('wl_rks')||'note';
 const rkLine=x=>`<div class="rr" data-tk="${esc(x.tk)}"><span>${esc(x.nom)}</span><b class="${x.s==null?'':zcls(x.s)}">${x.s??'–'}</b></div>`;
-const rkQRows=cat=>WF().filter(x=>rkCat(x.ticker)===cat&&SC[x.ticker]&&SC[x.ticker][2]!=null&&SC[x.ticker][2]>=QMIN&&SC[x.ticker][3]!=null&&SC[x.ticker][3]<=DDMIN).map(x=>({tk:x.ticker,nom:x.nom,q:SC[x.ticker][2],dd:SC[x.ticker][3]})).sort((a,b)=>b.q-a.q);
-function rkQBlock(cat){const L=rkQRows(cat),ok=WF().some(x=>rkCat(x.ticker)===cat&&SC[x.ticker]&&SC[x.ticker][2]!=null);
-  return`<h4 style="margin:12px 0 4px">Qualité en difficulté</h4>`+(L.length?L.map(x=>`<div class="rr" data-tk="${esc(x.tk)}"><span>${esc(x.nom)}</span><b class="up" title="Qualité sur 100 · recul depuis le plus haut sur 1 an">${x.q} · ${nf(0).format(x.dd*100)} %</b></div>`).join(''):`<div class="sub2">${ok?'Aucune valeur de qualité (60 et plus) en recul de 20 % ou plus.':RKB?'Analyse en cours…':'Calcul au prochain passage.'}</div>`)}
+const rkQRows=cat=>WF().filter(x=>rkCat(x.ticker)===cat&&SC[x.ticker]&&SC[x.ticker][4]!=null&&SC[x.ticker][4]>=50).map(x=>({tk:x.ticker,nom:x.nom,o:SC[x.ticker][4],g:SC[x.ticker][5]})).sort((a,b)=>b.o-a.o||(a.g??9)-(b.g??9)).slice(0,10);
+function rkQBlock(cat){const L=rkQRows(cat),ok=WF().some(x=>rkCat(x.ticker)===cat&&SC[x.ticker]&&SC[x.ticker][4]!=null);
+  return`<h4 style="margin:12px 0 4px">Opportunités</h4>`+(L.length?L.map(x=>`<div class="rr" data-tk="${esc(x.tk)}"><span>${esc(x.nom)}${x.g==null?'':`<div class="sub2" style="margin:0">${gapTxt(x.g)}</div>`}</span><b class="${ocls(x.o)}" title="Note Opportunité sur 100">${x.o}</b></div>`).join(''):`<div class="sub2">${ok?'Aucune opportunité (note de 50 et plus) pour le moment.':RKB?'Analyse en cours…':'Calcul au prochain passage.'}</div>`)}
 function rkAll(cat){const L=WF().filter(x=>rkCat(x.ticker)===cat).map(x=>({tk:x.ticker,nom:x.nom,s:SC[x.ticker]&&SC[x.ticker][0]!=null?SC[x.ticker][0]:null})).sort((a,b)=>(b.s??-1)-(a.s??-1));
   if(!L.length)return'<div class="sub2">Aucune valeur dans cette catégorie.</div>';
   if(RKS!=='sec')return L.map(rkLine).join('');
@@ -1633,8 +1646,8 @@ async function secRun(){if(!URL_())return;const L=W.filter(x=>rkCat(x.ticker)&&r
 async function rkRun(){secRun();if(RKB||!URL_()||!W.length)return;const hOk=tk=>HC[tk]&&Date.now()-HC[tk]<72e6,today=dstr(new Date()),todo=W.filter(x=>rkCat(x.ticker)&&(!rkOk(x.ticker)||!hOk(x.ticker)||!ALS[x.ticker]||ALS[x.ticker].d!==today)).map(x=>x.ticker);if(!todo.length){rkRender();return}
   RKB=true;RKD=0;RKT=todo.length;let sec=false;rkRender();
   const wk=async()=>{while(todo.length){await bgWait();const tk=todo.shift();
-    try{let B=await anBase(tk,!hOk(tk));ANC[tk]=B;if(secNote(tk,B.F))sec=true;{const N0=anNoteOf(B),q0=anQual(N0),Dl0=anLive(B.H.D,tk),d0=Dl0&&Dl0.c&&Dl0.c.length?anDd(Dl0.c):null;SC[tk]=[Math.round(N0.total),Date.now(),q0==null?null:Math.round(q0),d0==null?null:Math.round(d0*1000)/1000]};ALS[tk]=alData(B)}
-    catch(e){SC[tk]=[null,Date.now()-864e5+108e5,null,null]}
+    try{let B=await anBase(tk,!hOk(tk));ANC[tk]=B;if(secNote(tk,B.F))sec=true;{const N0=anNoteOf(B),q0=anQual(N0),Dl0=anLive(B.H.D,tk),d0=Dl0&&Dl0.c&&Dl0.c.length?anDd(Dl0.c):null;let g0=null;try{const A0=anCompute(B,ANP);if(A0.fair)g0=A0.p/A0.fair-1}catch(e){}SC[tk]=[Math.round(N0.total),Date.now(),q0==null?null:Math.round(q0),d0==null?null:Math.round(d0*1000)/1000,anOpp(q0,d0,g0),g0==null?null:Math.round(g0*1000)/1000]};ALS[tk]=alData(B)}
+    catch(e){SC[tk]=[null,Date.now()-864e5+108e5,null,null,null,null]}
     RKD++;if(RKD%4===0){LS.s('wl_sc7',SC);LS.s('wl_al',ALS)}rkRender();patch();await bgSleep(600)}};
   await wk();LS.s('wl_sc7',SC);LS.s('wl_al',ALS);RKB=false;ALSIG=null;alRender();rkRender();if(sec)render()}
 setTimeout(rkRun,6000);setInterval(()=>{if(!document.hidden)rkRun()},18e5);
