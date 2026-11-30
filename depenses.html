@@ -2615,7 +2615,7 @@ function vMvt(){
  const mv={};vers.forEach(s=>{const k=s.date.slice(0,7);mv[k]=(mv[k]||0)+s.montant});
  const cum=[];let c=0;for(let k=k0;k<=k1;k=nextM(k)){c+=mv[k]||0;cum.push({l:mshort(k+"-01"),v:c,tip:tipHtml(cap(mlabel(k)),[tlc("Apports cumulés",eur2(c),"#06b6d4"),tlc("Versé ce mois",eur2(mv[k]||0),"#06b6d4")])})}
  const yser=(L,y0,col,lab)=>stackChart(y0.map(y=>{const l=L.filter(x=>x.date.startsWith(y)),t=sum(l,"montant");return{l1:y,segs:[{v:t,c:col}],tip:tipHtml(y,[tlc(lab,eur2(t),col),tlc("Opérations",l.length,col)])}}),{bw:64});
- const syn=`<div class="dcard"><div class="mcols mc3">${omt("Total versé",oGE(tv),null,"cap")}${omt("Total retiré",oGE(tr),null,"cap")}${omt("Versements nets",oGE(tv-tr),null,"cap")}</div></div>`;
+ const syn=`<div class="dcard"><div class="mcols mc2">${omt("Total versé",oGE(tv),null,"cap")}${omt("Total retiré",oGE(tr),null,"cap")}</div></div>`;
  return pdfCard()+exp2("ms","💶 Synthèse des versements et retraits",syn)
   +exp2("ac","📈 Évolution des apports cumulés",areaChart(cum,{col:"#06b6d4"}))
   +exp2("aa","📊 Versements par année",yser(vers,ys,"#06b6d4","Versements"))
@@ -3324,7 +3324,7 @@ async function pdfjs(){if(pdfLib)return pdfLib;
 async function pdfTexte(f){const L=await pdfjs(),doc=await L.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;let t="";
  for(let p=1;p<=doc.numPages;p++){const c=await(await doc.getPage(p)).getTextContent();t+=c.items.map(i=>i.str).join(" ")+" "}
  return t.replace(/[\u00a0\u202f\u2009]/g," ").replace(/(\d)\s*,\s*(\d{2})(?!\d)/g,"$1,$2").replace(/\s+/g," ").trim()}
-const pdfCard=()=>`<div class="card" style="margin-top:0"><div class="sh">📄 Lire mes relevés (PDF)</div><div class="d" style="margin:2px 0 10px">Amundi (PEE / PERCO) et Natixis Interépargne (PEG) : abondement, intéressement, participation, dividendes réinvestis, arbitrage, remboursement… Choisis un ou plusieurs PDF : tu vérifies avant que ce soit ajouté.</div><button type="button" class="sec" id="bPdf" style="width:100%">📄 Choisir des PDF…</button><input type="file" id="pdfIn" accept="application/pdf,.pdf" multiple class="hide"></div>`;
+const pdfCard=()=>"";
 const NXFN={"SAFRAN INVESTISSEMENT CLASSIQUE":"Safran Investissement Classique","SAFRAN DYNAMIQUE":"Safran Dynamique","NATIXIS ES MONETAIRE I2":"Natixis ES Monétaire I2"};
 const supNm=n=>{if(NXFN[n])return NXFN[n];if(/^(SAFRAN|NATIXIS) /.test(n))return n.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()).replace("Monetaire","Monétaire");const x=n.replace(/^AMUNDI /,"").replace(/ ESR - F$/,"").toLowerCase().replace("monetaire","monétaire");return x.charAt(0).toUpperCase()+x.slice(1)};
 const supCard=S=>{const sv=S.sv||{},L=[...(sv.supports||[]),...(sv.supports_nx||[])];return L.length?card("cpt-s","Répartition par fonds (relevé du "+fdy(sv.supports_date||sv.supports_nx_date||"")+")",bars(Object.fromEntries(L.map(x=>[supNm(x.nom),x.val])),null)):""};
@@ -3477,17 +3477,17 @@ document.addEventListener("click",e=>{const th=e.target.closest&&e.target.closes
  idx.sort((a,b)=>{const x=keys[a],y=keys[b];if(x===null&&y===null)return a-b;if(x===null)return 1;if(y===null)return-1;if(typeof x=="number"&&typeof y=="number")return(x-y)*d||(a-b);return String(x).localeCompare(String(y),"fr")*d||(a-b)});
  idx.forEach(k=>tb.appendChild(rows[k]))});
 function vOv(){
- const S=planStats(),P=posEp(),ap=S.tp,gt=S.tot+S.tr-S.tp,hasV=S.anyEnt||P.rows.some(r=>r.liveD),sm=(a,t)=>sum(a.filter(s=>s.type===t),"montant");
- if(!S.all.length&&!P.rows.length)return pdfCard()+`<div class="card" style="margin-top:0"><div class="empty">Aucune donnée pour le moment.<br>Ajoute un versement (➕) ou lis un relevé PDF.</div></div>`;
+ const S=planStats(),P=posEp(),VA=P.A.length?P.tot:S.tot,ap=S.tp,gt=VA+S.tr-S.tp,hasV=S.anyEnt||P.A.length>0||P.rows.some(r=>r.liveD),sm=(a,t)=>sum(a.filter(s=>s.type===t),"montant");
+ if(!S.all.length&&!P.rows.length)return pdfCard()+`<div class="card" style="margin-top:0"><div class="empty">Aucune donnée pour le moment.<br>Ajoute un versement (➕) ou une opération.</div></div>`;
  const f0=S.pl.reduce((m,s)=>s.date<m?s.date:m,"9999-12-31"),ans=S.pl.length?Math.max((Date.now()-Date.parse(f0))/864e5/365.25,0):0,
   pg=hasV&&ap>0?gt/ap*100:null,pam=pg!=null&&ans>=.25&&1+pg/100>0?(Math.pow(1+pg/100,1/ans)-1)*100:null,gam=pg!=null&&ans>=.25?gt/ans:null,
-  lat=P.coutOk>0?P.lat:null,pl=P.coutOk>0?P.lat/P.coutOk*100:null,real=P.real,pa=S.tot>0?real/S.tot*100:null,
+  lat=P.coutOk>0?P.lat:null,pl=P.coutOk>0?P.lat/P.coutOk*100:null,real=P.real,pa=VA>0?real/VA*100:null,
   ab=sm(S.pl,"Abondement"),ip=sm(S.pl,"Intéressement")+sm(S.pl,"Participation"),pv=sm(S.pl,"PPV");
  const sold=(P.ventes||[]).reduce((t,v)=>t+(v.cr||0),0),paS=sold>.005?real/sold*100:null,
   chipR=pg!=null&&gt<0?" r":"";
  return`<details class="exp" data-ex="ov1"${UI.exc.has("ov1")?"":" open"}><summary>📊 Vue d'ensemble de l'épargne salariale</summary><div class="in"><div class="ov2">
  <div class="ov2-top">
-  <div${OMT["Valeur Actuelle"]?` data-mt="${esc(OMT["Valeur Actuelle"])}"`:""}><span class="l">Valeur Actuelle</span><span class="v big">${oGE(S.tot)}</span></div>
+  <div${OMT["Valeur Actuelle"]?` data-mt="${esc(OMT["Valeur Actuelle"])}"`:""}><span class="l">Valeur Actuelle</span><span class="v big">${oGE(VA)}</span></div>
   ${pg!=null?`<div class="ov2-chip${chipR}"${OMT["Performance Globale"]?` data-mt="${esc(OMT["Performance Globale"])}"`:""}><span class="v">${oDE(gt)}</span><span class="v">${oPT(pg)}</span></div><span class="l" style="margin-top:5px">Performance Globale</span>`:`<span class="l">Performance globale : N/A</span>`}
   <div class="ov2-kv" style="margin-top:16px"><div><span class="l"><span class="ov2-dot" style="background:#0284c7"></span>Investi</span><span class="v">${P.coutOk>0?oGE(P.coutOk):"N/A"}</span></div>
    <div><span class="l">Total Apports</span><span class="v">${oGE(ap)}</span></div>
@@ -3498,8 +3498,7 @@ function vOv(){
  <h4>🏷️ Plus-values & Versements</h4>
  <div class="ov2-rows c2 ctr">${ovRow("Plus-Value Latente",lat!=null?oGE(lat):"N/A",pl!=null?oDP(pl):null,0,lat!=null?ovSign(lat):"")}${ovRow("Plus-Value Actée",oGE(real),paS!=null?oDP(paS):null,0,ovSign(real))}${ovRow("Abondement Reçu",oGE(ab),ap>0?oDP(ab/ap*100):null)}${ovRow("Intéressement & Participation",oGE(ip),ap>0?oDP(ip/ap*100):null)}${ovRow("Partage de Valeur",oGE(pv),ap>0?oDP(pv/ap*100):null)}${ovRow("Versements volontaires",oGE(sm(S.pl,"Versement volontaire")),ap>0?oDP(sm(S.pl,"Versement volontaire")/ap*100):null)}</div>
  </div></div></details>
- ${!hasV?`<div class="ovnote" style="margin-top:12px">Lis un relevé PDF pour obtenir les performances.</div>`:""}
- ${P.inc.length?`<div class="ovnote" style="margin-top:12px">⚠ Historique incomplet pour ${P.inc.map(r=>esc(supNm(r.nom))).join(", ")} : plus-value latente et montant investi sont calculés sans ces fonds. Importe les relevés manquants pour les compléter.</div>`:""}
+ ${P.inc.length?`<div class="ovnote" style="margin-top:12px">⚠ Historique incomplet pour ${P.inc.map(r=>esc(supNm(r.nom))).join(", ")} : plus-value latente et montant investi sont calculés sans ces fonds. Ajoute les opérations manquantes pour les compléter.</div>`:""}
  ${partNote(P)}
  ${P.sn?`<div class="d" style="margin:8px 4px">Dernière valorisation de fonds : ${fdy(P.sn.date)}.</div>`:""}
  ${planTable()}`}
@@ -3528,7 +3527,7 @@ function txFrom(l){const t=new Date(),d=n=>{const x=new Date(t.getFullYear(),t.g
 document.addEventListener("change",e=>{if(e.target.id==="txPer"){UI.txp=e.target.value;render()}if(e.target.id==="txTy"){UI.txt=e.target.value;render()}});
 function vPos(){
  const P=posEp(),all=txList();
- if(!P.rows.length&&!all.length)return pdfCard()+`<div class="card" style="margin-top:0"><div class="empty">Pas encore de positions ni de transactions.<br>Lis tes relevés PDF (Amundi, Natixis) : achats, ventes et valeur de chaque fonds sont enregistrés pour calculer tes plus-values.</div></div>`;
+ if(!P.rows.length&&!all.length)return pdfCard()+`<div class="card" style="margin-top:0"><div class="empty">Pas encore de positions ni de transactions.<br>Ajoute tes achats et ventes de fonds (➕ Nouvelle opération) pour calculer tes plus-values.</div></div>`;
  const A=P.A.slice().sort((a,b)=>(b.perf==null?-1e9:b.perf)-(a.perf==null?-1e9:a.perf)),
   cols=["Nom","Quantité","PRU Net (€)","Prix actuel (€)","Valeur Actuel (€)","Gain Latent (€)","Performance (%)","Gain Réalisé (€)","Dividende Reçu (€)","PRU ajusté","Perf. PRU ajusté (%)","Détention (jour)","Perf. annuelle moy. (%)"],
   EQ=["Gain Latent (€)","Performance (%)","Perf. PRU ajusté (%)","Perf. annuelle moy. (%)"],CC=["Gain Latent (€)","Performance (%)","Gain Réalisé (€)","Perf. PRU ajusté (%)","Perf. annuelle moy. (%)"];
@@ -3548,7 +3547,7 @@ function vPos(){
 document.addEventListener("change",e=>{if(e.target.id==="ehQ"){UI.ehq=e.target.value;render()}});
 function vEhs(){
  const all=txList(),btn=`<div class="row" style="margin:0 0 12px"><button type="button" class="sec" id="bAddInt" style="flex:1">➕ Versement</button><button type="button" class="sec" id="bAddRet" style="flex:1">➖ Retrait</button><button type="button" class="sec" id="bAddMvt" style="flex:1">📝 Opération</button></div>`;
- if(!all.length)return pdfCard()+`<div class="card" style="margin-top:0"><div class="empty">Aucune opération pour le moment.<br>Lis un relevé PDF ou ajoute un versement, un retrait ou un mouvement de fonds.</div></div>`+btn;
+ if(!all.length)return pdfCard()+`<div class="card" style="margin-top:0"><div class="empty">Aucune opération pour le moment.<br>Ajoute un versement, un retrait ou un mouvement de fonds.</div></div>`+btn;
  const per=UI.txp||TXP[0],ty=UI.txt||"Tous",q=nrm(UI.ehq||"").split(/\s+/).filter(Boolean),dmin=txRange(per).a,dmax=txRange(per).b,TY=["Tous","Versements","Achats","Ventes","Retraits"],
   ok=x=>ty==="Tous"||(ty==="Versements"?!!x.vs||x.t.startsWith("Versement"):ty==="Achats"?(!!x.vs||x.t==="Achat"||x.t==="Dividende réinvesti"):ty==="Ventes"?x.t==="Vente":x.t==="Retrait"),
   tx=all.filter(x=>(!dmin||x.d>=dmin)&&(!dmax||String(x.d).slice(0,10)<=dmax)&&ok(x)&&(!q.length||q.every(w=>nrm([fdy(x.d),x.t,x.n,x.pl,x.m].join(" ")).includes(w)))),
@@ -3561,7 +3560,7 @@ function vEhs(){
 /* ---------- Épargne salariale : classement des fonds par gain ---------- */
 function vCla(){
  const P=posEp(),R=P.rows.filter(r=>r.inv>0||r.vendu>0||r.val>0);
- if(!R.length)return pdfCard()+`<div class="card" style="margin-top:0"><div class="empty">Pas encore de fonds à classer.<br>Lis tes relevés PDF (Amundi, Natixis) : achats, ventes et valeur de chaque fonds sont enregistrés.</div></div>`;
+ if(!R.length)return pdfCard()+`<div class="card" style="margin-top:0"><div class="empty">Pas encore de fonds à classer.<br>Ajoute tes achats et ventes de fonds (➕ Nouvelle opération).</div></div>`;
  const nbm=n=>(D.mouvements_epargne||[]).filter(m=>m.fond===n).length;
  const L=R.map(r=>{const lat=r.ok?r.lat:0,g=lat+r.real,base=r.ok?r.cout+Math.max(0,r.vendu-r.real):(r.vendu-r.real>0?r.vendu-r.real:r.inv);return{nom:supNm(r.nom)+(r.plan==="PEG"?" · PEG":"")+(r.inc?" ⚠":""),g,lat,real:r.real,dv:r.dv,base,perf:base>0?g/base*100:NaN,jours:r.jours,nb:nbm(r.nom)}}).sort((a,b)=>b.g-a.g),
   mx=Math.max(...L.map(x=>Math.abs(x.g)),1),tot=L.reduce((t,x)=>t+x.g,0),bt=L.reduce((t,x)=>t+(x.base>0?x.base:0),0),
