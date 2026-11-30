@@ -395,7 +395,7 @@ function endetHub(Dv,at){const T=at?new Date(at+'T12:00:00'):new Date(),ym=T.get
     cm=(T.getFullYear()-+p.date_debut.slice(0,4))*12+T.getMonth()+1-+p.date_debut.slice(5,7);if(cm>=N)return;cr+=(i>0?p.capital*i/(1-Math.pow(1+i,-N)):p.capital/N)+(+p.assurance||0);n++});
   if(F.endet_cred>0)cr=+F.endet_cred;return{net,cr,n,taux:net>0?cr/net*100:null}}
 const CF={get v(){return LS.g('hub_cfg')||{mode:'brut',immo:0}},set v(x){LS.s('hub_cfg',x)}};
-function epargne(D){const L=(D.interessement||[]).filter(s=>s.date),P=s=>String(s.dest||'').startsWith('Placé'),tp=L.filter(P).reduce((a,s)=>a+(s.montant||0),0),tc=L.filter(s=>!P(s)).reduce((a,s)=>a+(s.montant||0),0),sv=D.solde_epargne,RT=D.retraits_epargne||[],tr=RT.reduce((a,r)=>a+(r.montant||0),0);
+function epargne(D){const L=(D.interessement||[]).filter(s=>s.date),P=s=>String(s.dest||'').startsWith('Placé'),tp=L.filter(P).reduce((a,s)=>a+(s.montant||0),0),tc=L.filter(s=>!P(s)).reduce((a,s)=>a+(s.montant||0),0),sv=D.solde_epargne,RT=D.retraits_epargne||[],tr=RT.reduce((a,r)=>a+((+r.brut>0?+r.brut:r.montant)||0),0);
   /* PEE et PERCO séparés : montant réel saisi par plan, sinon versements placés − retraits du plan */
   const per0=!!(sv&&(sv.pee!=null||sv.perco!=null||sv.peg!=null)),ks=['PEE','PERCO'];[...L.filter(P),...RT].forEach(x=>{const k=x.plan||'';if(!ks.includes(k))ks.push(k)});
   const plans={};ks.forEach(k=>{const pl=L.filter(s=>P(s)&&(s.plan||'')===k).reduce((a,s)=>a+(s.montant||0),0),rt=RT.filter(r=>(r.plan||'')===k).reduce((a,r)=>a+(r.montant||0),0),ent=k&&sv&&typeof sv[k.toLowerCase()]==='number'?sv[k.toLowerCase()]:null;const vd=(sv&&sv.dates&&sv.dates[k.toLowerCase()])||(sv&&sv.date)||'',plus=ent!=null&&vd?L.filter(s=>P(s)&&(s.plan||'')===k&&s.type==='Versement volontaire'&&s.date>vd).reduce((a,s)=>a+(s.montant||0),0):0;plans[k]=ent!=null?ent+plus:(per0&&!k?0:Math.max(0,pl-rt))});
@@ -479,7 +479,7 @@ function perfActifs(A,D,cf,m0){
     v0=pick(stateAt(s0,A,D,cf,false)),v1=pick(stateAt(e0,A,D,cf,false)),F=[],add=(dt,v)=>{dt=String(dt||'').slice(0,10);if(dt>s0&&dt<=e0&&v)F.push([dt,v])};
   A.filter(a=>a.type==='PEA'||a.type==='CTO'||(a.type==='Crypto'&&!a.inCto)).forEach(a=>(LS.g(a.id==='pea'?'raw':a.id+'_raw')||[]).forEach(o=>{if(o.Type==='APPORT')add(o.Date_Heure,parseFloat(o.Quantité)||0);else if(o.Type==='RETRAIT')add(o.Date_Heure,-(parseFloat(o.Quantité)||0))}));
   (D.interessement||[]).forEach(x=>{if(String(x.dest||'').startsWith('Placé'))add(x.date,+x.montant||0)});
-  const seen=new Set();(D.retraits_epargne||[]).forEach(r=>{const k=[r.date,r.montant,r.ref||''].join('|');if(seen.has(k))return;seen.add(k);add(r.date,-(+r.montant||0))});
+  const seen=new Set();(D.retraits_epargne||[]).forEach(r=>{const k=[r.date,r.montant,r.ref||''].join('|');if(seen.has(k))return;seen.add(k);add(r.date,-((+r.brut>0?+r.brut:+r.montant)||0))});
   const im=D.immo||{},acq=im.date_achat||(D.prets||[]).map(p=>p.date_debut).filter(Boolean).sort()[0];
   if(acq)add(acq,+im.prix>0?(+im.prix)+(+im.frais||0):(+im.apport||0)+(D.prets||[]).reduce((t,p)=>t+(+p.capital||0),0));
   let c=0,w=0;F.forEach(([dt,v])=>{c+=v;w+=v*Math.max(0,Math.min(1,(T1-new Date(dt+'T12:00:00').getTime())/sp))});
@@ -573,7 +573,7 @@ function evoHours(net_,A,D,cf,cur,t0,t1,U){const DAY=864e5,H1=U||36e5,now=Date.n
   if(out.length&&out[0][0]>loc(tStart).slice(0,16))out.unshift([loc(tStart).slice(0,16),val(tStart)]);if(tEnd>Math.floor(tEnd/H1)*H1)out.push([loc(tEnd).slice(0,16),val(tEnd)]);return out}
 function stateAt(ao,A,D,cf,net_){
   const pea=A.some(a=>a.type==='PEA')?serH('hub_pea_hist',ao):0,cto=A.filter(a=>a.type==='CTO').reduce((t,a)=>t+serH('hub_'+a.id+'_hist',ao),0),cry=A.some(a=>a.type==='Crypto')?serH('hub_crypto_hist',ao):0,
-    pl=(D.interessement||[]).filter(s=>s.date&&s.date<=ao&&String(s.dest||'').startsWith('Placé')).reduce((t,s)=>t+(s.montant||0),0),rt=(D.retraits_epargne||[]).filter(r=>r.date&&r.date<=ao).reduce((t,r)=>t+(r.montant||0),0),
+    pl=(D.interessement||[]).filter(s=>s.date&&s.date<=ao&&String(s.dest||'').startsWith('Placé')).reduce((t,s)=>t+(s.montant||0),0),rt=(D.retraits_epargne||[]).filter(r=>r.date&&r.date<=ao).reduce((t,r)=>t+((+r.brut>0?+r.brut:r.montant)||0),0),
     sb=A.filter(a=>a.type==='Compte bancaire').reduce((t,a)=>t+acctBalAt(a,D,ao),0),sl=A.filter(a=>a.type==='Livret').reduce((t,a)=>t+livBal(a,D,ao),0),
     im=D.immo||{},ia=+im.apport||0,iv=D.immo!=null?(+im.valeur||0):(cf.immo||0),noLoan=!(D.prets||[]).some(p=>p.date_debut&&p.capital),lo=loanAt(D,ao.slice(0,7),ao),st=im.date_achat?ao>=im.date_achat:(lo.st>0||noLoan),imm=st?(net_?ia+lo.paid:(iv||ia+lo.cap)):0;
   const items=[['PEA','📈',pea],['CTO','🏦',cto],['Crypto','₿',cry],['Épargne salariale','🎁',EPV(D,ao,()=>Math.max(0,pl-rt))],['Comptes bancaires','🏧',sb],['Livrets','🐖',sl],['Immobilier','🏡',imm]];

@@ -1789,7 +1789,7 @@ document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closes
 document.addEventListener('toggle',e=>{const d=e.target.closest&&e.target.closest('#cal,#nw');if(d)LS.s(d.id==='cal'?'wl_calo':'wl_nwo',e.target.open?1:0)},true);
 setTimeout(calRun,3500);setTimeout(nwRun,2500);setInterval(()=>{if(!document.hidden){calRun();nwRun()}},3e5);
 /* ---------- Onglets du haut : alertes / classement / résultats / actualités ---------- */
-const WT=[['al','🔔 Alertes'],['rk','🏁 Classement'],['cal','📅 Résultats'],['nw','📰 Actualités']];
+const WT=[['al','🔔 Alertes'],['cal','📅 Résultats'],['nw','📰 Actualités']];
 function wtSet(k){tfRender();if(!WT.some(x=>x[0]===k))k='';document.body.dataset.wt=k;try{sessionStorage.setItem('wl_wt',k)}catch(e){}const b=$('#wtabs');if(b)b.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.t===k))}
 (function(){const b=$('#wtabs');if(!b)return;b.innerHTML=WT.map(x=>`<button data-t="${x[0]}">${x[1]}</button>`).join('');
   b.addEventListener('click',e=>{const t=e.target.closest('button[data-t]');if(t)wtSet(document.body.dataset.wt===t.dataset.t?'':t.dataset.t)});
@@ -1980,6 +1980,7 @@ if(new URLSearchParams(location.search).get("m")==="watchlist"){const src=docume
   <div id="oeTkW"><label>Ticker <small>(facultatif)</small></label><input id="oeTk" type="text" autocomplete="off" autocapitalize="characters"></div>
   <label>Plan</label><select id="oePlan"><option value="" id="oePlan0" disabled hidden>— Non précisé —</option><option value="PEE">PEE</option><option value="PERCO">PERCO</option><option value="PEG">PEG</option></select>
   <div class="row" id="oeQW" style="margin:0"><div style="flex:1;min-width:0"><label>Parts</label><input id="oeQte" type="number" step="any" min="0" inputmode="decimal" required></div><div style="flex:1;min-width:0"><label>Prix unitaire (€)</label><input id="oePx" type="number" step="any" min="0" inputmode="decimal"></div></div>
+  <div id="oeBrW" class="hide"><label>Montant brut retiré (€) <small>(facultatif)</small></label><input id="oeBrut" type="number" step="0.01" min="0" inputmode="decimal"></div>
   <label id="oeMtL">Montant (€)</label><input id="oeMt" type="number" step="0.01" min="0.01" inputmode="decimal" required>
   <label id="oeDtL">🗓️ Date de l'opération</label><input id="oeDate" type="date" required>
   <div id="oeRW" class="hide"><label>Employeur / plan (facultatif)</label><input id="oeEmp" type="text" list="wEmps" autocomplete="off"><label>Motif (facultatif)</label><input id="oeMotif" type="text" placeholder="Ex : déblocage anticipé, fin de blocage…"></div>
@@ -2019,7 +2020,8 @@ if(new URLSearchParams(location.search).get("m")==="watchlist"){const src=docume
 <dialog id="dlgW"><form method="dialog" id="frmW">
  <h3 id="wTitle" style="margin:0 0 4px">Nouveau retrait</h3>
  <label>Date du retrait</label><input id="wDate" type="date" required>
- <label>Montant retiré (€)</label><input id="wMt" type="number" step="0.01" min="0.01" inputmode="decimal" required>
+ <label>Montant brut retiré (€) <small>(facultatif)</small></label><input id="wBrut" type="number" step="0.01" min="0" inputmode="decimal">
+ <label>Montant net retiré (€)</label><input id="wMt" type="number" step="0.01" min="0.01" inputmode="decimal" required>
  <label>Employeur / plan (facultatif)</label><input id="wEmp" type="text" list="wEmps"><datalist id="wEmps"></datalist>
  <label>Plan</label><select id="wPlan"><option value="">— Non précisé —</option><option value="PEE">PEE</option><option value="PERCO">PERCO</option><option value="PEG">PEG</option></select>
  <label>Motif (facultatif)</label><input id="wMotif" type="text" placeholder="Ex : déblocage anticipé, fin de blocage…">
@@ -2618,7 +2620,7 @@ function vMvt(){
   +(rets.length?exp2("ra","📊 Retraits par année",yser(rets,yr,"#dc2626","Retraits"))+exp2("rh","🗓️ Cartographie mensuelle des retraits",heatG(rets.map(x=>({d:x.date,v:x.montant})),"220,38,38")):"")
   +epHistos()}
 function planStats(){
- const all=(D.interessement||[]).filter(s=>s.date),isP=s=>String(s.dest||"").startsWith("Placé"),pl=all.filter(isP),rt=D.retraits_epargne||[],sv=D.solde_epargne||null,keys=EPF?[EPF]:["PEE","PERCO"];
+ const all=(D.interessement||[]).filter(s=>s.date),isP=s=>String(s.dest||"").startsWith("Placé"),pl=all.filter(isP),rt=(D.retraits_epargne||[]).map(r=>({...r,montant:+r.brut>0?+r.brut:+r.montant})),sv=D.solde_epargne||null,keys=EPF?[EPF]:["PEE","PERCO"];
  [...pl,...rt].forEach(x=>{const k=x.plan||"";if(!keys.includes(k))keys.push(k)});
  const LV=epLive(),P=keys.map(k=>{const placed=sum(pl.filter(s=>(s.plan||"")===k),"montant"),ret=sum(rt.filter(r=>(r.plan||"")===k),"montant"),base=Math.max(0,placed-ret),ent=k&&sv&&sv[k.toLowerCase()]!=null&&typeof sv[k.toLowerCase()]==="number"?sv[k.toLowerCase()]:null;
   const vd=(sv&&sv.dates&&sv.dates[k.toLowerCase()])||(sv&&sv.date)||"",plus=ent!=null&&vd?sum(pl.filter(s=>(s.plan||"")===k&&s.type==="Versement volontaire"&&s.date>vd),"montant"):0,ra=ent!=null&&vd?sum(rt.filter(r=>(r.plan||"")===k&&r.date>vd),"montant"):0;
@@ -3145,7 +3147,7 @@ $("#frmS").onsubmit=e=>{const n=parseFloat($("#sNet").value),b=parseFloat($("#sB
 const dlgI=$("#dlgI");let iIdx=-1,iType="Intéressement";
 function setIT(t){iType=t;$("#iI").style.outline=t==="Intéressement"?"2px solid var(--bleu)":"none";$("#iP").style.outline=t==="Participation"?"2px solid var(--bleu)":"none";$("#iA").style.outline=t==="Abondement"?"2px solid var(--bleu)":"none";$("#iV").style.outline=t==="PPV"?"2px solid var(--bleu)":"none";$("#iL").style.outline=t==="Versement volontaire"?"2px solid var(--bleu)":"none";const f=forced(t);$("#iDestW").classList.toggle("hide",f);$("#iAbN").classList.toggle("hide",!f);$("#iAbN").textContent=t==="Abondement"?"L'abondement est versé directement sur ton plan d'épargne : il est toujours placé (PEE / PERCO / PEG).":"Ton versement volontaire va directement sur ton plan d'épargne : il est toujours placé.";$("#iBrut").classList.toggle("hide",t==="Versement volontaire");$("#iBrut").previousElementSibling.classList.toggle("hide",t==="Versement volontaire");$("#iNet").previousElementSibling.textContent=t==="Versement volontaire"?"Montant versé (€)":"Montant net (€)";updPlanVis()}
 const forced=t=>t==="Abondement"||t==="Versement volontaire";
-function updPlanVis(){$("#iPlanW").classList.add("hide");$("#iFondW").classList.add("hide")}
+function updPlanVis(){const pl=forced(iType)||String($("#iDest").value).startsWith("Placé");$("#iPlanW").classList.toggle("hide",!pl);$("#iFondW").classList.add("hide")}
 const fondsEp=()=>[...new Set([...(D.mouvements_epargne||[]).map(x=>x.fond),...(D.releves_epargne||[]).flatMap(r=>(r.sup||[]).map(x=>x.nom))])],tkOf=f=>{const L=(D.mouvements_epargne||[]).filter(m=>m.fond===f&&m.ticker).sort((a,b)=>a.date.localeCompare(b.date));return L.length?L[L.length-1].ticker:""},tkNorm=v=>v.trim().toUpperCase().replace(/\s+/g,"");
 $("#iFond").onchange=()=>{const t=tkOf($("#iFond").value.trim());if(t)$("#iTk").value=t};$("#mvFond").onchange=()=>{const t=tkOf($("#mvFond").value.trim());if(t)$("#mvTk").value=t};
 $("#iDest").onchange=updPlanVis;
@@ -3569,7 +3571,7 @@ function vCla(){
 /* ---------- Mouvement de fonds (achat / vente / dividende réinvesti) : ajout, modification, suppression ---------- */
 const dlgMv=$("#dlgMv");let mvIdx=-1;
 function openMvt(i=-1){mvIdx=i;$("#frmMv").reset();const m=i>=0?(D.mouvements_epargne||[])[i]:null;
- $("#mvFonds").innerHTML=[...new Set((D.mouvements_epargne||[]).map(x=>x.fond))].map(f=>`<option value="${esc(f)}">`).join("");
+ $("#mvFonds").innerHTML=[...new Set([...fondsEp(),...oeData().all])].filter(Boolean).map(f=>`<option value="${esc(f)}">`).join("");
  $("#mvTitle").textContent=m?"Modifier le mouvement":"Nouveau mouvement de fonds";
  if(m){$("#mvDate").value=m.date||"";$("#mvSens").value=m.sens==="achat"?"achat":"rachat";$("#mvFond").value=m.fond||"";$("#mvTk").value=m.ticker||tkOf(m.fond);$("#mvQte").value=m.qte||"";$("#mvPrix").value=m.prix||"";$("#mvMt").value=m.montant||"";$("#mvPlan").value=m.plan||"PERCO";$("#mvDiv").checked=!!m.div}
  else{$("#mvDate").value=TODAY();$("#mvPlan").value=EPF||"PERCO"}
@@ -3592,17 +3594,17 @@ const dlgOe=$("#dlgOe");let oeK="";
 const oeSort=(a,b)=>supNm(a).localeCompare(supNm(b),"fr");
 function oeData(){const P=posEp();return{P,all:[...new Set(P.rows.map(r=>r.nom))].sort(oeSort),held:P.A.filter(r=>r.qte>1e-4).map(r=>r.nom).sort(oeSort)}}
 function openOpEp(pre){pre=pre||{};$("#frmOe").reset();$("#oeErr").textContent="";$("#oeBody").classList.add("hide");$("#oeOk").classList.add("hide");$("#oeCap").classList.remove("hide");oeK="";$("#oeType").value="";$("#oeDate").value=TODAY();
- $("#mvFonds").innerHTML=[...new Set((D.mouvements_epargne||[]).map(x=>x.fond))].map(f=>`<option value="${esc(f)}">`).join("");
+ $("#mvFonds").innerHTML=[...new Set([...fondsEp(),...oeData().all])].filter(Boolean).map(f=>`<option value="${esc(f)}">`).join("");
  if(pre.kind){$("#oeType").value=pre.kind;oeSet(pre.kind,pre)}
  dlgOe.showModal()}
 function oeMode(r){["#oeFW","#oeTkW","#oeQW","#oeHint"].forEach(s=>$(s).classList.toggle("hide",r));$("#oeRW").classList.toggle("hide",!r);
  $("#oeSel").required=!r;$("#oeQte").required=!r;if(r){$("#oeNom").required=false;$("#oeNomW").classList.add("hide")}
- $("#oePlan0").disabled=!r;$("#oePlan0").hidden=!r;$("#oeMtL").textContent=r?"Montant retiré (€)":"Montant (€)";$("#oeDtL").textContent=r?"🗓️ Date du retrait":"🗓️ Date de l'opération"}
+ $("#oePlan0").disabled=!r;$("#oePlan0").hidden=!r;$("#oeMtL").textContent=r?"Montant net retiré (€)":"Montant (€)";$("#oeBrW").classList.toggle("hide",!r);$("#oeDtL").textContent=r?"🗓️ Date du retrait":"🗓️ Date de l'opération"}
 function oeSet(k,pre){pre=pre||{};oeK=k;const{P,all,held}=oeData(),sel=$("#oeSel");
  $("#oeCap").classList.add("hide");$("#oeBody").classList.remove("hide");$("#oeOk").classList.remove("hide");$("#oeErr").textContent="";
  oeMode(k==="retrait");
  if(k==="retrait"){const emps=[...new Set([...(D.interessement||[]),...(D.retraits_epargne||[])].map(x=>x.employeur).filter(Boolean))];$("#wEmps").innerHTML=emps.map(e=>`<option value="${esc(e)}">`).join("");
-  $("#oePlan").value=["PEE","PERCO","PEG"].includes(UI.epp)?UI.epp:"";$("#oeMt").value=pre.montant>0?pre.montant:"";$("#oeEmp").value="";$("#oeMotif").value="";return}
+  $("#oePlan").value=["PEE","PERCO","PEG"].includes(UI.epp)?UI.epp:"";$("#oeMt").value=pre.montant>0?pre.montant:"";$("#oeBrut").value="";$("#oeEmp").value="";$("#oeMotif").value="";return}
  const lb=n=>{const r=P.rows.find(x=>x.nom===n);return supNm(n)+(r&&r.plan==="PEG"?" · PEG":"")+(k==="vente"&&r?" · "+pQ(r.qte)+" parts":"")},list=k==="vente"?held:all;
  sel.innerHTML=(k==="vente"?(list.length?"":'<option value="" selected>Aucune position à vendre</option>'):'<option value="__new">➕ Ajouter un nouveau nom…</option>')+list.map(n=>`<option value="${esc(n)}">${esc(lb(n))}</option>`).join("");
  if(pre.fond){if(list.includes(pre.fond))sel.value=pre.fond;else if(k!=="vente"){sel.value="__new"}}
@@ -3623,7 +3625,7 @@ $("#oeX").onclick=$("#oeCancel").onclick=()=>dlgOe.close();
 $("#frmOe").onsubmit=e=>{const k=oeK,bad=m=>{e.preventDefault();$("#oeErr").textContent=m};
  if(!k)return bad("⚠️ Choisis d'abord un type d'opération.");
  if(k==="retrait"){const mt=parseFloat($("#oeMt").value),dt=$("#oeDate").value;if(!(mt>0)||!dt)return bad("⚠️ Impossible d'enregistrer le retrait : tous les champs obligatoires (encadrés en rouge) ne sont pas renseignés.");
-  D.retraits_epargne=D.retraits_epargne||[];D.retraits_epargne.push({date:dt,montant:Math.round(mt*100)/100,employeur:$("#oeEmp").value.trim(),motif:$("#oeMotif").value.trim(),plan:$("#oePlan").value});save();render();return}
+  D.retraits_epargne=D.retraits_epargne||[];{const br=parseFloat($("#oeBrut").value),o={date:dt,montant:Math.round(mt*100)/100,employeur:$("#oeEmp").value.trim(),motif:$("#oeMotif").value.trim(),plan:$("#oePlan").value};if(br>0)o.brut=Math.round(br*100)/100;D.retraits_epargne.push(o)}save();render();return}
  const isNew=$("#oeSel").value==="__new",fond=(isNew?$("#oeNom").value:$("#oeSel").value).trim(),q=parseFloat($("#oeQte").value),mt=parseFloat($("#oeMt").value),dt=$("#oeDate").value;
  if(!fond||!(q>0)||!(mt>0)||!dt)return bad("⚠️ Impossible d'enregistrer l'opération : tous les champs obligatoires (encadrés en rouge) ne sont pas renseignés.");
  if(k==="vente"){const r=oeData().P.rows.find(x=>x.nom===fond);if(r&&q>r.qte+1e-6)return bad("⚠️ Tu ne peux pas vendre plus de parts que tu n'en détiens ("+pQ(r.qte)+").")}
@@ -3705,12 +3707,12 @@ function openRet(i=-1){wIdx=i;$("#frmW").reset();const r=i>=0?D.retraits_epargne
  const emps=[...new Set([...(D.interessement||[]),...(D.retraits_epargne||[])].map(x=>x.employeur).filter(Boolean))];
  $("#wEmps").innerHTML=emps.map(e=>`<option value="${esc(e)}">`).join("");
  $("#wTitle").textContent=r?"Modifier le retrait":"Nouveau retrait";
- if(r){$("#wDate").value=r.date;$("#wMt").value=r.montant;$("#wEmp").value=r.employeur||"";$("#wMotif").value=r.motif||"";$("#wPlan").value=r.plan||""}else{$("#wDate").value=TODAY();$("#wPlan").value=""}
+ if(r){$("#wDate").value=r.date;$("#wMt").value=r.montant;$("#wBrut").value=r.brut||"";$("#wEmp").value=r.employeur||"";$("#wMotif").value=r.motif||"";$("#wPlan").value=r.plan||""}else{$("#wDate").value=TODAY();$("#wPlan").value=""}
  $("#wDel").classList.toggle("hide",!r);dlgW.showModal()}
 $("#wCancel").onclick=()=>dlgW.close();
 $("#wDel").onclick=()=>{if(wIdx>=0&&confirm("Supprimer ce retrait ?")){D.retraits_epargne.splice(wIdx,1);save();dlgW.close();render()}};
 $("#frmW").onsubmit=e=>{const m=parseFloat($("#wMt").value);if(!(m>0)){e.preventDefault();return}
- const o={...(wIdx>=0?D.retraits_epargne[wIdx]:{}),date:$("#wDate").value,montant:Math.round(m*100)/100,employeur:$("#wEmp").value.trim(),motif:$("#wMotif").value.trim(),plan:$("#wPlan").value};
+ const o={...(wIdx>=0?D.retraits_epargne[wIdx]:{}),date:$("#wDate").value,montant:Math.round(m*100)/100,employeur:$("#wEmp").value.trim(),motif:$("#wMotif").value.trim(),plan:$("#wPlan").value};{const br=parseFloat($("#wBrut").value);if(br>0)o.brut=Math.round(br*100)/100;else delete o.brut}
  D.retraits_epargne=D.retraits_epargne||[];if(wIdx>=0)D.retraits_epargne[wIdx]=o;else D.retraits_epargne.push(o);save();render()};
 /* Ajout / modification d'un bien immobilier */
 const dlgB=$("#dlgB");let bIdx=-1;
