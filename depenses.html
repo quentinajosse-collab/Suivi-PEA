@@ -1983,6 +1983,10 @@ if(new URLSearchParams(location.search).get("m")==="watchlist"){const src=docume
   <div id="oeBrW" class="hide"><label>Montant brut retiré (€) <small>(facultatif)</small></label><input id="oeBrut" type="number" step="0.01" min="0" inputmode="decimal"></div>
   <label id="oeMtL">Montant (€)</label><input id="oeMt" type="number" step="0.01" min="0.01" inputmode="decimal" required>
   <label id="oeDtL">🗓️ Date de l'opération</label><input id="oeDate" type="date" required>
+  <div id="oeVzW" class="hide"><label class="pdfr"><input id="oeVz" type="checkbox"><div class="m"><b>Cet achat vient d'un versement</b><small>Crée aussi le versement (prime, abondement…) lié à cet achat</small></div></label>
+   <div id="oeVzB" class="hide"><label>Type de versement</label><select id="oeVzT"><option>Intéressement</option><option>Participation</option><option>Abondement</option><option value="PPV">Prime de partage de la valeur</option><option>Versement volontaire</option></select>
+   <label>Montant brut (€) <small>(facultatif)</small></label><input id="oeVzG" type="number" step="0.01" min="0" inputmode="decimal">
+   <label>Entreprise</label><input id="oeVzE" type="text" list="wEmps" autocomplete="off"></div></div>
   <div id="oeRW" class="hide"><label>Employeur / plan (facultatif)</label><input id="oeEmp" type="text" list="wEmps" autocomplete="off"><label>Motif (facultatif)</label><input id="oeMotif" type="text" placeholder="Ex : déblocage anticipé, fin de blocage…"></div>
  </div>
  <div class="rqn" id="oeErr"></div>
@@ -3602,7 +3606,7 @@ function oeMode(r){["#oeFW","#oeTkW","#oeQW","#oeHint"].forEach(s=>$(s).classLis
  $("#oePlan0").disabled=!r;$("#oePlan0").hidden=!r;$("#oeMtL").textContent=r?"Montant net retiré (€)":"Montant (€)";$("#oeBrW").classList.toggle("hide",!r);$("#oeDtL").textContent=r?"🗓️ Date du retrait":"🗓️ Date de l'opération"}
 function oeSet(k,pre){pre=pre||{};oeK=k;const{P,all,held}=oeData(),sel=$("#oeSel");
  $("#oeCap").classList.add("hide");$("#oeBody").classList.remove("hide");$("#oeOk").classList.remove("hide");$("#oeErr").textContent="";
- oeMode(k==="retrait");
+ oeMode(k==="retrait");$("#oeVzW").classList.toggle("hide",k!=="achat");$("#oeVz").checked=false;$("#oeVzB").classList.add("hide");{const emps=[...new Set([...(D.interessement||[]),...(D.retraits_epargne||[])].map(x=>x.employeur).filter(Boolean))];$("#wEmps").innerHTML=emps.map(e=>`<option value="${esc(e)}">`).join("");$("#oeVzE").value=emps[0]||""}
  if(k==="retrait"){const emps=[...new Set([...(D.interessement||[]),...(D.retraits_epargne||[])].map(x=>x.employeur).filter(Boolean))];$("#wEmps").innerHTML=emps.map(e=>`<option value="${esc(e)}">`).join("");
   $("#oePlan").value=["PEE","PERCO","PEG"].includes(UI.epp)?UI.epp:"";$("#oeMt").value=pre.montant>0?pre.montant:"";$("#oeBrut").value="";$("#oeEmp").value="";$("#oeMotif").value="";return}
  const lb=n=>{const r=P.rows.find(x=>x.nom===n);return supNm(n)+(r&&r.plan==="PEG"?" · PEG":"")+(k==="vente"&&r?" · "+pQ(r.qte)+" parts":"")},list=k==="vente"?held:all;
@@ -3619,6 +3623,7 @@ function oeSync(pre){const sel=$("#oeSel"),isNew=sel.value==="__new",r=isNew?nul
  $("#oeQte").value=pre&&pre.qte>0?pre.qte:"";$("#oeMt").value=pre&&pre.qte>0&&px>0?(Math.round(pre.qte*px*100)/100).toFixed(2):"";
  $("#oeHint").textContent=oeK==="vente"&&r?"Parts détenues : "+pQ(r.qte)+" · prix actuel "+(r.cours>0?pPx(r.cours):"inconnu"):""}
 $("#oeType").onchange=e=>oeSet(e.target.value);
+$("#oeVz").onchange=e=>$("#oeVzB").classList.toggle("hide",!e.target.checked);
 $("#oeSel").onchange=()=>oeSync();
 ["#oeQte","#oePx"].forEach(s=>$(s).oninput=()=>{const q=parseFloat($("#oeQte").value),p=parseFloat($("#oePx").value);if(q>0&&p>0)$("#oeMt").value=(Math.round(q*p*100)/100).toFixed(2)});
 $("#oeX").onclick=$("#oeCancel").onclick=()=>dlgOe.close();
@@ -3631,6 +3636,8 @@ $("#frmOe").onsubmit=e=>{const k=oeK,bad=m=>{e.preventDefault();$("#oeErr").text
  if(k==="vente"){const r=oeData().P.rows.find(x=>x.nom===fond);if(r&&q>r.qte+1e-6)return bad("⚠️ Tu ne peux pas vendre plus de parts que tu n'en détiens ("+pQ(r.qte)+").")}
  const p=parseFloat($("#oePx").value)||mt/q,o={date:dt,sens:k==="vente"?"rachat":"achat",fond,qte:q,prix:Math.round(p*10000)/10000,montant:Math.round(mt*100)/100,plan:$("#oePlan").value};
  if(k==="div")o.div=true;{const t=tkNorm($("#oeTk").value);if(t)o.ticker=t}
+ if(k==="achat"&&$("#oeVz").checked){const id="v"+Date.now().toString(36),ty=$("#oeVzT").value,br=parseFloat($("#oeVzG").value)||0;o.lienV=id;
+  D.interessement=D.interessement||[];D.interessement.push({date:dt,type:ty,montant:Math.round(mt*100)/100,brut:ty==="Versement volontaire"?0:Math.round(br*100)/100,dest:$("#iDest").options[1].value,employeur:$("#oeVzE").value.trim(),plan:o.plan,mvId:id})}
  D.mouvements_epargne=D.mouvements_epargne||[];D.mouvements_epargne.push(o);save();render();epPrix(true)};
 
 /* ---------- Simulation d'une nouvelle opération (achat / vente / arbitrage), comme PEA et CTO ---------- */
