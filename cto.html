@@ -961,7 +961,7 @@ function ovX(v){
   /* Perf. du jour : on part des cours en direct (même base que l'en-tête et le tableau des positions : cours − clôture de la veille) ; l'historique ne sert que s'il n'y a pas de cours en direct */
   const dn=R.total-R.day,jl=R.anyLive?[R.day,dn>0?R.day/dn*100:0]:null;
   if(H){yv=H.y;mv=H.m;jv=jl||H.j}else{yv=null;mv=null;jv=jl}
-  const pl=inv>0?pnl/inv*100:0,pa=R.soldCost>0.005?real/R.soldCost*100:null,pd=ap>0?dv/ap*100:null,pf=tg>0?fees/tg*100:null;
+  const pl=inv>0?pnl/inv*100:0,pa=R.soldCost>0.005?real/R.soldCost*100:null,pd=base>0?dv/base*100:null,pf=tg>0?fees/tg*100:null;
   const dan=ans>=.25?dv/ans:dv,rc=val>0?uP(dan/val*100):'N/A',rk=inv>0?uP(dan/inv*100):'N/A',dam=ans>=.25?dv/ans:null;
   function uP(x){return x.toFixed(2).replace('.',',')+' %'}
   const T=Math.round(cg('yearly_target',10000)),fin=cg('objectif_fin',new Date().getFullYear()+'-12-31'),pfo=Number(cg('objectif_perf',7)),v0=tot;
@@ -996,7 +996,7 @@ function ovX(v){
     <div class="ov2-per">${ovPer('Performance du Jour','Jour',jv)}${ovPer('Performance du Mois','Mois',mv)}${ovPer('Performance YTD','Année',yv)}</div>
     <div class="ov2-rows c2">${ovRow('Performance Annuelle Moyenne',pam!=null?oPT(pam):'N/A',gam!=null?oDE(gam):null,0,pam!=null?ovSign(pam):'')}${ovRow('Drawdown Maximum',H&&H.dd!=null?oPT(Math.min(H.dd,0)):'N/A',H&&H.cur!=null?H.cur.toFixed(2).replace('.',',')+'%':null,0,H&&H.dd<0?'r':'')}</div>
     <h4>🏷️ Plus-values, Dividendes & Frais</h4>
-    <div class="ov2-rows">${ovRow('Plus-Value Latente',oGE(pnl),oDP(pl),0,ovSign(pnl))}${ovRow('Plus-Value Actée',oGE(real),pa!=null?oDP(pa):null,0,ovSign(real))}${ovRow('Dividendes Reçus',oGE(dv),pd!=null?oDP(pd):null)}${it>0?ovRow('Intérêts Reçus',oGE(it),ap>0?oDP(it/ap*100):null):''}${ovRow('Frais Totaux',oGE(fees),pf!=null?pf.toFixed(2).replace('.',',')+'%':null,1)}${ovRow('Rendement sur cours',rc,dam!=null?oDE(dam):null)}${ovRow('Rendement sur coût',rk,dam!=null?oDE(dam):null)}</div>
+    <div class="ov2-rows">${ovRow('Plus-Value Latente',oGE(pnl),oDP(pl),0,ovSign(pnl))}${ovRow('Plus-Value Actée',oGE(real),pa!=null?oDP(pa):null,0,ovSign(real))}${ovRow('Dividendes Reçus',oGE(dv),pd!=null?oDP(pd):null)}${it>0?ovRow('Intérêts Reçus',oGE(it),base>0?oDP(it/base*100):null):''}${ovRow('Frais Totaux',oGE(fees),pf!=null?pf.toFixed(2).replace('.',',')+'%':null,1)}${ovRow('Rendement sur cours',rc,dam!=null?oDE(dam):null)}${ovRow('Rendement sur coût',rk,dam!=null?oDE(dam):null)}</div>
   </div></div></details>
   <details class="exp" open><summary>🎯 Objectif</summary><div class="in">
     <div class="sbox"><div class="ocols">${num('yearly_target','Valeur visée (€)',T,1,0)}<div><label>Date de fin</label><div class="din"><input type="date" data-cfg="objectif_fin" value="${fin}" min="2000-01-01" max="2100-12-31"></div></div>${num('objectif_perf','Perf / an (%)',pfo.toFixed(1),.5,-50,100)}</div></div>
