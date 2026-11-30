@@ -654,9 +654,9 @@ function render0(){
   R.sort((a,b)=>{const x=key(a),y=key(b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return-1;return(x<y?-1:x>y?1:0)*SORT.d});
   if(!R0.length&&!G.length){$('#tb').innerHTML=`<tr><td colspan="2" class="empty">Ta watchlist est vide. Ajoute une première valeur.</td></tr>`;return}
   if(Q&&!R.length){$('#tb').innerHTML=`<tr><td colspan="2" class="empty">Aucune valeur ne correspond à « ${esc($('#q').value.trim())} ».</td></tr>`;return}
-  const GSg=()=>LS.g('wl_gsort')||{},srt=(L,k)=>{const s=GSg()[k];if(!s)return L;const kf=r=>s.k==='nom'?String(r.nom).toLowerCase():s.k==='sc'?SCget(r.ticker):r.pct;return L.slice().sort((a,b)=>{const x=kf(a),y=kf(b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return-1;return(x<y?-1:x>y?1:0)*s.d})},
-  GSL=k=>{const s=GSg()[k];return s?(s.k==='sc'?'Note ↓':s.k==='nom'?'A–Z':s.d>0?'Var ↑':'Var ↓'):'⇅'},
-  gsb=k=>`<span class="gs${GSg()[k]?' on':''}" data-gs="${esc(k)}" title="Trier : note, A–Z, variation">${GSL(k)}</span>`;
+  const GSg=()=>LS.g('wl_gsort')||{},srt=(L,k)=>{const s=GSg()['*'];if(!s)return L;const kf=r=>s.k==='nom'?String(r.nom).toLowerCase():s.k==='sc'?SCget(r.ticker):r.pct;return L.slice().sort((a,b)=>{const x=kf(a),y=kf(b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return-1;return(x<y?-1:x>y?1:0)*s.d})},
+  GSL=k=>{const s=GSg()['*'];return s?(s.k==='sc'?'Note ↓':s.k==='nom'?'A–Z':s.d>0?'Var ↑':'Var ↓'):'⇅'},
+  gsb=k=>`<span class="gs${GSg()['*']?' on':''}" data-gs="${esc(k)}" title="Trier : note, A–Z, variation">${GSL(k)}</span>`;
   const line=(r,i)=>`<tr${i%2?' class="z"':''} data-tk="${esc(r.ticker)}"><td><div class="nm"><span class="scl">${scBadge(r.ticker)}</span><b>${esc(r.nom)}</b>${isDelayed(r.ticker)?'<span title="Cours différé de 15 min" style="color:var(--mute);font-size:10px">⏱</span>':''}<span class="alx">${alBadges(r.ticker)}</span></div></td><td>${priceCell(r)}</td></tr>`;
   if(VIEW!=='grp'){const f=r=>VIEW==='sec'?(secOf(r.ticker)||'Secteur inconnu'):zoneOf(r.ticker),K=[...new Set(R.map(f))].sort((a,b)=>a.localeCompare(b,'fr'));
     $('#tb').innerHTML=K.map(g=>{const L=R.filter(r=>f(r)===g),k=VIEW+':'+g,c=Q?false:!!COLL[k];return`<tr class="gh" data-g="${esc(k)}"><td colspan="2"><span class="gt">${c?'▸':'▾'}</span>${esc(g)} <small>· ${L.length}</small>${gsb(k)}</td></tr>`+(c?'':srt(L,k).map(line).join(''))}).join('');return}
@@ -664,7 +664,7 @@ function render0(){
   if(groups.length===1&&groups[0][0]===''){$('#tb').innerHTML=R.map(line).join('');return}
   $('#tb').innerHTML=groups.map(([g,L])=>{const c=Q?false:!!COLL[g||'_'];return`<tr class="gh" data-g="${esc(g||'_')}"><td colspan="2"><span class="gt">${c?'▸':'▾'}</span>${esc(g||'Sans groupe')} <small>· ${L.length}</small>${g?'<span class="gm" title="Gérer le groupe">⚙</span>':''}${gsb(g||'_')}</td></tr>`+(c?'':srt(L,g||'_').map(line).join(''))}).join('')}
 $('#q').oninput=e=>{Q=qn(e.target.value);render()};
-$('#tb').addEventListener('click',e=>{const b=e.target.closest('.gs');if(!b)return;e.stopPropagation();const g=b.dataset.gs,S=LS.g('wl_gsort')||{},o=S[g],CY=[null,{k:'sc',d:-1},{k:'nom',d:1},{k:'pct',d:-1},{k:'pct',d:1}],n=CY.findIndex(x=>(!x&&!o)||(x&&o&&x.k===o.k&&x.d===o.d)),nx=CY[(n+1)%CY.length];if(nx)S[g]=nx;else delete S[g];LS.s('wl_gsort',S);render()},true);
+$('#tb').addEventListener('click',e=>{const b=e.target.closest('.gs');if(!b)return;e.stopPropagation();const g='*',S=LS.g('wl_gsort')||{},o=S[g],CY=[null,{k:'sc',d:-1},{k:'nom',d:1},{k:'pct',d:-1},{k:'pct',d:1}],n=CY.findIndex(x=>(!x&&!o)||(x&&o&&x.k===o.k&&x.d===o.d)),nx=CY[(n+1)%CY.length];if(nx)S[g]=nx;else delete S[g];LS.s('wl_gsort',S);render()},true);
 $('#th').onclick=e=>{const th=e.target.closest('th');if(!th)return;const k=th.dataset.s;SORT=SORT.k===k?{k,d:-SORT.d}:{k,d:k==='nom'?1:-1};render()};
 $('#tb').onclick=e=>{const gh=e.target.closest('tr.gh');if(gh){const k=gh.dataset.g;if(VIEW==='grp'&&k!=='_'&&!e.target.closest('.gt')){openGroup(k);return}const C=LS.g('wl_coll')||{};C[k]=!C[k];LS.s('wl_coll',C);render();return}const tr=e.target.closest('tr[data-tk]');if(tr)openChart(tr.dataset.tk)};
 
