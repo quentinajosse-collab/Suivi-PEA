@@ -446,9 +446,12 @@ const smooth=P=>{const n=P.length,f=v=>v.toFixed(1);if(n<3)return P.map((p,i)=>(
   let d='M'+f(P[0][0])+' '+f(P[0][1]);for(let i=0;i<n-1;i++){const h=dx[i]/3;d+='C'+f(P[i][0]+h)+' '+f(P[i][1]+t[i]*h)+' '+f(P[i+1][0]-h)+' '+f(P[i+1][1]-t[i+1]*h)+' '+f(P[i+1][0])+' '+f(P[i+1][1])}return d};
 const epHistAt=(D,d)=>{const R=D.releves_epargne||[];if(!R.length)return null;const f={};R.forEach(r=>{if(!r.date||r.date>d)return;const k=String(r.ref||'').startsWith('NX|')?'nx':'am';if(!f[k]||r.date>=f[k].date)f[k]=r});return Object.values(f).reduce((t,r)=>t+(+r.total||0),0)},
   EPV=(D,d,fb)=>{const v=epHistAt(D,d);return v==null?fb():v};
-function loanAt(D,M){let paid=0,cap=0,st=0;
+function loanAt(D,M,ao){let paid=0,cap=0,st=0;
+  /* comme le calcul du jour : une fois le remboursement du mois saisi (date atteinte), la mensualité du mois compte déjà */
+  const nr=s=>String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),RV=['Salaire','Prime / Remboursement','Virement reçu'],
+    pn=(D.depenses||[]).some(o=>!(o.sens?o.sens==='Revenu':RV.includes(o.categorie))&&(o.date||'').slice(0,7)===M&&(!ao||String(o.date).slice(0,10)<=ao)&&nr(o.libelle).includes('remboursement credit immobilier'));
   (D.prets||[]).filter(p=>p.date_debut&&p.capital).forEach(p=>{const n=Math.round(p.duree)||240,i=p.taux/1200,dm=(+M.slice(0,4)-+p.date_debut.slice(0,4))*12+(+M.slice(5,7))-+p.date_debut.slice(5,7);
-    if(dm<0)return;const k=Math.min(n,dm),c=i>0?p.capital*(Math.pow(1+i,n)-Math.pow(1+i,k))/(Math.pow(1+i,n)-1):p.capital*(1-k/n);st++;cap+=p.capital;paid+=p.capital-c});
+    if(dm<0)return;const k=Math.min(n,dm+(pn?1:0)),c=i>0?p.capital*(Math.pow(1+i,n)-Math.pow(1+i,k))/(Math.pow(1+i,n)-1):p.capital*(1-k/n);st++;cap+=p.capital;paid+=p.capital-c});
   return{paid,cap,st}}
 /* Mensuel : valeur des comptes titres (historique publié par les pages PEA/CTO/Crypto) + épargne salariale + immobilier + comptes au solde actuel ; les instantanés réels du jour remplacent ces estimations */
 /* Signature de la structure (comptes, biens, crédits) : un instantané enregistré avec une autre structure (compte ou bien créé pour un test puis supprimé) est ignoré, il ne crée plus de sauts */
@@ -560,8 +563,8 @@ function evoHours(net_,A,D,cf,cur,t0,t1,U){const DAY=864e5,H1=U||36e5,now=Date.n
   tEnd=Math.min(t1,now),tStart=Math.min(t0,tEnd-H1),stp=Math.max(1,Math.ceil((tEnd-tStart)/H1/30)),tod=dk(now),P=[];
   for(let ms=tStart-DAY;ms<=tEnd+DAY;ms+=DAY){const d=dk(ms);if(d>=tod)break;P.push([new Date(d+'T23:59:00').getTime(),stateAt(d,A,D,cf,net_).total])}
   /* opérations du jour (dépenses, revenus, virements…) : comptées dès 00:00 ; le marché (PEA / CTO / Crypto) reste à la valeur de la veille jusqu'aux instantanés réels */
-  if(tStart<=now&&tEnd>=now-DAY){const yd=dk(now-DAY),sT=stateAt(tod,A,D,cf,net_),sY=stateAt(yd,A,D,cf,net_),MK=['PEA','CTO','Crypto'];
-    P.push([new Date(tod+'T00:00:00').getTime(),sT.items.reduce((t,x,k)=>t+(MK.includes(x[0])?sY.items[k][2]:x[2]),0)])}
+  if(tStart<=now&&tEnd>=now-DAY){const yd=dk(now-DAY),sT=stateAt(tod,A,D,cf,net_),sY=stateAt(yd,A,D,cf,net_),MK=['PEA','CTO','Crypto'];const lv=Object.values(LS.g('ep_live')||{}).reduce((t,v)=>t+(+v||0),0);
+    P.push([new Date(tod+'T00:00:00').getTime(),sT.items.reduce((t,x,k)=>t+(MK.includes(x[0])?sY.items[k][2]:x[0]==='Épargne salariale'&&x[2]>0?Math.max(0,x[2]+lv):x[2]),0)])}
   {const g=structSig(A,D);(LS.g('hub_snapi')||[]).forEach(x=>{if(x[3]===g)P.push([x[0],net_?x[2]:x[1]])})}
   if(tEnd>=now-6e4)P.push([now,cur]);
   P.sort((x,y)=>x[0]-y[0]);
@@ -572,7 +575,7 @@ function stateAt(ao,A,D,cf,net_){
   const pea=A.some(a=>a.type==='PEA')?serH('hub_pea_hist',ao):0,cto=A.filter(a=>a.type==='CTO').reduce((t,a)=>t+serH('hub_'+a.id+'_hist',ao),0),cry=A.some(a=>a.type==='Crypto')?serH('hub_crypto_hist',ao):0,
     pl=(D.interessement||[]).filter(s=>s.date&&s.date<=ao&&String(s.dest||'').startsWith('Placé')).reduce((t,s)=>t+(s.montant||0),0),rt=(D.retraits_epargne||[]).filter(r=>r.date&&r.date<=ao).reduce((t,r)=>t+(r.montant||0),0),
     sb=A.filter(a=>a.type==='Compte bancaire').reduce((t,a)=>t+acctBalAt(a,D,ao),0),sl=A.filter(a=>a.type==='Livret').reduce((t,a)=>t+livBal(a,D,ao),0),
-    im=D.immo||{},ia=+im.apport||0,iv=D.immo!=null?(+im.valeur||0):(cf.immo||0),noLoan=!(D.prets||[]).some(p=>p.date_debut&&p.capital),lo=loanAt(D,ao.slice(0,7)),st=im.date_achat?ao>=im.date_achat:(lo.st>0||noLoan),imm=st?(net_?ia+lo.paid:(iv||ia+lo.cap)):0;
+    im=D.immo||{},ia=+im.apport||0,iv=D.immo!=null?(+im.valeur||0):(cf.immo||0),noLoan=!(D.prets||[]).some(p=>p.date_debut&&p.capital),lo=loanAt(D,ao.slice(0,7),ao),st=im.date_achat?ao>=im.date_achat:(lo.st>0||noLoan),imm=st?(net_?ia+lo.paid:(iv||ia+lo.cap)):0;
   const items=[['PEA','📈',pea],['CTO','🏦',cto],['Crypto','₿',cry],['Épargne salariale','🎁',EPV(D,ao,()=>Math.max(0,pl-rt))],['Comptes bancaires','🏧',sb],['Livrets','🐖',sl],['Immobilier','🏡',imm]];
   return{items,total:items.reduce((t,x)=>t+x[2],0)}}
 function renderHome(){
