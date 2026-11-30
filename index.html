@@ -559,6 +559,9 @@ function evoDays(net_,A,D,cf,cur,from,to,mid){const t=refI(),a=new Date(from+'T1
 function evoHours(net_,A,D,cf,cur,t0,t1,U){const DAY=864e5,H1=U||36e5,now=Date.now(),loc=ms=>new Date(ms-new Date(ms).getTimezoneOffset()*6e4).toISOString(),dk=ms=>loc(ms).slice(0,10),
   tEnd=Math.min(t1,now),tStart=Math.min(t0,tEnd-H1),stp=Math.max(1,Math.ceil((tEnd-tStart)/H1/30)),tod=dk(now),P=[];
   for(let ms=tStart-DAY;ms<=tEnd+DAY;ms+=DAY){const d=dk(ms);if(d>=tod)break;P.push([new Date(d+'T23:59:00').getTime(),stateAt(d,A,D,cf,net_).total])}
+  /* opérations du jour (dépenses, revenus, virements…) : comptées dès 00:00 ; le marché (PEA / CTO / Crypto) reste à la valeur de la veille jusqu'aux instantanés réels */
+  if(tStart<=now&&tEnd>=now-DAY){const yd=dk(now-DAY),sT=stateAt(tod,A,D,cf,net_),sY=stateAt(yd,A,D,cf,net_),MK=['PEA','CTO','Crypto'];
+    P.push([new Date(tod+'T00:00:00').getTime(),sT.items.reduce((t,x,k)=>t+(MK.includes(x[0])?sY.items[k][2]:x[2]),0)])}
   {const g=structSig(A,D);(LS.g('hub_snapi')||[]).forEach(x=>{if(x[3]===g)P.push([x[0],net_?x[2]:x[1]])})}
   if(tEnd>=now-6e4)P.push([now,cur]);
   P.sort((x,y)=>x[0]-y[0]);
@@ -736,7 +739,7 @@ const later=(ms=1500)=>{clearTimeout(timer);timer=setTimeout(syncAll,ms)};
 addEventListener('storage',e=>{
   if(e.key===DK){M.t=Date.now();LS.s('hub_dep',M);later();if(cur==='home')renderHome()}
   if(e.key==='hub_acc'){AM={...AM,t:Date.now()};LS.s('hub_acc_m',AM);buildMods();renderNav();if(cur==='home')renderHome();later()}
-  if(/^hub_(pea|cto\d*|crypto)$/.test(e.key||''))renderHome()});
+  if(/^hub_(pea|cto\d*|crypto)$/.test(e.key||'')||e.key==='ep_live')renderHome()});
 addEventListener('online',()=>{dot('','Reconnecté');later(500)});
 addEventListener('offline',()=>dot('off','Hors connexion'));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)later(500)});
@@ -816,7 +819,7 @@ if(!navigator.onLine)dot('off','Hors connexion');
 later(800);
 /* Modules cotés (PEA, CTO, Crypto) chargés en arrière-plan : leurs cours se mettent à jour même si tu n'ouvres pas leur page, donc le graphique 1 j évolue pendant la séance */
 function preload(){if(!navigator.onLine||!LS.g('url'))return;const A=accs(),mk=(did,src,pre)=>{if(document.querySelector(`iframe[data-id="${did}"]`))return;const f=document.createElement('iframe');f.dataset.id=did;f.dataset.base=src;f.dataset.cry=cryAcc();if(pre)f.dataset.pre=1;f.src=src;f.setAttribute('aria-hidden','true');f.tabIndex=-1;$('#stage').appendChild(f)};
-  MODS.filter(m=>['pea','cto','crypto','watchlist'].includes(m.id)).forEach(m=>mk(m.id,m.src,0));
+  MODS.filter(m=>['pea','cto','crypto','watchlist','epargne'].includes(m.id)).forEach(m=>mk(m.id,m.src,0));
   A.filter(a=>a.type==='CTO'&&a.id!=='cto').forEach(a=>mk('pre-'+a.id,ctoSrc(a.id),1))}
 setTimeout(preload,2500);
 </script>

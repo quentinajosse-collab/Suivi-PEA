@@ -2251,7 +2251,7 @@ function vHome(){
  const tn=isNew?((UI.gn||"").trim()||"nouveau groupe"):tgt,
  selBar=sm?`<div class="selbar"><div class="t"><b>🧳 ${esc(tn)}</b><span id="selLine">${selLine()}</span></div><button class="sec" id="selEnd">Annuler</button><button id="selSave">Ajouter</button></div>`:"";
  /* Détail du groupe choisi dans la liste déroulante : position, renommer, dissoudre, coût / gain par année, opérations */
- const ys=UI.gd?yearStats(UI.gd):[],gi0=grs.indexOf(UI.gd),cgv=v=>(v>0?"Coût ":v<0?"Gain ":"")+eur2(Math.abs(v)),
+ const ys=UI.gd?yearStats(UI.gd).slice().sort((p,q)=>String(q.y).localeCompare(String(p.y))):[],gi0=grs.indexOf(UI.gd),cgv=v=>(v>0?"Coût ":v<0?"Gain ":"")+eur2(Math.abs(v)),
  gOps=UI.gd?D.depenses.map((o,i)=>({...o,i})).filter(o=>o.groupe===UI.gd&&o.date).sort((x,y)=>y.date.localeCompare(x.date)||y.i-x.i):[];
  const mg=UI.gd?`<div class="sh" style="margin-top:14px">🧳 Détail du groupe « ${esc(UI.gd)} »</div>
  <button id="gAddOps" style="width:100%;margin-bottom:10px">➕ Ajouter des opérations à ce groupe</button>
