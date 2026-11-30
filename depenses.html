@@ -214,6 +214,31 @@ details.exp .in{display:flex;flex-direction:column;gap:.8rem;padding:0 .8rem 1re
 .pea-tbl tfoot td,.pea-tbl tfoot th{position:sticky;bottom:0;z-index:2;background:var(--bg);font-weight:800;border-top:2px solid var(--line);border-bottom:none;text-transform:none;font-size:.8rem;color:inherit;cursor:default}
 .pea-tbl tfoot td.stk{background:var(--bg);z-index:4}
 .pea-tbl tr[data-int],.pea-tbl tr[data-ret],.pea-tbl tr[data-mvt]{cursor:pointer}.cbar{display:flex;align-items:center;gap:8px;margin:7px 0}.cbar .n{width:38%;font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cbar .t{flex:1;height:14px;border-radius:6px;background:var(--line);position:relative;overflow:hidden}.cbar .t i{position:absolute;left:0;top:0;height:100%;border-radius:6px}.cbar b{width:92px;text-align:right;font-size:.8rem;white-space:nowrap}
+.pea-tbl .ca{display:inline-flex;align-items:baseline;gap:.12em}.pea-tbl .ar{display:inline-block;width:.85em;text-align:center;margin:0}
+.pea-tbl .rv{display:inline-block;text-align:right;font-variant-numeric:tabular-nums}.pea-tbl .un{display:inline-block;width:.9em;text-align:left;padding-left:.15em}
+.pea-tbl .dd,.pea-tbl .dh{display:inline-block;font-variant-numeric:tabular-nums}.pea-tbl .dh{margin-left:.9ch}
+.pea-tbl th.ix{position:static;background:transparent;color:inherit;text-transform:none;font-size:inherit;font-weight:600;cursor:default;letter-spacing:0;padding:6px 8px;text-align:center;border-bottom:1px solid var(--line)}
+.tgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+.msel{position:relative}.msel>summary{min-height:42px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:4px 2rem 4px .6rem;list-style:none;cursor:pointer;position:relative}
+.msel>summary::-webkit-details-marker{display:none}.msel>summary::after{content:"▾";position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--mut)}
+.msel .ph{color:var(--mut);font-size:.9rem}.msel .chip{display:inline-flex;align-items:center;gap:6px;background:var(--bleu);color:#fff;border-radius:6px;padding:2px 8px;font-size:.8rem;max-width:100%}.msel .chip b{cursor:pointer;font-size:.75rem}
+.msel .mp{position:absolute;z-index:80;left:0;right:0;top:calc(100% + 4px);background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(15,23,42,.18);max-height:260px;overflow:auto;padding:4px 0}
+.msel .mp label{display:flex;align-items:center;gap:8px;margin:0;padding:8px 12px;cursor:pointer;font-size:.85rem;color:var(--txt);font-weight:500}.msel .mp label input{width:auto}
+#alloc{--fg:var(--txt);font-family:Manrope,Inter,system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--fg);padding:4px 2px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#alloc .al-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px;align-items:start}
+#alloc .al-cell{min-width:0}
+#alloc .al-ttl{text-align:center;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.6;margin-bottom:2px}
+#alloc svg{width:100%;max-width:196px;height:auto;display:block;margin:0 auto;-webkit-tap-highlight-color:transparent}
+#alloc .slice{cursor:pointer;transition:opacity .18s ease,transform .18s ease}#alloc .slice.dim{opacity:.28}
+#alloc .al-leg{margin-top:4px}
+#alloc .al-row{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:8px;cursor:pointer;transition:opacity .18s ease,background .18s ease;-webkit-tap-highlight-color:transparent}
+#alloc .al-row.sel{background:rgba(127,127,127,.14)}#alloc .al-row.dim{opacity:.4}
+#alloc .dot{width:10px;height:10px;border-radius:3px;flex:0 0 10px}
+#alloc .nm{flex:1;min-width:0;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#alloc .al-pc{font-weight:700;font-variant-numeric:tabular-nums;font-size:12px;opacity:.85}
+#alloc text{font-family:inherit;fill:var(--fg);pointer-events:none}
+#alloc .mono{font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+@media(max-width:760px){#alloc .al-grid{gap:14px 6px}#alloc .al-ttl{font-size:10px;margin-bottom:0}#alloc .al-leg{margin-top:0}#alloc .nm{font-size:11px}#alloc .al-pc{font-size:10.5px}#alloc .al-row{padding:1px 3px;gap:5px}#alloc .dot{width:8px;height:8px;flex:0 0 8px;border-radius:2px}.tgrid{gap:.6rem}}
 .tfl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 
 /* ===== Style unifié des modules (même rendu que PEA / CTO / Crypto) ===== */
@@ -2056,7 +2081,7 @@ const PAL=["#0284c7","#7c3aed","#0d9488","#f97316","#dc2626","#ca8a04","#db2777"
 const SEC={depenses:["Depenses","Depense"],recurrentes:["Recurrentes","Recurrente"],salaires:["Salaires","Salaire"],prets:["Prets","Pret"],interessement:["Interessements","Interessement"],groupes:["Groupes","Groupe"]};
 const NUM=new Set(["montant","net","brut","impot","capital","taux","duree","assurance","premiere_reelle"]);
 const VER="26.8-d",KEY="depenses_v1",FKEY="depenses_fold";
-const MOD=new URLSearchParams(location.search).get("m")||"",MODT={dep:["home","ana","rec"],immo:["cred","simbien"],epargne:["ov","pos","cla","int","ehs"],livrets:["liv","hst","lvi"],salaire:["sal","tax"],sante:["sante"]},TKEY="depenses_tab"+(MOD?"_"+MOD:""),TIDS=MODT[MOD]||["home","ana","rec","cred","simbien","sal","tax","int","ov","pos","cla","ehs","cpt","ret","sante","data"];
+const MOD=new URLSearchParams(location.search).get("m")||"",MODT={dep:["home","ana","rec"],immo:["cred","simbien"],epargne:["ov","pos","int"],livrets:["liv","hst","lvi"],salaire:["sal","tax"],sante:["sante"]},TKEY="depenses_tab"+(MOD?"_"+MOD:""),TIDS=MODT[MOD]||["home","ana","rec","cred","simbien","sal","tax","int","ov","pos","cpt","ret","sante","data"];
 let D=load(),tab=loadTab(),per="m:"+TODAY().slice(0,7),cust={a:"",b:""},gran="jour",q="",sens="Dépense";
 let FOLD=(()=>{try{return JSON.parse(localStorage.getItem(FKEY))||{}}catch(e){return{}}})();
 function load(){try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.depenses)return r}catch(e){}return{version:1,depenses:[],recurrentes:[],salaires:[],prets:[]}}
@@ -3394,7 +3419,7 @@ async function epPrix(force){try{localStorage.setItem("ep_live",JSON.stringify(e
  const url=LS_ep("url"),tks=[...new Set((D.mouvements_epargne||[]).map(m=>m.ticker).filter(Boolean))];if(!url||!tks.length||epBusy)return;
  const C=LS_ep("ep_px")||{};if(!force&&tks.every(t=>C[t]&&Date.now()-C[t].t<3e5))return;epBusy=true;
  try{const j=await(await fetch(url+(url.includes("?")?"&":"?")+"t="+encodeURIComponent(tks.join(",")))).json();let n=0;
-  tks.forEach(t=>{if(j&&j[t]&&j[t].p>0){C[t]={p:+j[t].p,t:Date.now()};n++}});
+  tks.forEach(t=>{if(j&&j[t]&&j[t].p>0){C[t]={p:+j[t].p,pc:+j[t].pc>0?+j[t].pc:0,t:Date.now()};n++}});
   if(n){localStorage.setItem("ep_px",JSON.stringify(C));localStorage.setItem("ep_live",JSON.stringify(epLive()));render()}}catch(e){}finally{epBusy=false}}
 function posEp(DD){
  const DX=DD||D,so=(a,b)=>a.date.localeCompare(b.date)||(a.sens===b.sens?0:a.sens==="achat"?-1:1),M0=[...(DX.mouvements_epargne||[])].sort(so),
@@ -3421,9 +3446,9 @@ function posEp(DD){
    useL=live!=null&&!inc&&!zero&&f.qte>1e-4,sv=useL?f.qte*live:sv0,liveD=useL?sv-(inS>0?inS:f.cout):0;
   const act=zero?false:(sv>1||f.qte>1e-4),ok=act&&!inc&&f.qte>1e-4&&f.cout>0,pe=Object.entries(f.pq).filter(e=>e[1]>1e-4).sort((a,b)=>b[1]-a[1]),tq=pe.reduce((t,e)=>t+e[1],0),pv={};
   if(act&&!inc&&tq>1e-6&&sv>0)pe.forEach(([k,v])=>{pv[k]=sv*v/tq;plans[k]=(plans[k]||0)+pv[k]});
-  return{...f,ticker:tk,liveD,plan:pe.length?pe[0][0]:f.plan,pv,val:sv,act,inc,ok,cours:useL?live:f.qte>1e-4&&s&&!neuf&&!inc&&!zero?sv/f.qte:f.lp,pru:f.qte>1e-4?f.cout/f.qte:0,jours:f.d0?Math.max(0,Math.round((Date.now()-Date.parse(f.d0))/864e5)):null,lat:ok?sv-f.cout:null,perf:ok?(sv-f.cout)/f.cout*100:null}});
+  return{...f,ticker:tk,liveD,useL,live,plan:pe.length?pe[0][0]:f.plan,pv,val:sv,act,inc,ok,cours:useL?live:f.qte>1e-4&&s&&!neuf&&!inc&&!zero?sv/f.qte:f.lp,pru:f.qte>1e-4?f.cout/f.qte:0,jours:f.d0?Math.max(0,Math.round((Date.now()-Date.parse(f.d0))/864e5)):null,lat:ok?sv-f.cout:null,perf:ok?(sv-f.cout)/f.cout*100:null}});
  const A=rows.filter(r=>r.act),C=rows.filter(r=>!r.act&&(r.inv>0||r.vendu>0)),OK=A.filter(r=>r.ok);
- return{rows,A,C,ventes,sn,plans,tot:A.reduce((t,r)=>t+r.val,0),lat:OK.reduce((t,r)=>t+r.lat,0),coutOk:OK.reduce((t,r)=>t+r.cout,0),real:rows.reduce((t,r)=>t+r.real,0),inc:A.filter(r=>r.inc),part:rows.some(r=>r.part),
+ return{rows,A,C,ventes,sn,M,SN,plans,tot:A.reduce((t,r)=>t+r.val,0),lat:OK.reduce((t,r)=>t+r.lat,0),coutOk:OK.reduce((t,r)=>t+r.cout,0),real:rows.reduce((t,r)=>t+r.real,0),inc:A.filter(r=>r.inc),part:rows.some(r=>r.part),
   d0:M[0]?M[0].date:"",d1:M.length?M[M.length-1].date:""}}
 const partNote=P=>{const L=P.rows.filter(r=>r.part),E=P.rows.filter(r=>r.est);return(E.length?`<div class="ovnote" style="margin-top:12px">ℹ ${E.map(r=>esc(supNm(r.nom))+" : "+pQ(r.estQ)+" parts reprises au "+fdy(r.estD)).join(" · ")} — ces parts étaient déjà détenues avant ton premier relevé importé : elles sont valorisées au cours du relevé le plus ancien (prix de revient estimé, donc plus-value actée approximative).</div>`:"")+(L.length?`<div class="ovnote" style="margin-top:12px">ℹ Ventes plus importantes que les parts connues pour ${L.map(r=>esc(supNm(r.nom))).join(", ")} : il manque des relevés plus anciens (intéressement, participation…). La plus-value actée n’est calculée que sur la part couverte par les relevés importés.</div>`:"")};
 /* ---------- Vue d'ensemble / Positions & Transactions (mise en page reprise du tableau de bord PEA) ---------- */
@@ -3469,38 +3494,158 @@ function pTbl(cols,rows,o={}){const cell=(c,v)=>o.col&&o.col.includes(c)?perfCel
   foot=o.total?`<tfoot><tr>${o.total.map((v,i)=>`<td${i==0?' class="stk"':""}${cell(cols[i],v)?` style="${cell(cols[i],v)}"`:""}>${esc(dsh(v))}</td>`).join("")}</tr></tfoot>`:"",
   h=Math.min(o.maxH||640,34+30*rows.length+14+(o.total?36:0));
  return`<div class="pea-tbl-wrap" style="max-height:${h}px"><table class="pea-tbl"><thead><tr>${head}</tr></thead><tbody>${body}</tbody>${foot}</table></div>`}
-const tblKey=t=>{t=(t||"").trim();let m=t.match(/^(\d{2})[-\/](\d{2})[-\/](\d{4})$/);if(m)return+(m[3]+m[2]+m[1]);const c=t.replace(/[\u00a0\u202f\s€%▲▼▬=]/g,"").replace("\u2212","-").replace(",",".");if(/^[+\-]?\d+(\.\d+)?$/.test(c))return parseFloat(c);return t=="-"||t==""?null:t.toLowerCase()};
-document.addEventListener("click",e=>{const th=e.target.closest&&e.target.closest(".pea-tbl thead th");if(!th)return;
+const tblKey=s=>{s=(s||'').trim();let m=s.match(/^(\d{2})[-\/](\d{2})[-\/](\d{4})$/);if(m)return+(m[3]+m[2]+m[1]);m=s.match(/^(\d{2})\/(\d{4})$/);if(m)return+(m[2]+m[1]);
+  const c=s.replace(/[\u00a0\u202f\s€%▲▼▬=]/g,'').replace('\u2212','-').replace(',','.');if(/^[+\-]?\d+(\.\d+)?$/.test(c))return parseFloat(c);
+  const pm=s.replace(/[\u00a0\u202f\s▲▼▬=]/g,'').match(/^([+\-\u2212]?\d+(?:,\d+)?)€?\(/);if(pm)return parseFloat(pm[1].replace('\u2212','-').replace(',','.'));
+  const l=s.match(/^(\d+)\s*\(/);if(l)return parseFloat(l[1]);return s=='-'||s==''?null:s.toLowerCase()};
+document.addEventListener("click",e=>{const th=e.target.closest&&e.target.closest(".pea-tbl thead th");if(!th||th.classList.contains("ix"))return;
  const t=th.closest("table"),hr=t.tHead.rows[0],i=[...hr.cells].indexOf(th),d=(t._last===i&&t._dir==1)?-1:1;t._dir=d;t._last=i;
  [...hr.cells].forEach(x=>x.classList.remove("s-asc","s-desc"));th.classList.add(d==1?"s-asc":"s-desc");
  const tb=t.tBodies[0],rows=[...tb.rows],keys=rows.map(r=>tblKey(r.cells[i].textContent)),idx=rows.map((_,k)=>k);
  idx.sort((a,b)=>{const x=keys[a],y=keys[b];if(x===null&&y===null)return a-b;if(x===null)return 1;if(y===null)return-1;if(typeof x=="number"&&typeof y=="number")return(x-y)*d||(a-b);return String(x).localeCompare(String(y),"fr")*d||(a-b)});
  idx.forEach(k=>tb.appendChild(rows[k]))});
+/* ---------- Tableaux et camembert repris du PEA (€ et % alignés, colonne figée, numérotation) ---------- */
+const CELL_RE=/^(?:([▲▼▬=])\s)?(.*\d.*?)\s?(€|%)?$/,PAREN_RE=/^(.*?)\s?\((▲|▼|▬|=)\s?([^()]*\d[^()]*)\)$/,BG_RE=/background(?:-color)?\s*:\s*([^;]+)/;
+const stkBg=(cs,rs)=>{const m=BG_RE.exec(cs||'')||BG_RE.exec(rs||'');if(!m)return cs;const c=m[1].trim();return(cs||'')+`background-color:var(--card);background-image:linear-gradient(${c},${c});`};
+function parenCell(v,pw,nw){const m=PAREN_RE.exec(String(v));if(!m)return null;let[,px,ar,num]=m;const col=ar=='▲'?'#16a34a':ar=='▼'?'#dc2626':'#64748b';if(ar=='▬')ar='=';
+  const unit=num.endsWith('%')?'%':'';if(unit)num=num.slice(0,-1);
+  let pa='',pmw=pw;const am=/^([▲▼▬=])\s(.*)$/.exec(px);if(am){pa=am[1]=='▬'?'=':am[1];px=am[2];pmw=Math.max(pw-2,0)}
+  return`<span class="ca">${pa?`<span class="ar">${pa}</span>`:''}<span class="rv" style="min-width:${pmw}ch">${esc(px)}</span><span style="color:${col};font-weight:700;display:inline-flex;align-items:baseline;margin-left:.2em"><span class="rv" style="white-space:nowrap;text-align:left">(<span class="ar">${ar}</span>${esc(num)}</span><span>${unit})</span></span></span>`}
+/* cols : noms ; rows : tableaux de textes ; o.cell(col,val)->css ; o.row[i]->css ; o.sticky : nom de colonne figée */
+function peaTable(cols,rows,o={}){
+  const parsed={},numW={},hasAr={},parenW={},tot=o.total||null,all=tot?[...rows,tot]:rows,ix=o.index||null;
+  cols.forEach((c,ci)=>{const vals=all.map(r=>String(r[ci]));let w=0,ar=false,st=false;const pl=vals.map(t=>{
+      const m=(t.includes('€')||t.includes('%')||'▲▼▬='.includes(t.slice(0,1)))?CELL_RE.exec(t):null;
+      if(m&&(m[1]||m[3])&&!t.trimEnd().endsWith(')')){w=Math.max(w,m[2].length);ar=ar||!!m[1];st=true;return[m[1]||'',m[2],m[3]||'']}return null});
+    if(st){parsed[ci]=pl;numW[ci]=w;hasAr[ci]=ar}
+    const ms=vals.map(t=>PAREN_RE.exec(t)).filter(Boolean);if(ms.length)parenW[ci]=[Math.max(...ms.map(m=>m[1].length)),Math.max(...ms.map(m=>m[3].replace(/%$/,'').length))]});
+  const inner=(ci,v,i)=>{const p=parsed[ci]?parsed[ci][i]:null;
+    if(p)return'<span class="ca">'+(hasAr[ci]?`<span class="ar">${p[0]}</span>`:'')+`<span class="rv" style="min-width:${numW[ci]}ch">${esc(p[1])}</span>`+(p[2]?`<span class="un">${p[2]}</span>`:'')+'</span>';
+    const dm=/^(\d{2}-\d{2}-\d{4}) (\d{2}:\d{2}:\d{2})$/.exec(String(v));if(dm)return`<span class="dd">${dm[1].replace(/-/g,'<i>-</i>')}</span> <span class="dh">${dm[2]}</span>`;
+    return(parenW[ci]?parenCell(v,...parenW[ci]):null)||esc(String(v))};
+  const head=(ix?`<th>${esc(o.indexLabel||'N°')}</th>`:'')+cols.map(c=>`<th${c==o.sticky?' class="stk"':''}>${esc(c)}</th>`).join('');
+  const body=rows.map((r,i)=>{const rs=(o.row&&o.row[i])||'';
+    return`<tr${o.attr&&o.attr[i]?' '+o.attr[i]:''}${rs?` style="${rs}"`:''}>`+(ix?`<th class="ix">${esc(ix[i])}</th>`:'')+r.map((v,ci)=>{const c=cols[ci];let cs=(o.cell&&o.cell(c,v))||'';
+      if(String(v).startsWith('= ')&&!cs.includes('font-weight'))cs+='font-weight:700;';
+      const stk=c==o.sticky;if(stk)cs=stkBg(cs,rs);
+      return`<td${stk?' class="stk"':''}${cs?` style="${cs}"`:''}>${inner(ci,v,i)}</td>`}).join('')+'</tr>'}).join('');
+  const foot=tot?'<tfoot><tr>'+(ix?'<th class="ix"></th>':'')+tot.map((v,ci)=>{const c=cols[ci];let cs=(o.cell&&o.cell(c,v))||'';
+      if(String(v).startsWith('= ')&&!cs.includes('font-weight'))cs+='font-weight:700;';
+      return`<td${c==o.sticky?' class="stk"':''}${cs?` style="${cs}"`:''}>${inner(ci,v,rows.length)}</td>`}).join('')+'</tr></tfoot>':'';
+  const h=Math.min(o.maxH||640,34+30*rows.length+14+(tot?36:0));
+  return`<div class="pea-tbl-wrap" style="max-height:${h}px"><table class="pea-tbl"><thead><tr>${head}</tr></thead><tbody>${body}</tbody>${foot}</table></div>`}
+const ALC=["#8fb0ff","#f2c5e8","#c8d9ff","#c8b8f5","#f2b6ae","#dda899","#f4d9b0","#c5dfc5","#6fb3ad"],allocColor=i=>i<ALC.length?ALC[i]:`hsl(${(i*47)%360}, 45%, 72%)`;
+function allocInit(DON){
+  const root=document.getElementById('alloc');if(!root)return;
+  const NS='http://www.w3.org/2000/svg',C=120,RAD=106,r=78;let st={t:-1,i:-1},mute=0;const grid=root.querySelector('.al-grid');
+  const layoutP=p=>{const MIN=2.2,raw=p.map(x=>x>.0001?Math.max(x*3.6,MIN):0),sum=raw.reduce((a,b)=>a+b,0)||1,k=360/sum,ang=[];let a0=0;raw.forEach(v=>{const a=v*k;ang.push([a0,a0+a]);a0+=a});return ang};
+  const f2=x=>x.toFixed(2).replace('.',','),pt=(rad,a)=>{const t=(a-90)*Math.PI/180;return[C+rad*Math.cos(t),C+rad*Math.sin(t)]};
+  const arc=(s,e)=>{const gap=(e-s)>4?.5:.15;s+=gap;e-=gap;if(e-s>=359.9)e=s+359.9;const big=(e-s)>180?1:0,p0=pt(RAD,s),p1=pt(RAD,e),p2=pt(r,e),p3=pt(r,s);
+    return'M'+p0+'A'+RAD+','+RAD+' 0 '+big+' 1 '+p1+'L'+p2+'A'+r+','+r+' 0 '+big+' 0 '+p3+'Z'};
+  const el=(n,at,par)=>{const e=document.createElementNS(NS,n);for(const k in at)e.setAttribute(k,at[k]);par.appendChild(e);return e};
+  const cut=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s,plural=(n,w)=>n+' '+(n>1?w[1]:w[0]);
+  const toggle=(t,i)=>{st=(st.t===t&&st.i===i)?{t:-1,i:-1}:{t,i};render()};
+  DON.forEach((D,t)=>{D.ang=layoutP(D.items.map(d=>d.pct));
+    const cell=document.createElement('div');cell.className='al-cell';cell.innerHTML='<div class="al-ttl"></div><svg viewBox="0 0 240 240"></svg><div class="al-leg"></div>';
+    cell.querySelector('.al-ttl').textContent=D.title;grid.appendChild(cell);
+    const svg=cell.querySelector('svg'),leg=cell.querySelector('.al-leg');
+    D.sl=D.items.map((d,i)=>{const p=el('path',{d:arc(D.ang[i][0],D.ang[i][1]),fill:d.c,'class':'slice','data-at':t,'data-ai':i},svg);
+      p.addEventListener('click',ev=>{ev.stopPropagation();if(Date.now()<mute)return;toggle(t,i)});return p});
+    D.ct=[el('text',{x:C,y:C-26,'text-anchor':'middle','font-size':12,opacity:.7},svg),el('text',{x:C,y:C-2,'text-anchor':'middle','font-size':18,'font-weight':700,'class':'mono'},svg),
+      el('text',{x:C,y:C+17,'text-anchor':'middle','font-size':12,opacity:.7},svg),el('text',{x:C,y:C+34,'text-anchor':'middle','font-size':11,opacity:.7},svg)];
+    D.rows=D.items.map((d,i)=>{const row=document.createElement('div');row.className='al-row';row.setAttribute('data-at',t);row.setAttribute('data-ai',i);
+      row.innerHTML='<span class="dot" style="background:'+d.c+'"></span><span class="nm"></span><span class="al-pc">'+d.pt+' %</span>';
+      row.querySelector('.nm').textContent=d.n;row.title=d.n+' — '+d.v;row.addEventListener('click',ev=>{ev.stopPropagation();if(Date.now()<mute)return;toggle(t,i)});leg.appendChild(row);return row})});
+  const paint=(D,isAct,on)=>{D.sl.forEach((s,j)=>{const a=on&&isAct(j);s.setAttribute('class','slice'+(on&&!a?' dim':''));
+      if(a){const m=(D.ang[j][0]+D.ang[j][1])/2*Math.PI/180;s.style.transform='translate('+(Math.sin(m)*5)+'px,'+(-Math.cos(m)*5)+'px)'}else s.style.transform=''});
+    D.rows.forEach((rw,j)=>{const a=on&&isAct(j);rw.className='al-row'+(a?' sel':'')+(on&&!a?' dim':'')})};
+  const txt=(c,a,b,d,e)=>{c[0].textContent=a;c[1].textContent=b;c[2].textContent=d;c[3].textContent=e};
+  const show=(D,d)=>txt(D.ct,cut(d.n,20),d.v,d.pt+' %',d.x?cut(d.x,22):plural(d.m.length,DON[0].nouns));
+  const setGeom=(D,pcts,base)=>{D.ang=layoutP(pcts);D.sl.forEach((sl,j)=>sl.setAttribute('d',pcts[j]>.0001?arc(D.ang[j][0],D.ang[j][1]):''));
+    D.rows.forEach((rw,j)=>{rw.style.display=pcts[j]>.0001?'':'none';rw.querySelector('.al-pc').textContent=(base?D.items[j].pt:f2(pcts[j]))+' %'})};
+  function render(){const on=st.t>=0,W=DON[0].W,sel=on?DON[st.t].items[st.i]:null,eff=[];let tot=0;
+    if(on)DON[st.t].f.forEach((fr,h)=>{let q=0;fr.forEach(p=>{if(p[0]===st.i)q=p[1]});eff[h]=W[h]*q;tot+=eff[h]});
+    DON.forEach((D,t)=>{
+      if(!on||t===st.t){setGeom(D,D.items.map(d=>d.pct),true);paint(D,j=>on&&j===st.i,on);if(!on)txt(D.ct,...D.rest);else show(D,sel);return}
+      const vals=D.items.map(()=>0);D.f.forEach((fr,h)=>{if(eff[h])fr.forEach(p=>{vals[p[0]]+=eff[h]*p[1]})});
+      setGeom(D,D.items.map(d=>d.pct),true);paint(D,j=>vals[j]>.0001,true);txt(D.ct,...D.rest)})}
+  root.addEventListener('click',()=>{if(Date.now()<mute)return;if(st.t>=0){st={t:-1,i:-1};render()}});
+  root.addEventListener('contextmenu',e=>e.preventDefault());
+  /* doigt maintenu (~0,25 s) puis glissé : la sélection suit le doigt */
+  let timer=null,scrub=false,sx=0,sy=0;
+  const hitAt=(x,y)=>{let e=document.elementFromPoint(x,y);while(e&&e!==root){const v=e.getAttribute&&e.getAttribute('data-ai');if(v!==null&&v!==undefined)return{t:+e.getAttribute('data-at'),i:+v};e=e.parentNode}return null};
+  const stopHold=()=>{if(timer){clearTimeout(timer);timer=null}if(scrub){scrub=false;mute=Date.now()+450}};
+  root.addEventListener('touchstart',e=>{stopHold();if(e.touches.length!==1)return;sx=e.touches[0].clientX;sy=e.touches[0].clientY;if(!hitAt(sx,sy))return;
+    timer=setTimeout(()=>{timer=null;scrub=true;if(navigator.vibrate){try{navigator.vibrate(8)}catch(_){}}const h=hitAt(sx,sy);if(h){st=h;render()}},250)},{passive:true});
+  root.addEventListener('touchmove',e=>{const t=e.touches[0];if(scrub){e.preventDefault();const h=hitAt(t.clientX,t.clientY);if(h&&(h.t!==st.t||h.i!==st.i)){st=h;render()}}
+    else if(timer&&(Math.abs(t.clientX-sx)>10||Math.abs(t.clientY-sy)>10)){clearTimeout(timer);timer=null}},{passive:false});
+  root.addEventListener('touchend',stopHold,{passive:true});root.addEventListener('touchcancel',stopHold,{passive:true});
+  render()}
+/* Historique de la valeur des fonds, jour par jour (parts × dernier prix connu : opérations, relevés PDF, cours du jour) : sert à la performance du mois, de l'année et au drawdown */
+function epSerie(P){
+ const M=P.M||[],SN=P.SN||[];if(!M.length)return null;
+ const T0=TODAY(),d0=M[0].date;if(!d0||d0>T0)return null;
+ const days=[];for(let d=d0;d<=T0&&days.length<4500;d=addD(d,1))days.push(d);if(days[days.length-1]!==T0)days.push(T0);
+ const n=days.length,idx={};days.forEach((d,i)=>idx[d]=i);
+ const ev={};M.forEach(m=>{(ev[m.fond]=ev[m.fond]||[]).push(m)});const funds=Object.keys(ev);
+ const qAt=(f,d)=>{let q=0;ev[f].forEach(m=>{if(m.date<=d)q+=m.sens==="achat"?m.qte:-m.qte});return q},PTS={};
+ funds.forEach(f=>{const a=ev[f].filter(m=>m.prix>0).map(m=>[m.date,m.prix,0]);
+  SN.forEach(s=>{if(s.zero)return;const x=(s.sup||[]).find(y=>y.nom===f);if(x&&x.val>0){const q=qAt(f,s.date);if(q>1e-4)a.push([s.date,x.val/q,1])}});
+  a.sort((u,v)=>u[0].localeCompare(v[0])||u[2]-v[2]);PTS[f]=a});
+ P.rows.forEach(r=>{if(PTS[r.nom]&&r.act&&r.qte>1e-4&&r.val>0)PTS[r.nom].push([T0,r.val/r.qte,2])});
+ const AV=new Array(n).fill(0),BU=new Array(n).fill(0),IN=new Array(n).fill(0);
+ M.forEach(m=>{const i=idx[m.date];if(i==null)return;if(m.sens==="achat"){if(!m.div)BU[i]+=m.montant}else IN[i]+=m.montant});
+ funds.forEach(f=>{const pts=PTS[f],mv=ev[f];let q=0,mi=0,pi=0,px=pts.length?pts[0][1]:0;
+  for(let i=0;i<n;i++){const d=days[i];
+   while(mi<mv.length&&mv[mi].date<=d){q+=mv[mi].sens==="achat"?mv[mi].qte:-mv[mi].qte;mi++}
+   while(pi<pts.length&&pts[pi][0]<=d){px=pts[pi][1];pi++}
+   if(q>1e-4)AV[i]+=q*px}});
+ const A=[];let c=0;for(let i=0;i<n;i++){c+=BU[i]-IN[i];A.push(c)}
+ /* gain de la période = variation de valeur − flux nets ; base = valeur de départ + flux pondérés par leur durée dans la période (les gros retraits ne faussent plus le %) */
+ const per=(lim,incl)=>{let j=-1;for(let i=0;i<n;i++)if(incl?days[i]<=lim:days[i]<lim)j=i;
+  const v0=j>=0?AV[j]:0,a0=j>=0?A[j]:0,T=n-1-j;let w=0;for(let i=j+1;i<n;i++)w+=(BU[i]-IN[i])*(n-1-i+.5)/T;
+  const gain=AV[n-1]-v0-(A[n-1]-a0),den=v0+w;return[gain,den>.5?gain/den*100:NaN]};
+ const t=new Date(),y=t.getFullYear(),mo=String(t.getMonth()+1).padStart(2,"0");
+ /* drawdown sur les seuls fonds détenus : achats et ventes neutralisés */
+ let dd=null,cur=null;
+ if(n>=3){let ix=1,pk=1,mn=0,last=0;for(let i=0;i<n;i++){const p=i?AV[i-1]:0,base=p+BU[i],r=base>.005?(AV[i]+IN[i]-BU[i]-p)/base:0;ix*=1+r;pk=Math.max(pk,ix);const d=(ix/pk-1)*100;if(d<mn)mn=d;last=d}dd=mn;cur=AV[n-1]>.005?last:null}
+ return{y:per(y+"-01-01"),m:per(y+"-"+mo+"-01"),j:per(addD(T0,-1),true),dd,cur}}
+/* Performance du jour : cours en direct (veille → cours actuel) des fonds qui ont un ticker */
+function epJour(P,VA){const PX=LS_ep("ep_px")||{};let g=0,any=false;
+ P.A.forEach(r=>{const x=r.ticker&&PX[r.ticker];if(r.useL&&x&&x.pc>0&&x.p>0&&r.qte>1e-4){g+=(x.p-x.pc)*r.qte;any=true}});
+ return any?[g,VA-g>0?g/(VA-g)*100:NaN]:null}
+const ovPer=(l,short,a)=>`<div${OMT[l]?` data-mt="${esc(OMT[l])}"`:""}><span class="l">${short}</span><span class="v ${a?ovCl(oPT(a[1])):"n"}">${a?oPT(a[1]):"N/A"}</span>${a?`<span class="d ${ovCl(oDE(a[0]))}">${oDE(a[0])}</span>`:""}</div>`;
 function vOv(){
  const S=planStats(),P=posEp(),VA=P.A.length?P.tot:S.tot,ap=S.tp,gt=VA+S.tr-S.tp,hasV=S.anyEnt||P.A.length>0||P.rows.some(r=>r.liveD),sm=(a,t)=>sum(a.filter(s=>s.type===t),"montant");
  if(!S.all.length&&!P.rows.length)return pdfCard()+`<div class="card" style="margin-top:0"><div class="empty">Aucune donnée pour le moment.<br>Ajoute un versement (➕) ou une opération.</div></div>`;
  const f0=S.pl.reduce((m,s)=>s.date<m?s.date:m,"9999-12-31"),ans=S.pl.length?Math.max((Date.now()-Date.parse(f0))/864e5/365.25,0):0,
-  pg=hasV&&ap>0?gt/ap*100:null,pam=pg!=null&&ans>=.25&&1+pg/100>0?(Math.pow(1+pg/100,1/ans)-1)*100:null,gam=pg!=null&&ans>=.25?gt/ans:null,
+  pg=hasV&&ap>0?gt/ap*100:null,
   lat=P.coutOk>0?P.lat:null,pl=P.coutOk>0?P.lat/P.coutOk*100:null,real=P.real,pa=VA>0?real/VA*100:null,
   ab=sm(S.pl,"Abondement"),ip=sm(S.pl,"Intéressement")+sm(S.pl,"Participation"),pv=sm(S.pl,"PPV");
+ /* Pastille bleue : plus-value latente + actée des seules positions encore détenues, rapportée à leur coût d'achat total (les gros retraits ne faussent plus le pourcentage) */
+ const hold=new Set(P.A.map(r=>r.nom)),realH=P.A.reduce((t,r)=>t+r.real,0),crH=(P.ventes||[]).filter(v=>hold.has(v.fond)).reduce((t,v)=>t+(v.cr||0),0),
+  baseH=P.coutOk+crH,hasH=P.A.length>0&&P.coutOk>0&&baseH>0,gH=(P.coutOk>0?P.lat:0)+realH,
+  gShow=hasH?gH:gt,pShow=hasH?gH/baseH*100:pg,chipR=pShow!=null&&gShow<0?" r":"",
+  pam=pShow!=null&&ans>=.25&&1+pShow/100>0?(Math.pow(1+pShow/100,1/ans)-1)*100:null,gam=pShow!=null&&ans>=.25?gShow/ans:null;
  const sold=(P.ventes||[]).reduce((t,v)=>t+(v.cr||0),0),paS=sold>.005?real/sold*100:null,
-  chipR=pg!=null&&gt<0?" r":"";
+  fees=(D.retraits_epargne||[]).reduce((t,r)=>t+(+r.frais||0)+(+r.ps||0),0),gains=(lat!=null?lat:0)+real,pf=gains>0?fees/gains*100:null,
+  H=epSerie(P),jl=epJour(P,VA);
  return`<details class="exp" data-ex="ov1"${UI.exc.has("ov1")?"":" open"}><summary>📊 Vue d'ensemble de l'épargne salariale</summary><div class="in"><div class="ov2">
  <div class="ov2-top">
   <div${OMT["Valeur Actuelle"]?` data-mt="${esc(OMT["Valeur Actuelle"])}"`:""}><span class="l">Valeur Actuelle</span><span class="v big">${oGE(VA)}</span></div>
-  ${pg!=null?`<div class="ov2-chip${chipR}"${OMT["Performance Globale"]?` data-mt="${esc(OMT["Performance Globale"])}"`:""}><span class="v">${oDE(gt)}</span><span class="v">${oPT(pg)}</span></div><span class="l" style="margin-top:5px">Performance Globale</span>`:`<span class="l">Performance globale : N/A</span>`}
+  ${pShow!=null?`<div class="ov2-chip${chipR}"${OMT["Performance Globale"]?` data-mt="${esc(OMT["Performance Globale"])}"`:""}><span class="v">${oDE(gShow)}</span><span class="v">${oPT(pShow)}</span></div><span class="l" style="margin-top:5px">Performance Globale</span>`:`<span class="l">Performance globale : N/A</span>`}
   <div class="ov2-kv" style="margin-top:16px"><div><span class="l"><span class="ov2-dot" style="background:#0284c7"></span>Investi</span><span class="v">${P.coutOk>0?oGE(P.coutOk):"N/A"}</span></div>
    <div><span class="l">Total Apports</span><span class="v">${oGE(ap)}</span></div>
    <div><span class="l">Retiré</span><span class="v">${oGE(S.tr)}</span></div></div>
  </div>
  <h4>📈 Performances</h4>
- <div class="ov2-rows c2">${ovRow("Performance Annuelle Moyenne",pam!=null?oPT(pam):"N/A",gam!=null?oDE(gam):null,0,pam!=null?ovSign(pam):"")}${ovRow("Ancienneté",ans>0?fN(ans)+" ans":"N/A",null)}</div>
+ <div class="ov2-per">${ovPer("Performance du Jour","Jour",jl)}${ovPer("Performance du Mois","Mois",H?H.m:null)}${ovPer("Performance YTD","Année",H?H.y:null)}</div>
+ <div class="ov2-rows c2">${ovRow("Performance Annuelle Moyenne",pam!=null?oPT(pam):"N/A",gam!=null?oDE(gam):null,0,pam!=null?ovSign(pam):"")}${ovRow("Drawdown Maximum",H&&H.dd!=null?oPT(Math.min(H.dd,0)):"N/A",H&&H.cur!=null?H.cur.toFixed(2).replace(".",",")+"%":null,0,H&&H.dd<0?"r":"")}</div>
  <h4>🏷️ Plus-values & Versements</h4>
- <div class="ov2-rows c2 ctr">${ovRow("Plus-Value Latente",lat!=null?oGE(lat):"N/A",pl!=null?oDP(pl):null,0,lat!=null?ovSign(lat):"")}${ovRow("Plus-Value Actée",oGE(real),paS!=null?oDP(paS):null,0,ovSign(real))}${ovRow("Abondement Reçu",oGE(ab),ap>0?oDP(ab/ap*100):null)}${ovRow("Intéressement & Participation",oGE(ip),ap>0?oDP(ip/ap*100):null)}${ovRow("Partage de Valeur",oGE(pv),ap>0?oDP(pv/ap*100):null)}${ovRow("Versements volontaires",oGE(sm(S.pl,"Versement volontaire")),ap>0?oDP(sm(S.pl,"Versement volontaire")/ap*100):null)}</div>
+ <div class="ov2-rows ctr">${ovRow("Plus-Value Latente",lat!=null?oGE(lat):"N/A",pl!=null?oDP(pl):null,0,lat!=null?ovSign(lat):"")}${ovRow("Plus-Value Actée",oGE(real),paS!=null?oDP(paS):null,0,ovSign(real))}${ovRow("Abondement Reçu",oGE(ab),ap>0?oDP(ab/ap*100):null)}${ovRow("Intéressement & Participation",oGE(ip),ap>0?oDP(ip/ap*100):null)}${ovRow("Partage de Valeur",oGE(pv),ap>0?oDP(pv/ap*100):null)}${ovRow("Versements volontaires",oGE(sm(S.pl,"Versement volontaire")),ap>0?oDP(sm(S.pl,"Versement volontaire")/ap*100):null)}${ovRow("Frais Totaux",oGE(fees),pf!=null?pf.toFixed(2).replace(".",",")+"%":null,1)}</div>
  </div></div></details>
  ${P.inc.length?`<div class="ovnote" style="margin-top:12px">⚠ Historique incomplet pour ${P.inc.map(r=>esc(supNm(r.nom))).join(", ")} : plus-value latente et montant investi sont calculés sans ces fonds. Ajoute les opérations manquantes pour les compléter.</div>`:""}
  ${partNote(P)}
- ${P.sn?`<div class="d" style="margin:8px 4px">Dernière valorisation de fonds : ${fdy(P.sn.date)}.</div>`:""}
  ${planTable()}`}
 /* Un versement placé dont les achats de fonds sont connus n'a pas sa propre ligne : seuls les investissements sont listés */
 function epLiens(){const M=D.mouvements_epargne||[],cov=new Set(),de=new Map();
@@ -3515,7 +3660,7 @@ function epLiens(){const M=D.mouvements_epargne||[],cov=new Set(),de=new Map();
  return{cov,de}}
 function txList(){const a=[],K=epLiens();(D.mouvements_epargne||[]).forEach((m,i)=>a.push({vs:K.de.get(m),d:m.date,t:m.sens==="achat"?(m.div?"Dividende réinvesti":K.de.has(m)?K.de.get(m).v.type:"Achat"):"Vente",n:supNm(m.fond),q:m.qte,p:m.prix,m:m.montant,pl:m.plan||"",mi:m._i!=null?m._i:i}));
  (D.interessement||[]).forEach((s,i)=>{if(s.date&&!K.cov.has(i))a.push({d:s.date,t:s.type==="Versement volontaire"?s.type:"Versement · "+s.type,n:String(s.dest||"").startsWith("Placé")?"Placé":"Perçu",q:null,p:null,m:s.montant,pl:s.plan||"",i})});
- (D.retraits_epargne||[]).forEach((r,i)=>{if(r.date)a.push({d:r.date,t:"Retrait",n:r.motif||"Retrait",q:null,p:null,m:r.montant,pl:r.plan||"",ri:i})});return a.sort((x,y)=>y.d.localeCompare(x.d))}
+ (D.retraits_epargne||[]).forEach((r,i)=>{if(r.date)a.push({d:r.date,t:"Retrait",n:r.motif||"Retrait",q:null,p:null,m:r.montant,fr:(+r.frais||0)+(+r.ps||0),pl:r.plan||"",ri:i})});return a.sort((x,y)=>y.d.localeCompare(x.d))}
 const TXP=["Tout l'historique","Année en cours","12 derniers mois","6 derniers mois","3 derniers mois"];
 function txPerSel(cur){const ms=[...new Set(txList().map(x=>String(x.d).slice(0,7)).filter(x=>x.length===7).concat([TODAY().slice(0,7)],String(cur).startsWith("m:")?[String(cur).slice(2)]:[]))].sort().reverse(),ys=[...new Set(ms.map(m=>m.slice(0,4)).concat(String(cur).startsWith("y:")?[String(cur).slice(2)]:[]))].sort().reverse(),
   o=(v,l)=>`<option value="${esc(v)}"${v===cur?" selected":""}>${esc(l)}</option>`;
@@ -3525,23 +3670,90 @@ function txRange(l){if(String(l).startsWith("m:")){const m=l.slice(2);return{a:m
  return{a:txFrom(l),b:""}}
 function txFrom(l){const t=new Date(),d=n=>{const x=new Date(t.getFullYear(),t.getMonth()-n,t.getDate());return x.toISOString().slice(0,10)};return l==="Année en cours"?t.getFullYear()+"-01-01":l==="12 derniers mois"?d(12):l==="6 derniers mois"?d(6):l==="3 derniers mois"?d(3):""}
 document.addEventListener("change",e=>{if(e.target.id==="txPer"){UI.txp=e.target.value;render()}if(e.target.id==="txTy"){UI.txt=e.target.value;render()}});
+/* ---------- Positions & Transactions (même mise en page que l'onglet du PEA) ---------- */
+function posActEp(P){
+ const A=P.A.slice().sort((a,b)=>(b.perf==null?-1e9:b.perf)-(a.perf==null?-1e9:a.perf));
+ if(!A.length)return'<div class="ovnote">Aucune position active.</div>';
+ const PX=LS_ep("ep_px")||{},
+  cols=["Nom","Quantité","PRU Net (€)","Prix actuel (€)","Valeur Actuel (€)","Gain du jour (€)","Gain Latent (€)","Performance (%)","Gain Réalisé (€)","Dividende Reçu (€)","PRU ajusté","Perf. PRU ajusté (%)","Détention (jour)","Perf. annuelle moy. (%)"],
+  EQ=["Gain du jour (€)","Gain Latent (€)","Performance (%)","Perf. PRU ajusté (%)","Perf. annuelle moy. (%)"],
+  FL=["Performance (%)","Perf. PRU ajusté (%)","Perf. annuelle moy. (%)","Gain du jour (€)","Gain Latent (€)","Gain Réalisé (€)"],
+  dj=r=>{const x=r.ticker&&PX[r.ticker];return r.useL&&x&&x.pc>0&&x.p>0&&r.qte>1e-4?{g:(x.p-x.pc)*r.qte,p:(x.p-x.pc)/x.pc*100}:null};
+ const rows=A.map(r=>{const a=r.qte>1e-4?(r.cout-(r.dv+r.real))/r.qte:NaN,okA=r.ok&&!isNaN(a),j=dj(r);
+  return[supNm(r.nom)+(r.inc?" ⚠":""),r.qte>1e-4?pQ(r.qte):"",r.ok?pPx(r.pru):"",r.cours?pPx(r.cours):"",oGE(r.val),j?pEA(j.g)+" ("+pPf(j.p)+")":"N/A",r.ok?pEA(r.lat):"",r.ok?pPf(r.perf):"",pEA(r.real),oGE(r.dv),
+   okA?pPx(Math.max(a,0)):"",okA&&r.cours?(a<=0?"Gratuite":pPf((r.cours-a)/a*100)):"",r.jours!=null&&r.qte>1e-4?String(r.jours):"",r.ok?pPf(perfAnn(r.perf,r.jours)):""]});
+ const OK=A.filter(r=>r.ok),cap=OK.reduce((t,r)=>t+r.cout,0),T=cols.map(()=>"");T[0]="Total";T[4]=oGE(P.tot);
+ const J=A.map(dj).filter(Boolean),vj=J.reduce((t,x)=>t+x.g,0),tvv=P.tot-vj;
+ T[5]=J.length&&tvv>0?pEA(vj)+" ("+pPf(vj/tvv*100)+")":"";
+ T[6]=cap>0?pEA(P.lat):"";T[7]=cap>0?pPf(P.lat/cap*100):"";T[8]=pEA(A.reduce((t,r)=>t+r.real,0));T[9]=oGE(A.reduce((t,r)=>t+r.dv,0));
+ if(cap>0){const dv=OK.reduce((t,r)=>t+r.dv,0),gr=OK.reduce((t,r)=>t+r.real,0),ca=cap-dv-gr;T[11]=ca>0?pPf((OK.reduce((t,r)=>t+r.val,0)-ca)/ca*100):"Gratuite";const jw=OK.reduce((t,r)=>t+(r.jours||0)*r.cout,0)/cap;T[13]=pPf(perfAnn(P.lat/cap*100,jw))}
+ const h=Math.min(Math.max(40+(rows.length+1)*35+20,100),1000);
+ return peaTable(cols,rows.map(r=>dashRow(r,cols,EQ)),{cell:(c,v)=>FL.includes(c)?perfCell(v):"",sticky:"Nom",maxH:h,total:dashRow(T,cols,EQ)})}
+/* Répartition du portefeuille : un camembert par fonds */
+function allocEp(P){
+ const rows=P.A.filter(r=>r.val>0).map(r=>{const pk=Object.keys(r.pv||{});return{n:supNm(r.nom),v:r.val,x:pk.length?pk.join(" · "):(r.plan||"")}}).sort((a,b)=>b.v-a.v);
+ if(!rows.length)return null;const tot=rows.reduce((t,r)=>t+r.v,0);
+ return[{title:"Par fonds",items:rows.map((r,i)=>({n:r.n,v:oGE(r.v),pct:r.v/tot*100,pt:fN(r.v/tot*100,2),c:allocColor(i),m:[i],x:r.x})),nouns:["fonds","fonds"],rest:["Total portefeuille",oGE(tot),rows.length+(rows.length<2?" fonds":" fonds"),""],f:rows.map((_,i)=>[[i,1]]),W:rows.map(r=>r.v/tot)}]}
+/* Détail complet des transactions : mêmes filtres que le PEA */
+const TXPER=["Mois en cours","3 derniers mois","6 derniers mois","12 derniers mois","Année en cours","3 dernières années","5 dernières années","10 dernières années","Tout l'historique","Période personnalisée"];
+function txDebut(l){const t=new Date(),iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),
+ m=n=>{const r=new Date(t.getFullYear(),t.getMonth()-n,1),L=new Date(r.getFullYear(),r.getMonth()+1,0).getDate();r.setDate(Math.min(t.getDate(),L));return iso(r)};
+ return l==="Mois en cours"?iso(new Date(t.getFullYear(),t.getMonth(),1)):l==="3 derniers mois"?m(3):l==="6 derniers mois"?m(6):l==="12 derniers mois"?m(12):l==="Année en cours"?t.getFullYear()+"-01-01":l==="3 dernières années"?m(36):l==="5 dernières années"?m(60):l==="10 dernières années"?m(120):""}
+function txDetail(all){
+ const F=UI.txf=UI.txf||{per:"Tout l'historique",d1:"",d2:"",acts:[],types:[],min:"",max:""},
+  btn=`<div class="row" style="margin:0 0 12px"><button type="button" class="sec" id="bAddInt" style="flex:1">➕ Versement</button><button type="button" class="sec" id="bAddRet" style="flex:1">➖ Retrait</button><button type="button" class="sec" id="bAddMvt" style="flex:1">📝 Opération</button></div>`;
+ if(!all.length)return btn+'<div class="ovnote">Aucune opération pour le moment.<br>Ajoute un versement, un retrait ou un mouvement de fonds.</div>';
+ const mk=(k,lab,opts,sel,ph)=>`<div><label>${lab}</label><details class="msel" data-mk="${k}"${UI.msOpen===k?" open":""}><summary>${sel.length?sel.map(o=>`<span class="chip">${esc(o)}<b data-txrm="${k}" data-v="${esc(o)}">✕</b></span>`).join(""):`<span class="ph">${ph}</span>`}</summary><div class="mp">${opts.map(o=>`<label><input type="checkbox" data-txm="${k}" value="${esc(o)}"${sel.includes(o)?" checked":""}>${esc(o)}</label>`).join("")}</div></details></div>`,
+  noms=[...new Set(all.filter(x=>x.q!=null).map(x=>x.n))].sort((a,b)=>a.localeCompare(b,"fr")),types=[...new Set(all.map(x=>x.t))].sort((a,b)=>a.localeCompare(b,"fr")),
+  mn=Math.min(...all.map(x=>x.m)),mx=Math.max(...all.map(x=>x.m)),custom=F.per==="Période personnalisée",
+  dmin=all.reduce((m,x)=>String(x.d).slice(0,10)<m?String(x.d).slice(0,10):m,"9999-12-31"),dmax=TODAY();
+ let a="",b="";if(custom){a=F.d1||dmin;b=F.d2||dmax}else a=txDebut(F.per);
+ let h=`<div><label>Période</label><select data-txf="per">${TXPER.map(p=>`<option${p===F.per?" selected":""}>${p}</option>`).join("")}</select></div>`;
+ if(custom)h+=`<div class="tgrid"><div><label>Du</label><input type="date" data-txf="d1" value="${a}" min="${dmin}" max="${dmax}"></div><div><label>Au</label><input type="date" data-txf="d2" value="${b}" min="${dmin}" max="${dmax}"></div></div>`;
+ h+=`<div class="tgrid">${mk("acts","Filtrer par fonds",noms,F.acts,"Tous les fonds")}${mk("types","Filtrer par type(s)",types,F.types,"Tous les types")}</div>`;
+ h+=`<div class="tgrid"><div><label>Montant minimum (€)</label><input type="number" inputmode="decimal" step="10" data-txf="min" value="${esc(F.min)}" placeholder="Depuis ${esc(oGE(mn))}"></div><div><label>Montant maximum (€)</label><input type="number" inputmode="decimal" step="10" data-txf="max" value="${esc(F.max)}" placeholder="Jusqu'à ${esc(oGE(mx))}"></div></div><div style="height:8px"></div>`;
+ const lo=F.min!==""&&!isNaN(parseFloat(F.min))?parseFloat(F.min):null,hi=F.max!==""&&!isNaN(parseFloat(F.max))?parseFloat(F.max):null;
+ let L=all.filter(x=>{const d=String(x.d).slice(0,10);return(!a||d>=a)&&(!b||d<=b)});
+ if(F.acts.length)L=L.filter(x=>F.acts.includes(x.n));if(F.types.length)L=L.filter(x=>F.types.includes(x.t));
+ if(lo!=null)L=L.filter(x=>x.m>=lo);if(hi!=null)L=L.filter(x=>x.m<=hi);
+ if(!L.length)return btn+h+'<div class="ovnote">Aucune transaction trouvée avec ces critères.</div>';
+ const BG=t=>t==="Achat"?"#f0f7ff":t==="Vente"?"#fdf2f2":t==="Dividende réinvesti"?"#f2fcf5":t==="Retrait"?"#f5f3ff":"#e6f4ea",
+  tc=["Date","Type","Fonds / Statut","Parts","Prix (€)","Frais","Montant (€)","Plan"],
+  rows=L.map(x=>[fdy(x.d),x.t,x.n,x.q!=null?pQ(x.q):"",x.p!=null?pPx(x.p):"",x.fr>0?oGE(x.fr):"0,00 €",(x.t==="Retrait"?"-":"")+oGE(x.m),x.pl]).map(r=>dashRow(r,tc,[])),
+  at=L.map(x=>x.i!=null?`data-int="${x.i}"`:x.ri!=null?`data-ret="${x.ri}"`:x.vs&&x.vs.v.mvId?`data-int="${x.vs.i}"`:`data-mvt="${x.mi}"`),n=rows.length;
+ return btn+h+peaTable(tc,rows,{row:L.map(x=>`background-color: ${BG(x.t)};`),index:rows.map((_,i)=>n-i),indexLabel:"N°",attr:at,maxH:420})+'<div class="d">Touche une ligne pour la modifier ou la supprimer.</div>'}
+document.addEventListener("change",e=>{const t=e.target;if(!t||!t.dataset)return;
+ if(t.dataset.txf!==undefined){(UI.txf=UI.txf||{per:"Tout l'historique",d1:"",d2:"",acts:[],types:[],min:"",max:""})[t.dataset.txf]=t.value;render()}
+ else if(t.dataset.txm!==undefined){const k=t.dataset.txm;UI.txf[k]=[...document.querySelectorAll(`input[data-txm="${k}"]:checked`)].map(x=>x.value);UI.msOpen=k;render()}});
+document.addEventListener("click",e=>{const x=e.target.closest&&e.target.closest("[data-txrm]");if(!x)return;e.preventDefault();e.stopPropagation();const k=x.dataset.txrm;UI.txf[k]=UI.txf[k].filter(v=>v!==x.dataset.v);render()},true);
+document.addEventListener("toggle",e=>{const d=e.target;if(d&&d.dataset&&d.dataset.mk){if(d.open)UI.msOpen=d.dataset.mk;else if(UI.msOpen===d.dataset.mk)UI.msOpen=""}},true);
+/* Classement des fonds par gain (même tableau que le PEA) */
+function claEp(P){
+ const R=P.rows.filter(r=>r.inv>0||r.vendu>0||r.val>0);
+ if(!R.length)return'<div class="ovnote">Aucune donnée disponible pour le classement des gains.</div>';
+ const nbm=n=>(D.mouvements_epargne||[]).filter(m=>m.fond===n).length;
+ const L=R.map(r=>{const lat=r.ok?r.lat:0,g=lat+r.real,base=r.ok?r.cout+Math.max(0,r.vendu-r.real):(r.vendu-r.real>0?r.vendu-r.real:r.inv);return{nom:supNm(r.nom)+(r.plan==="PEG"?" · PEG":"")+(r.inc?" ⚠":""),g,lat,real:r.real,dv:r.dv,base,perf:base>0?g/base*100:NaN,jours:r.jours,nb:nbm(r.nom)}}).sort((a,b)=>b.g-a.g),
+  tot=L.reduce((t,x)=>t+x.g,0),bt=L.reduce((t,x)=>t+(x.base>0?x.base:0),0),
+  cols=["N°","Nom","Gain Réalisé (€)","Gain Latent (€)","Dividendes Reçus (€)","Gain Total Global (€)","Performance (%)","Contribution perf. (%)","Perf. annuelle moy. (%)","Nombre de mouvements","Détention (jour)"],
+  EQ=["Gain Total Global (€)","Performance (%)","Contribution perf. (%)","Perf. annuelle moy. (%)"],FL=["Gain Réalisé (€)","Gain Latent (€)","Gain Total Global (€)","Performance (%)","Contribution perf. (%)","Perf. annuelle moy. (%)"],
+  ctb=x=>Math.abs(tot)>0.005?x.g/Math.abs(tot)*100:NaN,
+  rows=L.map((x,i)=>[i+1,x.nom,pEA(x.real),pEA(x.lat),oGE(x.dv),pEA(x.g),pPf(x.perf),pPf(ctb(x)),pPf(perfAnn(x.perf,x.jours)),String(x.nb),x.jours!=null?String(x.jours):""]),
+  T=cols.map(()=>"");T[1]="Total";T[2]=pEA(L.reduce((t,x)=>t+x.real,0));T[3]=pEA(L.reduce((t,x)=>t+x.lat,0));T[4]=oGE(L.reduce((t,x)=>t+x.dv,0));T[5]=pEA(tot);
+ if(bt>0)T[6]=pPf(tot/bt*100);if(Math.abs(tot)>0.005)T[7]=pPf(L.reduce((t,x)=>t+ctb(x),0));T[9]=String(L.reduce((t,x)=>t+x.nb,0));
+ const Td=dashRow(T,cols,EQ);Td[0]="";
+ return(P.inc.length?`<div class="ovnote" style="margin-top:0">⚠ Historique incomplet pour ${P.inc.map(r=>esc(supNm(r.nom))).join(", ")} : leur plus-value latente n'est pas comptée dans le classement.</div>`:"")
+  +peaTable(cols,rows.map(r=>dashRow(r,cols,EQ)),{cell:(c,v)=>FL.includes(c)?perfCell(v):"",sticky:"Nom",total:Td,maxH:386})+'<div class="d" style="margin:6px 4px">Les dividendes réinvestis sont déjà inclus dans le gain latent (parts reçues sans coût d\'achat) : ils ne sont pas ajoutés une seconde fois au gain total.</div>'}
 function vPos(){
  const P=posEp(),all=txList();
  if(!P.rows.length&&!all.length)return pdfCard()+`<div class="card" style="margin-top:0"><div class="empty">Pas encore de positions ni de transactions.<br>Ajoute tes achats et ventes de fonds (➕ Nouvelle opération) pour calculer tes plus-values.</div></div>`;
- const A=P.A.slice().sort((a,b)=>(b.perf==null?-1e9:b.perf)-(a.perf==null?-1e9:a.perf)),
-  cols=["Nom","Quantité","PRU Net (€)","Prix actuel (€)","Valeur Actuel (€)","Gain Latent (€)","Performance (%)","Gain Réalisé (€)","Dividende Reçu (€)","PRU ajusté","Perf. PRU ajusté (%)","Détention (jour)","Perf. annuelle moy. (%)"],
-  EQ=["Gain Latent (€)","Performance (%)","Perf. PRU ajusté (%)","Perf. annuelle moy. (%)"],CC=["Gain Latent (€)","Performance (%)","Gain Réalisé (€)","Perf. PRU ajusté (%)","Perf. annuelle moy. (%)"];
- const rows=A.map(r=>{const a=r.qte>1e-4?(r.cout-(r.dv+r.real))/r.qte:NaN,okA=r.ok&&!isNaN(a);
-  return[supNm(r.nom)+(r.inc?" ⚠":""),r.qte>1e-4?pQ(r.qte):"",r.ok?pPx(r.pru):"",r.cours?pPx(r.cours):"",oGE(r.val),r.ok?pEA(r.lat):"",r.ok?pPf(r.perf):"",pEA(r.real),oGE(r.dv),
-   okA?pPx(Math.max(a,0)):"",okA&&r.cours?(a<=0?"Gratuite":pPf((r.cours-a)/a*100)):"",r.jours!=null&&r.qte>1e-4?String(r.jours):"",r.ok?pPf(perfAnn(r.perf,r.jours)):""]});
- const OK=A.filter(r=>r.ok),cap=OK.reduce((t,r)=>t+r.cout,0),T=cols.map(()=>"");T[0]="Total";T[4]=oGE(P.tot);T[5]=cap>0?pEA(P.lat):"";T[6]=cap>0?pPf(P.lat/cap*100):"";T[7]=pEA(A.reduce((t,r)=>t+r.real,0));T[8]=oGE(A.reduce((t,r)=>t+r.dv,0));
- if(cap>0){const dv=OK.reduce((t,r)=>t+r.dv,0),gr=OK.reduce((t,r)=>t+r.real,0),ca=cap-dv-gr;T[10]=ca>0?pPf((OK.reduce((t,r)=>t+r.val,0)-ca)/ca*100):"Gratuite";const jw=OK.reduce((t,r)=>t+(r.jours||0)*r.cout,0)/cap;T[12]=pPf(perfAnn(P.lat/cap*100,jw))}
- const act=A.length?pTbl(cols,rows.map(r=>dashRow(r,cols,EQ)),{col:CC,total:dashRow(T,cols,EQ),maxH:1000}):'<div class="ovnote">Aucune position active.</div>';
- const m={};A.forEach(r=>{if(r.val>0)m[supNm(r.nom)]=r.val});const rep=Object.keys(m).length?bars(m,null):"";
- const cc=["Nom","Investi (€)","Vendu (€)","Gain Réalisé (€)","Performance (%)"],crow=P.C.map(r=>[supNm(r.nom)+(r.plan==="PEG"?" · PEG":""),oGE(r.inv),oGE(r.vendu),pEA(r.real),r.vendu-r.real>0?pPf(r.real/(r.vendu-r.real)*100):""]);
- const clo=P.C.length?pTbl(cc,crow.map(r=>dashRow(r,cc,["Gain Réalisé (€)","Performance (%)"])),{col:["Gain Réalisé (€)","Performance (%)"],total:["Total",oGE(P.C.reduce((t,r)=>t+r.inv,0)),oGE(P.C.reduce((t,r)=>t+r.vendu,0)),pEA(P.C.reduce((t,r)=>t+r.real,0)),""],maxH:600}):"";
- return(P.inc.length?`<div class="ovnote" style="margin-top:12px">⚠ Historique incomplet pour ${P.inc.map(r=>esc(supNm(r.nom))).join(", ")} : il manque des relevés (intéressement, participation, arbitrage…). Importe-les pour un PRU et un gain fiables.</div>`:"")
-  +partNote(P)+exp2("pa","📌 Détail des Positions Actives",act)+(rep?exp2("pr","🥧 Répartition du portefeuille",rep):"")+(clo?exp2("pc","📕 Positions clôturées",clo):"")}
+ const DON=allocEp(P),
+  cc=["Nom","Investi (€)","Vendu (€)","Gain Réalisé (€)","Performance (%)"],crow=P.C.map(r=>[supNm(r.nom)+(r.plan==="PEG"?" · PEG":""),oGE(r.inv),oGE(r.vendu),pEA(r.real),r.vendu-r.real>0?pPf(r.real/(r.vendu-r.real)*100):""]),
+  clo=P.C.length?pTbl(cc,crow.map(r=>dashRow(r,cc,["Gain Réalisé (€)","Performance (%)"])),{col:["Gain Réalisé (€)","Performance (%)"],total:["Total",oGE(P.C.reduce((t,r)=>t+r.inv,0)),oGE(P.C.reduce((t,r)=>t+r.vendu,0)),pEA(P.C.reduce((t,r)=>t+r.real,0)),""],maxH:600}):"";
+ if(DON)setTimeout(()=>{try{allocInit(DON)}catch(e){}},0);
+ return pdfCard()+(P.inc.length?`<div class="ovnote" style="margin-top:12px">⚠ Historique incomplet pour ${P.inc.map(r=>esc(supNm(r.nom))).join(", ")} : il manque des relevés (intéressement, participation, arbitrage…). Importe-les pour un PRU et un gain fiables.</div>`:"")
+  +partNote(P)+exp2("pa","📌 Détail des Positions Actives",posActEp(P))
+  +exp2("pr","🥧 Répartition du portefeuille",DON?'<div id="alloc"><div class="al-grid" style="grid-template-columns:minmax(0,1fr);max-width:340px;margin:0 auto"></div></div>':'<div class="ovnote">Aucune position à répartir pour le moment.</div>')
+  +exp2("tx","📜 Détail complet des transactions",txDetail(all))+exp2("cl","🏆 Classement des fonds par gain",claEp(P))+(clo?exp2("pc","📕 Positions clôturées",clo):"")}
 /* Retraits d'épargne salariale */
 /* ---------- Épargne salariale : onglet Historique (toutes les opérations, modifiables) ---------- */
 document.addEventListener("change",e=>{if(e.target.id==="ehQ"){UI.ehq=e.target.value;render()}});
