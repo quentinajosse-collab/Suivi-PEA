@@ -495,9 +495,9 @@ function compute(tx,prices){
   /* net_divs_total du Streamlit (Vue d'ensemble) : Prix - Commission - Retenue sur chaque DIVIDENDE (sans l'arrondi courtier)
      + rompus de SPLIT déjà versés ; différent de la somme par ligne (qui, elle, inclut l'arrondi) */
   let divNet=0;tx.forEach(t=>{if(t.type=='DIVIDENDE')divNet+=t.p-t.c-t.ret;else if(t.type=='SPLIT'&&t.rompu>0&&t.dr<=now)divNet+=t.rompu});
-  const apports=tx.reduce((s,t)=>s+(t.type=='APPORT'?t.q:t.type=='RETRAIT'?-t.q:0),0);
+  const apportsB=tx.reduce((s,t)=>s+(t.type=='APPORT'?t.q:0),0),apports=tx.reduce((s,t)=>s+(t.type=='APPORT'?t.q:t.type=='RETRAIT'?-t.q:0),0);
   const valeur=pos.reduce((s,p)=>s+p.val,0),day=pos.reduce((s,p)=>s+p.day,0);
-  return{pos,cash,apports,valeur,total:valeur+cash,gain:valeur+cash-apports,divTot,divNet,fees,real,soldCost,day,
+  return{pos,cash,apports,apportsB,valeur,total:valeur+cash,gain:valeur+cash-apports,divTot,divNet,fees,real,soldCost,day,
     anyLive:pos.some(p=>p.open&&p.live)};
 }
 
@@ -509,7 +509,7 @@ let S={raw:[],synced:false,editing:null,tx:[],prices:LS.g('prices')||{},url:LS.g
 const COLS=['Nom','Type','Rompu','Ticker','Quantité','TTF (€)','Date_Heure','Date_Rompus','Arrondi_Courtier','Commission (€)','Frais Totaux (€)','Prix Unitaire (€)','Remboursement_Capital','Retenue_Source_Etrangere'];
 const TXT=['Nom','Type','Ticker','Date_Heure','Date_Rompus'];
 function toRaw(o){const r={};COLS.forEach(k=>r[k]=TXT.includes(k)?(o[k]||null):(parseFloat(o[k])||0));if(!r.Date_Rompus)r.Date_Rompus=r.Date_Heure;return r}
-function rebuild(){S.tx=S.raw.map(norm).filter(x=>x.type&&!isNaN(x.d));R=compute(S.tx,S.prices);try{localStorage.setItem('hub_pea',JSON.stringify({total:R.total,valeur:R.valeur,cash:R.cash,apports:R.apports,gain:R.gain,day:R.day,t:Date.now()}))}catch(e){}}
+function rebuild(){S.tx=S.raw.map(norm).filter(x=>x.type&&!isNaN(x.d));R=compute(S.tx,S.prices);try{localStorage.setItem('hub_pea',JSON.stringify({total:R.total,valeur:R.valeur,cash:R.cash,apports:R.apports,apportsB:R.apportsB,gain:R.gain,day:R.day,t:Date.now()}))}catch(e){}}
 function load(){let raw=LS.g('raw');if(!raw){const t=LS.g('csv');raw=t?parseCSV(t).map(toRaw):[]}S.raw=raw;rebuild()}
 const st=m=>{$('#st').textContent=m||''};
 /* ---------- Supabase (API REST, connexion par code e-mail) ---------- */
@@ -756,7 +756,7 @@ function drawPerf(v){
   if(!C){if(!body)body=needHist();v.innerHTML=exp2('pg','📈 Graphique de Performance Comparée (%)',body)+exp2('pc','⚖️ Comparateur de performance du portefeuille par rapport aux indices',body);setTimeout(ensureHist,0);return}
   setTimeout(ensureIdx,0);
   const{D,V,F,RC,DC,AV,CI}=C,A=[];let cu=0;for(let i=0;i<D.length;i++){cu+=F[i];A.push(cu)}
-  const op=R.pos.filter(p=>p.open),inv=op.reduce((x,p)=>x+p.inv,0),cost=R.pos.reduce((x,p)=>x+p.ach,0),basePG=R.apports>0?R.apports:(cost>0?cost:inv),
+  const op=R.pos.filter(p=>p.open),inv=op.reduce((x,p)=>x+p.inv,0),cost=R.pos.reduce((x,p)=>x+p.ach,0),basePG=R.apportsB>0?R.apportsB:(cost>0?cost:inv),
     pg=basePG>0?((R.valeur-inv)+R.real+R.divNet)/basePG*100:0;
   const Dc=[];V.forEach((x,i)=>{if(x>0)Dc.push(i)});
   if(!Dc.length){v.innerHTML=exp2('pg','📈 Graphique de Performance Comparée (%)','<div class="warn">Aucune donnée disponible pour la période sélectionnée sur le graphique.</div>');return}
@@ -855,14 +855,14 @@ function sales(){const by={},out=[];S.tx.forEach(t=>{if(t.type!='APPORT'&&t.type
 const OMT_V0={"PER pondéré":"Moyenne harmonique du PER (cours ÷ bénéfice par action, 12 derniers mois) des lignes, pondérée par leur valeur actuelle. ETF et valeurs sans bénéfice exclus.",
 "P/B pondéré":"Moyenne harmonique du ratio cours ÷ valeur comptable par action, pondérée par la valeur actuelle des lignes. ETF et valeurs sans donnée exclus.",
 "PEG pondéré":"Moyenne harmonique du PEG (PER ÷ croissance attendue des bénéfices), pondérée par la valeur actuelle des lignes. Valeurs sans PEG exclues."};
-const OMT0={"Performance Globale":"% = gains cumulés (plus-values latentes + actées + dividendes) ÷ total des apports nets.",
+const OMT0={"Performance Globale":"% = gains cumulés (plus-values latentes + actées + dividendes) ÷ total des versements bruts.",
 "Performance YTD":"% = gain depuis le 1er janvier (latent + actée + dividendes) ÷ valeur du portefeuille au 31 décembre précédent.",
 "Performance du Mois":"% = gain depuis le 1er du mois ÷ valeur du portefeuille à la fin du mois précédent.",
 "Performance du Jour":"% = gain du jour ÷ valeur du portefeuille à la clôture de la veille (hors apports et retraits).",
 "Performance Annuelle Moyenne":"% = (1 + performance globale) ^ (1 ÷ nombre d'années depuis l'ouverture) − 1, soit un taux annuel composé (calculé après 3 mois d'historique).",
 "Plus-Value Latente":"% = plus-value latente ÷ capital investi dans les titres encore détenus.",
 "Plus-Value Actée":"% = plus-value actée ÷ coût d\'achat des titres vendus (rendement au moment de chaque vente).",
-"Dividendes Reçus":"% = dividendes nets reçus ÷ total des apports nets.",
+"Dividendes Reçus":"% = dividendes nets reçus ÷ total des versements bruts.",
 "Frais Totaux":"% = frais totaux (courtage + TTF) ÷ gains totaux (plus-values latentes + actées + dividendes encaissés).",
 "Rendement sur cours":"% = dividendes nets annuels (reçus ÷ nombre d'années depuis l'ouverture, après 3 mois) ÷ valeur actuelle des titres détenus (cours du jour). La flèche indique le dividende annuel moyen en €.",
 "Rendement sur coût":"% = dividendes nets annuels (reçus ÷ nombre d'années depuis l'ouverture, après 3 mois) ÷ coût de revient des titres détenus (PRU × quantités). La flèche indique le dividende annuel moyen en €.",
@@ -926,7 +926,7 @@ const ovPer=(l,short,a)=>`<div${ovTip(l)}><span class="l">${short}</span><span c
 const ovSign=v=>!isFinite(v)||Math.abs(v)<.005?'':v>0?'g':'r';
 function ovX(v){
   const op=R.pos.filter(p=>p.open),inv=op.reduce((s,p)=>s+p.inv,0),val=R.valeur,pnl=val-inv,real=R.real,dv=R.divNet,tg=pnl+real+dv,ap=R.apports,tot=R.total,fees=R.fees,cst=R.pos.reduce((x,p)=>x+p.ach,0);
-  const base=ap>0?ap:(cst>0?cst:inv),pg=base>0?tg/base*100:0;
+  const base=R.apportsB>0?R.apportsB:(cst>0?cst:inv),pg=base>0?tg/base*100:0;
   const f0=S.tx.reduce((m,t)=>t.d<m?t.d:m,S.tx[0].d),ans=Math.max(Math.floor((new Date()-f0)/864e5)/365.25,0);
   const pam=(ans>=.25&&1+pg/100>0)?(Math.pow(1+pg/100,1/ans)-1)*100:null,gam=ans>=.25?tg/ans:null;
   const H=ovHistX(inv);
@@ -2002,7 +2002,7 @@ function progressBar(pct,grad,glow,texte){const c=Math.max(0,Math.min(+pct,100))
   return`<div style="background:#e2e8f0;border-radius:999px;height:34px;overflow:hidden;position:relative;box-shadow:inset 0 2px 5px rgba(0,0,0,0.10);"><div style="width:${c}%;height:100%;background:${grad};border-radius:999px;transition:width 0.6s ease-in-out;position:relative;box-shadow:0 0 14px ${glow}66;"><div style="position:absolute;inset:0;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,0.40) 0%,rgba(255,255,255,0.05) 45%,rgba(255,255,255,0) 60%);"></div></div><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 8px;text-align:center;font-size:0.88rem;font-weight:800;color:#0f172a;text-shadow:0 1px 3px rgba(255,255,255,0.75);">${texte}</div></div>`}
 const anLabel=k=>{const a=new Date().getFullYear()+k;return k==0?`Aujourd'hui (${a})`:(k<2?`${k} an`:`${k} ans`)+` (${a})`};
 const siFmt=v=>{if(v===0)return'0';const a=Math.abs(v),u=a>=1e9?[1e9,'G']:a>=1e6?[1e6,'M']:a>=1e3?[1e3,'k']:[1,''],x=v/u[0];return(Math.abs(x)<10?x.toFixed(1):String(Math.round(x)))+u[1]};
-function simPerfGlob(){const op=R.pos.filter(p=>p.open),inv=op.reduce((x,p)=>x+p.inv,0),cost=R.pos.reduce((x,p)=>x+p.ach,0),base=R.apports>0?R.apports:(cost>0?cost:inv);
+function simPerfGlob(){const op=R.pos.filter(p=>p.open),inv=op.reduce((x,p)=>x+p.inv,0),cost=R.pos.reduce((x,p)=>x+p.ach,0),base=R.apportsB>0?R.apportsB:(cost>0?cost:inv);
   return base>0?((R.valeur-inv)+R.real+R.divNet)/base*100:0}
 function simAnc(){const o=S.tx.length?S.tx.reduce((m,t)=>t.d<m?t.d:m,S.tx[0].d):null,an=o?Math.max((Date.now()-o)/864e5/365.25,0):0,pg=simPerfGlob();
   return an>=0.25&&1+pg/100>0?[an,Math.pow(1+pg/100,1/an)-1]:[an,0]}

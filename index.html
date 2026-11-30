@@ -582,7 +582,7 @@ function renderHome(){
   if(!past){const lv=LS.g('ep_live')||{};Object.entries(lv).forEach(([k,v])=>{if(k in de.plans){de.plans[k]=Math.max(0,de.plans[k]+v);de.cur=Math.max(0,de.cur+v);de.has=true}})}
   if(past){const h=(Dv.releves_epargne||[]).length>0,c=EPV(Dv,ao,()=>Math.max(0,de.tp-de.tr));de={...de,n:de.n||(c>0?1:0),cur:c,has:h&&c>0,plans:h?{}:de.plans}}
   const balV=a=>past?acctBalAt(a,D,ao):bal(a),closedV=a=>past?livMv(a,Dv).length>0&&Math.abs(livBal(a,Dv,ao))<.005:livClosed(a,D);
-  const cd=ctos.map(a=>past?accAt('hub_'+a.id+'_hist',ao):LS.g('hub_'+a.id)),cl_=cd.filter(Boolean),ct=cl_.length?{total:cl_.reduce((s,c)=>s+c.total,0),gain:cl_.reduce((s,c)=>s+c.gain,0),apports:cl_.reduce((s,c)=>s+(c.apports||0),0),day:cl_.reduce((s,c)=>s+(c.day||0),0)}:null;
+  const cd=ctos.map(a=>past?accAt('hub_'+a.id+'_hist',ao):LS.g('hub_'+a.id)),cl_=cd.filter(Boolean),ct=cl_.length?{total:cl_.reduce((s,c)=>s+c.total,0),gain:cl_.reduce((s,c)=>s+c.gain,0),apports:cl_.reduce((s,c)=>s+(c.apports||0),0),apportsB:cl_.reduce((s,c)=>s+(c.apportsB>0?c.apportsB:(c.apports||0)),0),day:cl_.reduce((s,c)=>s+(c.day||0),0)}:null;
   /* bien détenu à la date : date d'achat si connue, sinon début du premier crédit */
   const owned=(b,L)=>{if(!past)return true;const d=(b&&b.date_achat)||(L||[]).map(x=>x.date_debut).filter(Boolean).sort()[0];return!d||d.slice(0,10)<=ao};
   const im=D.immo||{},imOk=owned(im,D.prets),hasIm=D.immo!=null,iv=!imOk?0:hasIm?(+im.valeur||0):(cf.immo||0),ia=imOk?+im.apport||0:0,
@@ -595,7 +595,7 @@ function renderHome(){
   $('#totsub').textContent='';
   const cl=v=>v>0?'up':v<0?'dn':'';
   const pct=v=>v==null||!isFinite(v)?'':`<div class="m"><b class="${cl(v)}">${v>0?'▲':v<0?'▼':'■'} ${v<0?'−':'+'}${Math.abs(v).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})} %</b></div>`,
-    acct=c=>c?`<div class="v">${eur2(c.total)}</div>`+pct(c.apports>0?c.gain/c.apports*100:null):`<div class="m">${past?'Aucune donnée à cette date':'Pas encore de données'}</div>`,
+    acct=c=>c?`<div class="v">${eur2(c.total)}</div>`+pct((c.apportsB>0?c.apportsB:c.apports)>0?c.gain/(c.apportsB>0?c.apportsB:c.apports)*100:null):`<div class="m">${past?'Aucune donnée à cette date':'Pas encore de données'}</div>`,
     cashOut=ia+di.paid+di.ip+di.ass,imR=iv>0&&cashOut>0?(iv-di.crd-cashOut)/cashOut*100:null;
   const legacyImmo=['immo','🏡',im.nom?esc(im.nom):'Immobilier',!imOk?'<div class="m">Pas encore acquis à cette date</div>':(di.n||iv||ia)?`<div class="v">${eur2(iv||immoBrut)}</div>`+(im.type?`<div class="m">${esc(im.type)}${+im.loyer>0?' · loyers '+eur2(+im.loyer)+'/mois':''}</div>`:'')+(imR==null?(iv?'':'<div class="m">Valeur estimée à saisir</div>'):pct(imR)):'<div class="m">Aucun bien ni prêt saisi</div>'];
   const immoTiles=()=>{const AB_=Array.isArray(D.biens)?D.biens:[],PR=Dv.prets||[],BX=AB_.filter(b=>owned(b,(D.prets||[]).filter(p=>p.bien===b.id)));if(!AB_.length)return[legacyImmo];
@@ -625,7 +625,7 @@ function renderHome(){
   let LOW='',FCHIP='';
   /* Vue d'ensemble : même format que les autres modules (grand chiffre, répartition, 3 colonnes, sections) */
   {const grp=([id,ic])=>id==='livrets'||ic==='🏧'?'li':id==='depenses'?'dp':id==='immo'?'im':'pl',
-    plT=(p?p.total:0)+(ct?ct.total:0)+(cr?cr.total:0)+de.cur,gl=[p,ct,cr].filter(Boolean),gn=gl.reduce((s,c)=>s+(+c.gain||0),0),gb=gl.reduce((s,c)=>s+(+c.apports||0),0),
+    plT=(p?p.total:0)+(ct?ct.total:0)+(cr?cr.total:0)+de.cur,gl=[p,ct,cr].filter(Boolean),gn=gl.reduce((s,c)=>s+(+c.gain||0),0),gb=gl.reduce((s,c)=>s+(+(c.apportsB>0?c.apportsB:c.apports)||0),0),
     chip=gb>0?`<div class="ov2-chip${gn<0?' r':''}"><span class="v">${gn<0?'−':'+'}${eur(Math.abs(gn))}</span><span class="v">${gn<0?'−':'+'}${Math.abs(gn/gb*100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})} %</span></div><span class="l" style="margin-top:5px">Plus-value des placements (PEA, CTO, crypto)</span>`:'',
     sp=[[plT,'#0284c7'],[sl,'#0d9488'],[sb,'#7c3aed']],st_=sp.reduce((s,x)=>s+Math.max(0,x[0]),0),
     spl=st_>0?`<div class="ov2-split">${sp.map(x=>`<i style="width:${(Math.max(0,x[0])/st_*100).toFixed(2)}%;background:${x[1]}"></i>`).join('')}</div>`:'',
