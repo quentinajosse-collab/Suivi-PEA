@@ -354,12 +354,18 @@ html body h1,html body header h1,html body header.pg h1#ttl,html body main>h1,ht
 .pea-tbl td{font-weight:700}
 .ov2 .d,.mtd{font-weight:700}
 .ov2 .n,.ov2 .d.n,.mtd.n{color:#475569}
+
+/* En-tête : même esprit que la page Général (respiration en haut, sur-titre, titre dégradé) */
+html body header.pg{padding-top:22px}
+html body header.pg .ey{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#0284c7}
+html body header.pg .ey i{width:18px;height:3px;border-radius:2px;background:linear-gradient(90deg,#0284c7,#7c3aed)}
+html body header.pg h1#ttl{padding:0!important;margin:4px 0 9px!important;font-size:clamp(1.7rem,6.4vw,2.2rem)!important;font-weight:800!important;letter-spacing:-.035em!important;line-height:1.1!important;background:linear-gradient(120deg,#0f172a 30%,#0369a1 70%,#7c3aed);-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent}
 </style>
 </head>
 <body>
 <main>
 <header class="pg">
-  <h1 id="ttl">📊 Compte-Titres Ordinaire</h1>
+  <div class="ey"><i></i>Mon patrimoine</div><h1 id="ttl">📊 Compte-Titres Ordinaire</h1>
   <script>if(new URLSearchParams(location.search).get("v")==="crypto"){document.title="Cryptomonnaie";document.getElementById("ttl").textContent="₿ Cryptomonnaie"}</script>
   <p id="hopen"></p>
   <p id="hbro"></p>
@@ -1321,7 +1327,7 @@ function barsAp(id,labels,vals,col,nom){
     m.data.forEach((b,i)=>{if(vals[i]>0)ctx.fillText(pyN(vals[i],0)+' €',b.x,b.y-6)});ctx.restore()}};
   chart(id,{type:'bar',data:{labels,datasets:[{data:vals,backgroundColor:col,barPercentage:.65,categoryPercentage:1}]},plugins:[lbl],
     options:{maintainAspectRatio:false,interaction:{intersect:false,mode:'index'},layout:{padding:{top:22,right:8}},
-      plugins:{legend:{display:false},tooltip:extTip(i=>`<b>${labels[i]}</b><br>${nom} : ${pEur(vals[i])}`)},
+      plugins:{legend:{display:false},tooltip:extTip(i=>`<b>${labels[i]}</b><br><span style="color:${col}"><b>${nom} : ${pEur(vals[i])}</b></span>`)},
       scales:{x:{grid:{display:false},border:{display:false}},y:{beginAtZero:true,grace:'8%',border:{display:false},grid:gridY,ticks:{callback:yTick,maxTicksLimit:6}}}}})}
 function appX(v){
   const mv=S.tx.filter(t=>!t.virt&&(t.type=='APPORT'||t.type=='RETRAIT')).sort((a,b)=>a.d-b.d);
@@ -1344,7 +1350,7 @@ function appX(v){
   chart('c4',{type:'line',data:{labels:D.map(fd),datasets:[{data:V,stepped:'after',fill:'origin',borderColor:CY,borderWidth:3,pointRadius:0,pointHoverRadius:0,
       backgroundColor:x=>{const a=x.chart.chartArea;if(!a)return CY+'2e';const g=x.chart.ctx.createLinearGradient(0,a.top,0,a.bottom);g.addColorStop(0,CY+'6b');g.addColorStop(1,CY+'00');return g}}]},
     plugins:[spikeP,pl],options:{maintainAspectRatio:false,interaction:{intersect:false,mode:'index',axis:'x'},layout:{padding:{right:8}},
-      plugins:{legend:{display:false},tooltip:extTip(i=>`<b>${fd(D[i])}</b><br>Apports cumulés : ${pEur(V[i])}`)},
+      plugins:{legend:{display:false},tooltip:extTip(i=>`<b>${fd(D[i])}</b><br><span style="color:${CY}"><b>Apports cumulés : ${pEur(V[i])}</b></span>`)},
       scales:{x:{grid:{display:false},border:{display:false},ticks:{maxTicksLimit:5,maxRotation:0,callback:(_,i)=>`${pad(D[i].getMonth()+1)}/${String(D[i].getFullYear()).slice(2)}`}},
         y:{beginAtZero:true,border:{display:false},grid:gridY,ticks:{callback:yTick,maxTicksLimit:6}}}}});
   barsAp('c9',ys.map(String),ys.map(y=>sy(ap,y)),CY,'Versements');
