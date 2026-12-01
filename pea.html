@@ -721,6 +721,10 @@ function perfCalc(){
     let v=cash,av=0,ci=0;for(const k in sh)if(Math.abs(sh[k])>1e-9&&PX[k]){av+=sh[k]*PX[k][i];ci+=iv[k]||0}v+=av;
     V.push(v);F.push(f);RC.push(rl);DC.push(dvc);AV.push(av);CI.push(ci);BU.push(bu);IN.push(inc)}
   return{D,V,F,IX,RC,DC,AV,CI,BU,IN}}
+/* Performance des seules positions détenues (dividendes inclus) : rendement quotidien chaîné ; achats, ventes et retraits sont neutralisés et le cash est exclu */
+function posChain(C){const{D,AV,BU,IN}=C,n=D.length,r=[],g=[];for(let i=0;i<n;i++){const p=i?AV[i-1]:0,b=p+BU[i],x=AV[i]+IN[i]-BU[i]-p;g.push(x);r.push(b>0.005?x/b:0)}
+  return{ch:(a,b)=>{let m=1;for(let i=a+1;i<=b;i++)m*=1+r[i];return(m-1)*100},sg:(a,b)=>{let s=0;for(let i=a+1;i<=b;i++)s+=g[i];return s}}}
+
 /* ===== Performances & Indices : reprise de l'onglet 6 du Streamlit ===== */
 const INDS=[['CAC 40','^FCHI','#e11d48',"Indice phare de la bourse de Paris (40 plus grandes capitalisations françaises)."],['MSCI World','URTH','#9333ea',"Indice boursier mondial de référence (actions des pays développés)."],
   ['S&P 500','^GSPC','#d97706',"Indice américain regroupant les 500 plus grandes entreprises cotées aux USA."],['Stoxx 600','^STOXX','#059669',"Indice paneuropéen représentant 600 grandes, moyennes et petites capitalisations."],
@@ -801,7 +805,8 @@ function drawPerf(v){
   const dow=(new Date().getDay()+6)%7,closed=dow>=5,yest=addD(today,-1),sw=addD(today,-dow),sm=today.slice(0,7)+'-01',sy=today.slice(0,4)+'-01-01',
     bs=(r1)=>r1.v>0?r1.v:(r1.a>0?r1.a:(inv>0?inv:1)),
     pf=(e,i)=>{const b=bs(i),gn=(e.act-e.iv)-(i.act-i.iv)+(e.r-i.r)+(e.d-i.d);return b>0?gn/b*100:0},t0=gv(today);
-  const rows=[['Mon Portefeuille',closed?'N/A':pf(t0,gv(yest)),pf(t0,gv(addD(sw,-1))),pf(t0,gv(addD(sm,-1))),pf(t0,gv(addD(sy,-1))),pg,perfSel]];
+  const PCc=posChain(C),gi=ds=>{let j=-1;for(let i=0;i<D.length;i++){if(D[i]<=ds)j=i;else break}return j},ti=gi(today),pfc=ds=>PCc.ch(gi(ds),ti);
+  const rows=[['Mon Portefeuille',closed?'N/A':pfc(yest),pfc(addD(sw,-1)),pfc(addD(sm,-1)),pfc(addD(sy,-1)),pg,perfSel]];
   const dmin=D[0],dmax=D[D.length-1];
   INDS.forEach(([n,tk])=>{const sr=pfSeries(tk);let c=[];if(sr)sr.d.forEach((d,i)=>{if(d>=dmin&&d<=addD(dmax,0)&&sr.c[i]!=null)c.push([d,sr.c[i]])});
     const L=c.length,gl=L>=2&&c[0][1]>0?(c[L-1][1]-c[0][1])/c[0][1]*100:0,jr=closed?'N/A':(L>=2?(c[L-1][1]-c[L-2][1])/c[L-2][1]*100:0);
@@ -910,9 +915,9 @@ function ovAlerts(){let h='';
   $('#alerts').innerHTML=h}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ttfdis]');if(b){S.ttfDis.add(b.dataset.ttfdis);draw()}});
 /* Performances YTD / mois / jour et drawdown depuis l'historique quotidien (même règle que le Streamlit) */
-function ovHistX(inv){const C=getC();if(!C)return null;const{D,V,F,AV,BU,IN}=C,n=D.length,A=[];let c=0;for(let i=0;i<n;i++){c+=F[i];A.push(c)}
+function ovHistX(inv){const C=getC();if(!C)return null;const{D,V,F,AV,BU,IN}=C,n=D.length,PC=posChain(C);
   const now=n-1,per=(lim,incl)=>{let j=-1;for(let i=0;i<n;i++)if(incl?D[i]<=lim:D[i]<lim)j=i;
-    const v0=j>=0?V[j]:0,a0=j>=0?A[j]:0,gain=V[now]-v0-(A[now]-a0),den=v0>0?v0:a0>0?a0:inv>0?inv:1;return[gain,den>0?gain/den*100:0]};
+    return[PC.sg(j,now),PC.ch(j,now)]};
   const t=new Date(),y=t.getFullYear(),m=t.getMonth(),yest=new Date(y,m,t.getDate()-1);
   /* Drawdown sur les seuls titres détenus : le cash est exclu ; achats et ventes sont neutralisés, une vente totale ou un retrait n'est donc pas une baisse */
   let dd=null,cur=null;
@@ -932,7 +937,7 @@ function ovX(v){
   const H=ovHistX(inv);
   let yv,mv,jv;
   /* Perf. du jour : cours en direct d'abord (même base que l'en-tête et le tableau des positions), historique seulement sans cours */
-  const dn=R.total-R.day,jl=R.anyLive?[R.day,dn>0?R.day/dn*100:0]:null;
+  const dn=R.valeur-R.day,jl=R.anyLive?[R.day,dn>0?R.day/dn*100:0]:null;
   if(H){yv=H.y;mv=H.m;jv=jl||H.j}else{yv=null;mv=null;jv=jl}
   const pl=inv>0?pnl/inv*100:0,pa=R.soldCost>0.005?real/R.soldCost*100:null,pd=ap>0?dv/ap*100:null,pf=tg>0?fees/tg*100:null;
   const dan=ans>=.25?dv/ans:dv,rc=val>0?uP(dan/val*100):'N/A',rk=inv>0?uP(dan/inv*100):'N/A',dam=ans>=.25?dv/ans:null;
@@ -1231,7 +1236,7 @@ function corrMat(items){
       h+=`<td style="text-align:center;padding:6px 8px;border-radius:6px;font-weight:700;background:${bg};color:#0f172a;min-width:40px">${i===j?'1':fv(v)}</td>`}
     h+='</tr>'}
   h+='</tbody></table></div>';
-  return h+`<div class="hint" style="margin:6px 4px">Corrélation des rendements quotidiens : rouge = les valeurs évoluent ensemble (risque concentré), vert = elles se compensent.${cnt?` Corrélation moyenne : <b>${fv(sum/cnt)}</b>.`:''}</div>`}
+  return h+`<div class="hint" style="margin:6px 4px">Rouge = les valeurs évoluent ensemble<br>Vert = elles se compensent${cnt?`<br>Corrélation moyenne : <b>${fv(sum/cnt)}</b>`:''}</div>`}
 function corrHTML(){
   const P=R.pos.filter(p=>p.open&&p.sh>1e-4&&p.tk);
   if(P.length<2)return'<div class="info">Il faut au moins deux positions actives pour calculer une corrélation.</div>';
@@ -1965,7 +1970,7 @@ function drawHis(v){
   const C=getC();if(!C){v.innerHTML=exp2('h1','📅 Historique des performances quotidienne',needHist())+exp2('h2','📅 Historique des performances mensuelles',needHist())+exp2('h3','📅 Historique des performances annuelles',needHist());setTimeout(ensureHist,0);return}
   const{D,V,F,RC,DC,AV,CI}=C,A=[];let cu=0;for(let i=0;i<D.length;i++){cu+=F[i];A.push(cu)}
   const inv=R.pos.filter(p=>p.open).reduce((x,p)=>x+p.inv,0),fb=inv>0?inv:1;
-  const row=i=>i<0?{v:0,a:0,r:0,d:0,act:0,iv:0}:{v:V[i],a:A[i],r:RC[i],d:DC[i],act:AV[i],iv:CI[i]};
+  const PCh=posChain(C),row=i=>i<0?{v:0,a:0,r:0,d:0,act:0,iv:0}:{v:V[i],a:A[i],r:RC[i],d:DC[i],act:AV[i],iv:CI[i]};
   const lastLE=ds=>{let j=-1;for(let i=0;i<D.length;i++){if(D[i]<=ds)j=i;else break}return j};
   const gain=(e,i)=>(e.act-e.iv)-(i.act-i.iv)+(e.r-i.r)+(e.d-i.d),base=i=>i.v>0?i.v:(i.a>0?i.a:fb);
   /* agrégats de transactions par jour / mois / année */
@@ -1977,20 +1982,20 @@ function drawHis(v){
   const dq=[];
   for(let i=0;i<D.length;i++){const e=row(i),p=i?row(i-1):row(-1),g=gain(e,p),x=ad[D[i]]||Z;
     if(Math.abs(g)<.01&&x.nb==0&&x.app==0)continue;
-    dq.push({k:D[i],lab:D[i].split('-').reverse().join('-'),nb:x.nb,real:e.r-p.r,lat:(e.act-e.iv)-(p.act-p.iv),div:e.d-p.d,perf:g/base(p)*100,val:e.act,ach:x.ach,vte:x.vte,fra:x.fra,app:x.app,sale:x.sale})}
+    dq.push({k:D[i],lab:D[i].split('-').reverse().join('-'),nb:x.nb,real:e.r-p.r,lat:(e.act-e.iv)-(p.act-p.iv),div:e.d-p.d,perf:PCh.ch(i-1,i),val:e.act,ach:x.ach,vte:x.vte,fra:x.fra,app:x.app,sale:x.sale})}
   dq.reverse();
   /* mensuel */
   const MOISF=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
   const mo=[],m0=D[0].slice(0,7),m1=D[D.length-1].slice(0,7);
   for(let y=+m0.slice(0,4),m=+m0.slice(5,7);;){const k=y+'-'+pad(m);if(k>m1)break;
-    const end=dstr(new Date(y,m,0)),st=k+'-01',f=lastLE(end),e=row(f),p=row(lastLE(addD(st,-1))),g=gain(e,p),x=am[k]||Z;
-    mo.push({lab:MOISF[m-1]+' '+y,nb:x.nb,real:e.r-p.r,lat:(e.act-e.iv)-(p.act-p.iv),div:e.d-p.d,perf:g/base(p)*100,val:e.act,ach:x.ach,vte:x.vte,fra:x.fra,app:x.app,sale:x.sale});
+    const end=dstr(new Date(y,m,0)),st=k+'-01',f=lastLE(end),pi=lastLE(addD(st,-1)),e=row(f),p=row(pi),g=gain(e,p),x=am[k]||Z;
+    mo.push({lab:MOISF[m-1]+' '+y,nb:x.nb,real:e.r-p.r,lat:(e.act-e.iv)-(p.act-p.iv),div:e.d-p.d,perf:PCh.ch(pi,f),val:e.act,ach:x.ach,vte:x.vte,fra:x.fra,app:x.app,sale:x.sale});
     if(++m>12){m=1;y++}}
   mo.reverse();
   /* annuel */
   const an=[],y0=+D[0].slice(0,4),y1=+D[D.length-1].slice(0,4),cy=new Date().getFullYear();
-  for(let y=y0;y<=y1;y++){const end=y==cy?dstr(new Date()):y+'-12-31',e=row(lastLE(y+'-12-31')),e2=row(lastLE(end)),p=row(lastLE((y-1)+'-12-31')),g=gain(e2,p),x=ay[y]||Z;
-    an.push({lab:String(y),nb:x.nb,real:e2.r-p.r,lat:(e2.act-e2.iv)-(p.act-p.iv),div:e2.d-p.d,perf:g/base(p)*100,val:e.act,ach:x.ach,vte:x.vte,fra:x.fra,app:x.app,sale:x.sale})}
+  for(let y=y0;y<=y1;y++){const end=y==cy?dstr(new Date()):y+'-12-31',e=row(lastLE(y+'-12-31')),ei=lastLE(end),pi=lastLE((y-1)+'-12-31'),e2=row(ei),p=row(pi),g=gain(e2,p),x=ay[y]||Z;
+    an.push({lab:String(y),nb:x.nb,real:e2.r-p.r,lat:(e2.act-e2.iv)-(p.act-p.iv),div:e2.d-p.d,perf:PCh.ch(pi,ei),val:e.act,ach:x.ach,vte:x.vte,fra:x.fra,app:x.app,sale:x.sale})}
   an.reverse();
   v.innerHTML=exp2('h1','📅 Historique des performances quotidienne',dq.length?hisTable(dq,'Jour','Valeur Actions Fin Jour'):'<div class="info">Pas encore assez d\'historique pour établir ce tableau.</div>')
     +exp2('h2','📅 Historique des performances mensuelles',hisTable(mo,'Mois','Valeur Actions Fin Mois'))

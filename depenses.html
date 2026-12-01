@@ -3601,10 +3601,10 @@ function epSerie(P){
    while(pi<pts.length&&pts[pi][0]<=d){px=pts[pi][1];pi++}
    if(q>1e-4)AV[i]+=q*px}});
  const A=[];let c=0;for(let i=0;i<n;i++){c+=BU[i]-IN[i];A.push(c)}
- /* gain de la période = variation de valeur − flux nets ; base = valeur de départ + flux pondérés par leur durée dans la période (les gros retraits ne faussent plus le %) */
+ /* performance des seuls fonds détenus (dividendes réinvestis inclus) : rendement quotidien chaîné, achats et ventes (retraits) neutralisés, le cash n'entre pas dans la base */
+ const rr=[],gg=[];for(let i=0;i<n;i++){const p=i?AV[i-1]:0,b=p+BU[i],x=AV[i]+IN[i]-BU[i]-p;gg.push(x);rr.push(b>.005?x/b:0)}
  const per=(lim,incl)=>{let j=-1;for(let i=0;i<n;i++)if(incl?days[i]<=lim:days[i]<lim)j=i;
-  const v0=j>=0?AV[j]:0,a0=j>=0?A[j]:0,T=n-1-j;let w=0;for(let i=j+1;i<n;i++)w+=(BU[i]-IN[i])*(n-1-i+.5)/T;
-  const gain=AV[n-1]-v0-(A[n-1]-a0),den=v0+w;return[gain,den>.5?gain/den*100:NaN]};
+  let m=1,g=0,k=0;for(let i=j+1;i<n;i++){m*=1+rr[i];g+=gg[i];k++}return[g,k?(m-1)*100:NaN]};
  const t=new Date(),y=t.getFullYear(),mo=String(t.getMonth()+1).padStart(2,"0");
  /* drawdown sur les seuls fonds détenus : achats et ventes neutralisés */
  let dd=null,cur=null;
@@ -3646,7 +3646,7 @@ function vOv(){
  </div></div></details>
  ${P.inc.length?`<div class="ovnote" style="margin-top:12px">⚠ Historique incomplet pour ${P.inc.map(r=>esc(supNm(r.nom))).join(", ")} : plus-value latente et montant investi sont calculés sans ces fonds. Ajoute les opérations manquantes pour les compléter.</div>`:""}
  ${partNote(P)}
- ${planTable()}`}
+`}
 /* Un versement placé dont les achats de fonds sont connus n'a pas sa propre ligne : seuls les investissements sont listés */
 function epLiens(){const M=D.mouvements_epargne||[],cov=new Set(),de=new Map();
  const V=(D.interessement||[]).map((v,i)=>({v,i})).filter(x=>x.v.date&&String(x.v.dest||"").startsWith("Placé"));
@@ -3759,7 +3759,7 @@ function epCorrMat(items){
       h+=`<td style="text-align:center;padding:6px 8px;border-radius:6px;font-weight:700;background:${bg};color:#0f172a;min-width:40px">${i===j?'1':fv(v)}</td>`}
     h+='</tr>'}
   h+='</tbody></table></div>';
-  return h+`<div class="hint" style="margin:6px 4px">Corrélation des rendements quotidiens : rouge = les valeurs évoluent ensemble (risque concentré), vert = elles se compensent.${cnt?` Corrélation moyenne : <b>${fv(sum/cnt)}</b>.`:''}</div>`}
+  return h+`<div class="hint" style="margin:6px 4px">Rouge = les valeurs évoluent ensemble<br>Vert = elles se compensent${cnt?`<br>Corrélation moyenne : <b>${fv(sum/cnt)}</b>`:''}</div>`}
 
 const EPH={};
 async function epCorrLoad(){
