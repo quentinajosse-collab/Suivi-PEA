@@ -125,6 +125,8 @@ select{border-radius:8px}
 .bar.act{background:rgba(127,127,127,.12)}
 #tip{position:fixed;display:none;z-index:60;pointer-events:none;max-width:250px;background:#0f172a;color:#fff;border-radius:10px;padding:8px 11px;font-size:.76rem;line-height:1.4;box-shadow:0 8px 24px rgba(15,23,42,.35)}
 #tip .tt{font-weight:800;margin-bottom:3px}
+.cv{position:relative;height:260px}canvas{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#xtip{font-family:Manrope,Inter,sans-serif;position:absolute;z-index:60;pointer-events:none;background:#0f172a;color:#fff;border-radius:6px;padding:8px 10px;font-size:13px;line-height:1.45;opacity:0;transition:opacity .1s;max-width:min(320px,90vw);left:0;top:0}
 #tip .tl{display:flex;justify-content:space-between;gap:14px}
 #tip .tc{margin-top:5px;padding-top:5px;border-top:1px solid rgba(255,255,255,.18);color:#cbd5e1}
 .hm{display:grid;grid-template-columns:30px repeat(12,minmax(0,1fr));gap:3px;font-size:.56rem;align-items:center}
@@ -2072,6 +2074,7 @@ if(new URLSearchParams(location.search).get("m")==="watchlist"){const src=docume
 </form></dialog>
 
 <input type="file" id="file" accept=".json,.xml,.xlsx,.xlsm" multiple class="hide">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
 if(window.__wl)throw new Error("module watchlist : script principal ignoré");
 "use strict";
@@ -2081,7 +2084,7 @@ const PAL=["#0284c7","#7c3aed","#0d9488","#f97316","#dc2626","#ca8a04","#db2777"
 const SEC={depenses:["Depenses","Depense"],recurrentes:["Recurrentes","Recurrente"],salaires:["Salaires","Salaire"],prets:["Prets","Pret"],interessement:["Interessements","Interessement"],groupes:["Groupes","Groupe"]};
 const NUM=new Set(["montant","net","brut","impot","capital","taux","duree","assurance","premiere_reelle"]);
 const VER="26.8-d",KEY="depenses_v1",FKEY="depenses_fold";
-const MOD=new URLSearchParams(location.search).get("m")||"",MODT={dep:["home","ana","rec"],immo:["cred","simbien"],epargne:["ov","pos","cla","sai","perf","his","int"],livrets:["liv","hst","lvi"],salaire:["sal","tax"],sante:["sante"]},TKEY="depenses_tab"+(MOD?"_"+MOD:""),TIDS=MODT[MOD]||["home","ana","rec","cred","simbien","sal","tax","int","ov","pos","cpt","ret","sante","data"];
+const MOD=new URLSearchParams(location.search).get("m")||"",MODT={dep:["home","ana","rec"],immo:["cred","simbien"],epargne:["ov","pos","int","cla","sai","perf","his"],livrets:["liv","hst","lvi"],salaire:["sal","tax"],sante:["sante"]},TKEY="depenses_tab"+(MOD?"_"+MOD:""),TIDS=MODT[MOD]||["home","ana","rec","cred","simbien","sal","tax","int","ov","pos","cpt","ret","sante","data"];
 let D=load(),tab=loadTab(),per="m:"+TODAY().slice(0,7),cust={a:"",b:""},gran="jour",q="",sens="Dépense";
 let FOLD=(()=>{try{return JSON.parse(localStorage.getItem(FKEY))||{}}catch(e){return{}}})();
 function load(){try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.depenses)return r}catch(e){}return{version:1,depenses:[],recurrentes:[],salaires:[],prets:[]}}
@@ -2638,14 +2641,17 @@ function vMvt(){
  const tv=sum(vers,"montant"),tr=sum(rets,"montant"),ys=[...new Set(vers.map(x=>x.date.slice(0,4)))].sort(),yr=[...new Set(rets.map(x=>x.date.slice(0,4)))].sort(),
   T=TODAY().slice(0,7),all=[...vers,...rets].map(x=>x.date.slice(0,7)).sort(),k0=(vers.length?vers.map(x=>x.date.slice(0,7)).sort():all)[0],k1=all[all.length-1]>T?all[all.length-1]:T;
  const mv={};vers.forEach(s=>{const k=s.date.slice(0,7);mv[k]=(mv[k]||0)+s.montant});
- const cum=[];let c=0;for(let k=k0;k<=k1;k=nextM(k)){c+=mv[k]||0;cum.push({l:mshort(k+"-01"),v:c,tip:tipHtml(cap(mlabel(k)),[tlc("Apports cumulés",eur2(c),"#06b6d4"),tlc("Versé ce mois",eur2(mv[k]||0),"#06b6d4")])})}
- const yser=(L,y0,col,lab)=>stackChart(y0.map(y=>{const l=L.filter(x=>x.date.startsWith(y)),t=sum(l,"montant");return{l1:y,segs:[{v:t,c:col}],tip:tipHtml(y,[tlc(lab,eur2(t),col),tlc("Opérations",l.length,col)])}}),{bw:64});
+ const T0m=TODAY(),dv={};vers.forEach(x=>{const k=x.date.slice(0,10);dv[k]=(dv[k]||0)+x.montant});
+ const cD=[],cV=[];{let c=0,cur=[...(vers.length?vers:rets)].map(x=>x.date.slice(0,10)).sort()[0];const lastD=[...vers,...rets].map(x=>x.date.slice(0,10)).sort().pop(),end=lastD>T0m?lastD:T0m;
+  for(;cur<=end;cur=addD(cur,1)){c+=dv[cur]||0;cD.push(cur);cV.push(c)}}
+ const ysum=(L,y)=>L.filter(x=>x.date.startsWith(y)).reduce((a,x)=>a+x.montant,0);
+ ecQ.push(()=>{ecApports("c4",cD,cV,"#06b6d4");ecBarsAp("c9",ys.map(String),ys.map(y=>ysum(vers,y)),"#06b6d4","Versements");if(rets.length)ecBarsAp("c10",yr.map(String),yr.map(y=>ysum(rets,y)),"#f87171","Retraits")});
  const syn=`<div class="dcard"><div class="mcols mc2">${omt("Total versé",oGE(tv),null,"cap")}${omt("Total retiré",oGE(tr),null,"cap")}</div></div>`;
  return pdfCard()
-  +exp2("ac","📈 Évolution des apports cumulés",areaChart(cum,{col:"#06b6d4"}))
-  +exp2("aa","📊 Versements par année",yser(vers,ys,"#06b6d4","Versements"))
+  +exp2("ac","📈 Évolution des apports cumulés",ecCv("c4",340))
+  +exp2("aa","📊 Versements par année",ecCv("c9",340))
   +(vers.length?exp2("ah","🗓️ Cartographie mensuelle des versements",heatG(vers.map(x=>({d:x.date,v:x.montant})),"8,145,178")):"")
-  +(rets.length?exp2("ra","📊 Retraits par année",yser(rets,yr,"#dc2626","Retraits"))+exp2("rh","🗓️ Cartographie mensuelle des retraits",heatG(rets.map(x=>({d:x.date,v:x.montant})),"220,38,38")):"")
+  +(rets.length?exp2("ra","📊 Retraits par année",ecCv("c10",340))+exp2("rh","🗓️ Cartographie mensuelle des retraits",heatG(rets.map(x=>({d:x.date,v:x.montant})),"220,38,38")):"")
   }
 function planStats(){
  const all=(D.interessement||[]).filter(s=>s.date),isP=s=>String(s.dest||"").startsWith("Placé"),pl=all.filter(isP),rt=(D.retraits_epargne||[]).map(r=>({...r,montant:+r.brut>0?+r.brut:+r.montant})),sv=D.solde_epargne||null,keys=EPF?[EPF]:["PEE","PERCO"];
@@ -2885,7 +2891,7 @@ function vSimBien(){
    :'<div class="d" style="margin:6px 14px 10px;white-space:normal">Renseigne ton salaire net avant impôts, ou ajoute des salaires dans Suivi Salaire.</div>')}
  return form+ov+cred+lo+en}
 /* Ordre des onglets : … Suivi Salaire · Prime · Simulateur d'impôts · Santé (tout à droite) · Données */
-const TABS=[["home","🏠","Vue d'ensemble",vHome],["ana","📊","Analyse",vAna],["rec","🧮","Simulation de dépenses",vRec],["cred","🏦","Suivi Crédit",vCred],["simbien","🧮","Simulateur de bien",vSimBien],["sal","💼","Suivi Salaire",vSal],["ov","🏠","Vue d'ensemble",vOv],["pos","📊","Positions",vPos],["cla","🏆","Classements",vCla],["sai","🗓️","Saisonnalité",vSai],["perf","📈","Performances & Indices",vPerf],["his","📅","Historique",vHis],["int","📜","Versements & retraits",vMvt],["ehs","🧾","Historique",vEhs],["tax","🧮","Simulateurs",()=>vSimSal()+vTax()],["sante","🩺","Santé",vSante],["data","🔄","Données",vData],["liv","🐖","Tableau de bord",vLiv],["hst","📜","Historique",vHst],["lvi","📝","Taux & intérêts",vLvi]];
+const TABS=[["home","🏠","Vue d'ensemble",vHome],["ana","📊","Analyse",vAna],["rec","🧮","Simulation de dépenses",vRec],["cred","🏦","Suivi Crédit",vCred],["simbien","🧮","Simulateur de bien",vSimBien],["sal","💼","Suivi Salaire",vSal],["ov","🏠","Vue d'ensemble",vOv],["pos","📊","Positions",vPos],["int","📜","Versements & retraits",vMvt],["cla","🏆","Classements",vCla],["sai","🗓️","Saisonnalité",vSai],["perf","📈","Performances & Indices",vPerf],["his","📅","Historique",vHis],["ehs","🧾","Historique",vEhs],["tax","🧮","Simulateurs",()=>vSimSal()+vTax()],["sante","🩺","Santé",vSante],["data","🔄","Données",vData],["liv","🐖","Tableau de bord",vLiv],["hst","📜","Historique",vHst],["lvi","📝","Taux & intérêts",vLvi]];
 /* Limite chaque liste et chaque tableau à 5 lignes visibles, le reste défile */
 function fitLists(){
  document.querySelectorAll(".lst").forEach(l=>{l.style.maxHeight="";if(!l.offsetParent)return;const k=l.children[5];if(k)l.style.maxHeight=(k.offsetTop+1)+"px"});
@@ -2934,7 +2940,7 @@ function epSel(cs){const C=[...new Set(cs.map(z=>z.split("|")[0]))].sort((a,b)=>
  return`<div class="card" style="margin-top:0"><div class="sh">🎁 Quel compte afficher ?</div>${C.length>1?`<label>Courtier</label><select id="epCour"><option value="all">Tous les courtiers (total)</option>${C.map(c=>`<option value="${esc(c)}"${c===UI.epc?" selected":""}>${esc(c)}${cs.filter(z=>z.startsWith(c+"|")).every(z=>epClosed(c,z.split("|")[1]))?" (clôturé)":""}</option>`).join("")}</select>`:""}${P.length>1?`<label>Type de compte</label><select id="epSel"><option value="all">Tous les types</option>${P.map(p=>`<option value="${p}"${p===UI.epp?" selected":""}>${p}${epClosed(UI.epc,p)?" (clôturé)":""}</option>`).join("")}</select>`:""}</div>`}
 try{UI.epp=localStorage.getItem("hub_ep_sel")||"all";UI.epc=localStorage.getItem("hub_ep_cour")||"all"}catch(e){}
 document.addEventListener("change",e=>{if(e.target.id==="epCour"){UI.epc=e.target.value;UI.epp="all"}else if(e.target.id==="epSel")UI.epp=e.target.value;else return;try{localStorage.setItem("hub_ep_sel",UI.epp);localStorage.setItem("hub_ep_cour",UI.epc)}catch(x){}render()});
-function render(){hideTip();const t=TABS.find(x=>x[0]===tab);
+function render(){hideTip();ecQ.length=0;const t=TABS.find(x=>x[0]===tab);
  let html;const cs=(MOD==="epargne"||!MOD)&&["ov","pos","cla","sai","perf","his","int","ehs"].includes(tab)?epComptes():[];
   if(cs.length>1){const C=[...new Set(cs.map(z=>z.split("|")[0]))];if(C.length===1)UI.epc=C[0];else if(UI.epc!=="all"&&!C.includes(UI.epc))UI.epc="all";
    if(UI.epc==="all")UI.epp="all";else if(UI.epp!=="all"&&!cs.includes(UI.epc+"|"+UI.epp))UI.epp="all";
@@ -2945,7 +2951,7 @@ function render(){hideTip();const t=TABS.find(x=>x[0]===tab);
  const nv=$("#nav"),sl=nv.scrollLeft;nv.style.display=TIDS.length>1?"":"none";nv.innerHTML=TABS.filter(x=>TIDS.includes(x[0])&&!(MOD==="dep"&&x[0]==="data")).map(x=>`<button data-t="${x[0]}" class="${x[0]===tab?"on":""}">${x[1]} ${x[2]}</button>`).join("");
  $("#topbar").innerHTML="";
  const on=nv.querySelector(".on");if(on)nv.scrollLeft=on.offsetLeft-(nv.clientWidth-on.offsetWidth)/2;else nv.scrollLeft=sl;
- $("#sub").textContent="v"+VER+" · "+D.depenses.length+" opérations";bind();sortTables();barSet();document.querySelectorAll(".sc[data-end]").forEach(e=>{e.scrollLeft=e.scrollWidth});fitLists()}
+ $("#sub").textContent="v"+VER+" · "+D.depenses.length+" opérations";bind();sortTables();barSet();document.querySelectorAll(".sc[data-end]").forEach(e=>{e.scrollLeft=e.scrollWidth});fitLists();ecRun()}
 function bind(){document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{if(b.dataset.t==="sal"&&tab!=="sal")salY=TODAY().slice(0,4);tab=b.dataset.t;saveTab();render();scrollTo(0,0)});
  document.querySelectorAll("[data-f]").forEach(h=>h.onclick=()=>{const c=h.parentElement,id=h.dataset.f;c.classList.toggle("fold");FOLD[id]=c.classList.contains("fold")?1:0;saveFold();hideTip();
   if(!FOLD[id]){c.querySelectorAll(".sc[data-end]").forEach(e=>{e.scrollLeft=e.scrollWidth})}fitLists()});
@@ -3472,6 +3478,98 @@ document.addEventListener("click",e=>{const m=e.target.closest&&e.target.closest
 addEventListener("scroll",ombClose,{passive:true,capture:true});
 UI.exc=UI.exc||new Set();
 const exp2=(k,t,b)=>`<details class="exp" data-ex="${k}"${UI.exc.has(k)?"":" open"}><summary>${t}</summary><div class="in">${b}</div></details>`;
+
+/* ---------- Graphiques Chart.js : exactement ceux du PEA (config reprise de pea.html) ---------- */
+var ecQ=[],ecCH={},ecCid=0;
+const ecNf=d=>new Intl.NumberFormat("fr-FR",{minimumFractionDigits:d,maximumFractionDigits:d}),
+ ecN=(v,d)=>ecNf(d).format(v).replace(/[\u202f\u00a0]/g," ").replace("\u2212","-"),
+ ecE=v=>v==null||!isFinite(v)?"N/A":ecN(v,2)+" \u20ac",
+ ecArr=v=>v>.005?"\u25b2":v<-.005?"\u25bc":"\u25ac",ecSg=v=>(v>=0?"+":"-")+ecN(Math.abs(v),2),ecPct=v=>ecArr(v)+" "+ecSg(v)+" %",
+ ecDayN=d=>Date.parse(d+"T00:00:00Z")/864e5,
+ ecFdd=n=>{const d=new Date(Math.round(n)*864e5);return pad2(d.getUTCDate())+"/"+pad2(d.getUTCMonth()+1)+"/"+d.getUTCFullYear()},
+ pad2=n=>String(n).padStart(2,"0"),
+ ecYTick=v=>ecN(v,0)+" \u20ac",
+ ecGridY={color:"#e2e8f0",lineWidth:c=>c.tick&&c.tick.value===0?2:1,borderDash:[2,3]};
+function ecTipEl(){let e=document.getElementById("xtip");if(!e){e=document.createElement("div");e.id="xtip";document.body.appendChild(e)}return e}
+const ecTip=fn=>({enabled:false,external:({chart,tooltip:t})=>{const e=ecTipEl();
+  if(t.opacity===0||!t.dataPoints||!t.dataPoints.length){e.style.opacity=0;return}
+  e.innerHTML=fn(t.dataPoints[0].dataIndex);const r=chart.canvas.getBoundingClientRect(),w=e.offsetWidth,h=e.offsetHeight;
+  let x=r.left+scrollX+t.caretX-w/2,y=r.top+scrollY+t.caretY-h-12;
+  x=Math.max(scrollX+4,Math.min(x,scrollX+innerWidth-w-4));if(y<scrollY+4)y=r.top+scrollY+t.caretY+16;
+  e.style.transform=`translate(${x}px,${y}px)`;e.style.opacity=1}}),
+ ecSpike={id:"spike",afterDatasetsDraw(c){const t=c.tooltip;if(!t||!t.opacity||!t._active||!t._active.length)return;const x=t._active[0].element.x,{ctx,chartArea:a}=c;
+  ctx.save();ctx.strokeStyle="#94a3b8";ctx.lineWidth=1;ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(x,a.top);ctx.lineTo(x,a.bottom);ctx.stroke();ctx.restore()}};
+function ecChart(id,cfg){if(ecCH[id])ecCH[id].destroy();const el=document.getElementById(id);if(!el||!window.Chart)return;
+ Chart.defaults.color="#334155";Chart.defaults.font.family="Manrope, Inter, sans-serif";
+ if((cfg.type=="line"||(cfg.type=="bar"&&(cfg.options||{}).indexAxis!="y"))&&!(cfg.plugins||[]).some(q=>q.id=="spike"))cfg.plugins=[...(cfg.plugins||[]),ecSpike];
+ ecCH[id]=new Chart(el,cfg)}
+function ecRun(){const q=ecQ.splice(0);q.forEach(f=>{try{f()}catch(e){}})}
+const ecCv=(id,h)=>`<div class="cv" style="height:${h}px"><canvas id="${id}"></canvas></div>`;
+/* Versements / retraits par année */
+function ecBarsAp(id,labels,vals,col,nom){
+ const lbl={id:"vlbl",afterDatasetsDraw(c){const{ctx}=c,m=c.getDatasetMeta(0);ctx.save();ctx.font="12px Manrope, Inter, sans-serif";ctx.fillStyle="#334155";ctx.textAlign="center";
+  m.data.forEach((b,i)=>{if(vals[i]>0)ctx.fillText(ecN(vals[i],0)+" \u20ac",b.x,b.y-6)});ctx.restore()}};
+ ecChart(id,{type:"bar",data:{labels,datasets:[{data:vals,backgroundColor:col,barPercentage:.65,categoryPercentage:1}]},plugins:[lbl],
+  options:{maintainAspectRatio:false,interaction:{intersect:false,mode:"index"},layout:{padding:{top:22,right:8}},
+   plugins:{legend:{display:false},tooltip:ecTip(i=>`<b>${labels[i]}</b><br><span style="color:${col}"><b>${nom} : ${ecE(vals[i])}</b></span>`)},
+   scales:{x:{grid:{display:false},border:{display:false}},y:{beginAtZero:true,grace:"8%",border:{display:false},grid:ecGridY,ticks:{callback:ecYTick,maxTicksLimit:6}}}}})}
+/* Apports cumulés (courbe en escalier, dégradé) */
+function ecApports(id,D,V,CY){
+ const fd=d=>d.slice(8)+"/"+d.slice(5,7)+"/"+d.slice(0,4);
+ ecChart(id,{type:"line",data:{labels:D.map(fd),datasets:[{data:V,stepped:"after",fill:"origin",borderColor:CY,borderWidth:3,pointRadius:0,pointHoverRadius:0,
+   backgroundColor:x=>{const a=x.chart.chartArea;if(!a)return CY+"2e";const g=x.chart.ctx.createLinearGradient(0,a.top,0,a.bottom);g.addColorStop(0,CY+"6b");g.addColorStop(1,CY+"00");return g}}]},
+  options:{maintainAspectRatio:false,interaction:{intersect:false,mode:"index",axis:"x"},layout:{padding:{right:8}},
+   plugins:{legend:{display:false},tooltip:ecTip(i=>`<b>${fd(D[i])}</b><br><span style="color:${CY}"><b>Apports cumul\u00e9s : ${ecE(V[i])}</b></span>`)},
+   scales:{x:{grid:{display:false},border:{display:false},ticks:{maxTicksLimit:5,maxRotation:0,callback:(_,i)=>`${D[i].slice(5,7)}/${D[i].slice(2,4)}`}},
+    y:{beginAtZero:true,border:{display:false},grid:ecGridY,ticks:{callback:ecYTick,maxTicksLimit:6}}}}})}
+/* Classements : barres horizontales, nom tronqu\u00e9 par la fin */
+const ecMc=document.createElement("canvas").getContext("2d");
+function ecRkCut(t,max,fs){t=String(t==null?"":t);if(!(max>30))return t;ecMc.font=fs+"px "+((window.Chart&&Chart.defaults.font.family)||"sans-serif");
+ if(ecMc.measureText(t).width<=max)return t;let lo=0,hi=t.length;
+ while(lo<hi){const m=(lo+hi+1)>>1;if(ecMc.measureText(t.slice(0,m).trimEnd()+"\u2026").width<=max)lo=m;else hi=m-1}
+ return t.slice(0,lo).trimEnd()+"\u2026"}
+function ecRkBar(id,labels,vals,col,txt,tip){
+ const mx=Math.max(...vals.map(Math.abs))||1,fs=innerWidth<=640?10:11;
+ const lb={id:"rklbl",afterDatasetsDraw(c){const{ctx}=c,m=c.getDatasetMeta(0);ctx.save();ctx.font=fs+"px Manrope, Inter, sans-serif";ctx.fillStyle=col;ctx.textAlign="left";ctx.textBaseline="middle";
+  m.data.forEach((b,i)=>ctx.fillText(txt[i],b.x+4,b.y));ctx.restore()}};
+ ecChart(id,{type:"bar",data:{labels,datasets:[{data:vals.map(Math.abs),backgroundColor:col,barPercentage:.74,categoryPercentage:1}]},plugins:[lb],
+  options:{indexAxis:"y",maintainAspectRatio:false,interaction:{intersect:false,mode:"index",axis:"y"},layout:{padding:{left:2,right:56,top:6,bottom:6}},
+   plugins:{legend:{display:false},tooltip:ecTip(tip)},
+   scales:{x:{display:false,min:0,max:mx*1.25,grid:{display:false}},y:{grid:{display:false},border:{color:"#e2e8f0"},ticks:{font:{size:fs},autoSkip:false,color:"#334155",callback(v){return ecRkCut(this.getLabelForValue(v),this.chart.width*.42,fs)}}}}}})}
+const ecRkCv=(id,n)=>ecCv(id,Math.max(220,34*n+40));
+/* Saisonnalit\u00e9 : plus-values act\u00e9es */
+function ecSaiBar(id,labels,vals,cnt){
+ const mx=Math.max(...vals),mn=Math.min(...vals),sp=mx!=mn?mx-mn:Math.max(Math.abs(mx),1),pd_=sp*.18,
+  top=mx>0?mx+pd_:pd_*.4,bot=mn<0?mn-pd_:-pd_*.4,col=vals.map(x=>x>=0?"#0d9488":"#ef4444"),bd=vals.map(x=>x>=0?"#0f766e":"#dc2626");
+ const zl={id:"zl",afterDatasetsDraw(c){const{ctx,chartArea:a,scales:{y}}=c;if(0<y.min||0>y.max)return;const py=y.getPixelForValue(0);ctx.save();ctx.strokeStyle="#e2e8f0";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(a.left,py);ctx.lineTo(a.right,py);ctx.stroke();ctx.restore()}};
+ ecChart(id,{type:"bar",data:{labels,datasets:[{data:vals,backgroundColor:col,borderColor:bd,borderWidth:1,barPercentage:.77,categoryPercentage:1}]},plugins:[zl],
+  options:{maintainAspectRatio:false,interaction:{intersect:false,mode:"index",axis:"x"},layout:{padding:{top:20,right:10,bottom:10,left:10}},
+   plugins:{legend:{display:false},tooltip:ecTip(i=>`<span style="color:${vals[i]>=0?"#16a34a":"#dc2626"}"><b>${ecE(vals[i])}</b></span><br>${cnt[i]} vente(s) act\u00e9e(s)`)},
+   scales:{x:{offset:true,grid:{display:true,offset:false,color:"#e2e8f0",borderDash:[2,3],drawTicks:false},border:{display:false},ticks:{autoSkip:false,minRotation:0,maxRotation:90,font:{size:10},color:"#475569",padding:6}},
+    y:{min:bot,max:top,title:{display:true,text:"Plus-value act\u00e9e (\u20ac)",color:"#334155",font:{size:13}},border:{color:"#cbd5e1",display:false},grid:{color:"#e2e8f0",borderDash:[2,3]},
+     ticks:{includeBounds:false,maxTicksLimit:7,callback:v=>Math.abs(v)>=1000?String(parseFloat((v/1000).toFixed(2))).replace(".",",")+"k":String(v).replace(".",","),color:"#334155"}}}}})}
+/* Performance compar\u00e9e (%) : portefeuille et indices */
+function ecPerfChart(id,dates,ser,names,colOf,fin,val){
+ const nn=dates.length,pas=Math.max(1,Math.ceil(nn/400)),keep=[];for(let i=0;i<nn;i+=pas)keep.push(i);if(keep[keep.length-1]!=nn-1)keep.push(nn-1);
+ const xs=keep.map(i=>ecDayN(dates[i])),fut=xs[xs.length-1]+3,srt=names.map(k=>[k,fin[k]]).sort((a,b)=>b[1]-a[1]),pos={};let lv=null,st=0;
+ srt.forEach(([k,x])=>{st=lv!==null&&Math.abs(x-lv)<8?(st+1)%4:0;pos[k]=["mr","tr","br","tc"][st];lv=x});
+ const ds=names.map(k=>{const c=colOf(k),w=k==="Mon Portefeuille"?2.5:1.5,ys=keep.map(i=>Math.round(ser[k][i]*100)/100);
+  return{label:k,borderColor:c,borderWidth:w,pointRadius:0,pointHoverRadius:0,tension:0,data:[...xs.map((x,j)=>({x,y:ys[j]})),{x:fut,y:Math.round(fin[k]*100)/100}]}});
+ const plug={id:"pfx",afterDatasetsDraw(ch){const{ctx,chartArea:a,scales:{x:X,y:Y}}=ch;ctx.save();
+  if(0>=Y.min&&0<=Y.max){const py=Y.getPixelForValue(0);ctx.strokeStyle="#64748b";ctx.lineWidth=1.5;ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(a.left,py);ctx.lineTo(a.right,py);ctx.stroke();ctx.setLineDash([]);
+   ctx.fillStyle="#64748b";ctx.font="12px Manrope, Inter, sans-serif";ctx.textAlign="right";ctx.textBaseline="top";ctx.fillText("0%",a.right-2,py+3)}
+  ds.forEach((d,i)=>{const pt=d.data[d.data.length-1],px=X.getPixelForValue(pt.x),py=Y.getPixelForValue(pt.y),k=names[i],p=pos[k],tx=`${ecArr(fin[k])} ${ecSg(fin[k])}%`;
+   ctx.fillStyle=d.borderColor;ctx.font="bold 12px Manrope, Inter, sans-serif";ctx.textBaseline="middle";ctx.textAlign=p=="tc"?"center":"left";
+   ctx.fillText(tx,p=="tc"?px:px+5,p=="tr"?py-10:p=="br"?py+10:p=="tc"?py-12:py)});ctx.restore()}};
+ const tip={enabled:false,external:({chart,tooltip:t})=>{const e=ecTipEl();if(t.opacity===0||!t.dataPoints||!t.dataPoints.length){e.style.opacity=0;return}
+  const i=t.dataPoints[0].dataIndex,x=ds[0].data[i].x;
+  e.innerHTML=`<div style="margin-bottom:2px">${ecFdd(x)}</div>`+ds.map(d=>{const y=d.data[i].y,c=y>=0?"#4ade80":"#f87171";return`<span style="color:${c}"><b>${esc(d.label)}</b><br>${d.label=="Mon Portefeuille"?"Valorisation : "+ecE(val(i<keep.length?keep[i]:nn-1))+"<br>":""}Performance : ${ecPct(y)}</span>`}).join("<br>");
+  const r=chart.canvas.getBoundingClientRect(),w=e.offsetWidth,h=e.offsetHeight;let px=r.left+scrollX+t.caretX+14,py=r.top+scrollY+t.caretY-h/2;
+  if(px+w>scrollX+innerWidth-4)px=r.left+scrollX+t.caretX-w-14;px=Math.max(scrollX+4,px);py=Math.max(scrollY+4,py);e.style.transform=`translate(${px}px,${py}px)`;e.style.opacity=1}};
+ ecChart(id,{type:"line",data:{datasets:ds},plugins:[plug],options:{maintainAspectRatio:false,animation:false,interaction:{intersect:false,mode:"index",axis:"x"},layout:{padding:{right:72,top:10,bottom:8,left:8}},
+  plugins:{legend:{display:false},tooltip:tip},
+  scales:{x:{type:"linear",min:xs[0],max:fut+10,grid:{color:"#e2e8f0",borderDash:[2,3]},border:{color:"#cbd5e1"},ticks:{maxTicksLimit:10,minRotation:45,maxRotation:45,callback:x=>ecFdd(x),color:"#334155"}},
+   y:{grid:{color:"#e2e8f0",borderDash:[2,3]},border:{display:false},ticks:{callback:x=>ecN(x,0),color:"#334155"}}}}})}
 document.addEventListener("toggle",e=>{const d=e.target;if(d&&d.dataset&&d.dataset.ex){if(d.open)UI.exc.delete(d.dataset.ex);else UI.exc.add(d.dataset.ex)}},true);
 const ZERO_RE=/^[▬▲▼\s+\-−]*0+([,.]0+)?\s*(€|%)?$/;
 function dashV(v,eq){const t=String(v==null?"":v).trim();if(v==null||["","N/A","nan","NaN","None"].includes(t))return"-";if(!ZERO_RE.test(t))return v;return eq?"= "+t.replace(/^[▬▲▼\s+\-−]+/,""):"-"}
@@ -3811,8 +3909,9 @@ const clF=v=>isFinite(v)?(v>=0?"+":"−")+Math.abs(v).toLocaleString("fr-FR",{mi
  clSbs=(l,r)=>`<div class="cl2"><div>${l}</div><div>${r}</div></div>`,clT=t=>`<p style="margin:10px 0 4px"><b>${t}</b></p>`;
 function clBars(rows,key,isPct,col,lbl,tip){rows=rows.filter(r=>col==="#16a34a"?r[key]>0:r[key]<0);
  if(!rows.length)return'<p class="d">Rien à afficher pour le moment.</p>';
- const mx=Math.max(...rows.map(r=>Math.abs(r[key])),1e-9);
- return rows.map(r=>`<div class="cbar"><div class="n" title="${esc(tip(r))}">${esc(lbl(r))}</div><div class="t"><i style="width:${(Math.abs(r[key])/mx*100).toFixed(1)}%;background:${col}"></i></div><b style="color:${col}">${isPct?clF(r[key]):oDE(r[key])}</b></div>`).join("")}
+ const id="rk"+(++ecCid);
+ ecQ.push(()=>ecRkBar(id,rows.map(lbl),rows.map(r=>r[key]),col,rows.map(r=>isPct?clF(r[key]):ecE(r[key])),i=>`<b>${esc(lbl(rows[i]))}</b><br>${esc(tip(rows[i]))}`));
+ return ecRkCv(id,rows.length)}
 function clSec(rows,tb,tw,ptit,lbl,tip){const top=(k,b)=>rows.filter(r=>isFinite(r[k])).sort((x,y)=>b?y[k]-x[k]:x[k]-y[k]).slice(0,10),
  blk=(k,p)=>clSbs(clT(tb)+clBars(top(k,1),k,p,"#16a34a",lbl,tip),clT(tw)+clBars(top(k,0),k,p,"#dc2626",lbl,tip));
  return`<h4>${ptit} (en €)</h4>`+blk("pnl",0)+'<hr style="border:0;border-top:1px solid var(--line,#e2e8f0);margin:14px 0">'+`<h4>${ptit} (en %)</h4>`+blk("imp",1)}
@@ -3827,7 +3926,8 @@ function vCla(){
  else{const pl=sl.filter(x=>x.g>0).reduce((a,x)=>a+x.g,0),ml=sl.filter(x=>x.g<0).reduce((a,x)=>a+x.g,0),
   G=[...sl.filter(x=>x.g>0)].sort((x,y)=>y.g-x.g).slice(0,10),Pt=[...sl.filter(x=>x.g<0)].sort((x,y)=>x.g-y.g).slice(0,10),
   lbl=x=>x.nom+" · "+fdy(x.date),tip=x=>`${x.nom} · ${fdy(x.date)} · ${oDE(x.g)}${isFinite(x.pct)?" ("+clF(x.pct)+")":""}`,
-  col=(arr,c)=>arr.length?arr.map(x=>`<div class="cbar"><div class="n" title="${esc(tip(x))}">${esc(lbl(x))}</div><div class="t"><i style="width:${(Math.abs(x.g)/Math.max(...arr.map(y=>Math.abs(y.g)))*100).toFixed(1)}%;background:${c}"></i></div><b style="color:${c}">${oDE(x.g)}</b></div>`).join(""):'<p class="d">Rien à afficher pour le moment.</p>',
+  col=(arr,c)=>{if(!arr.length)return'<p class="d">Rien à afficher pour le moment.</p>';const id="rk"+(++ecCid);
+   ecQ.push(()=>ecRkBar(id,arr.map(x=>x.nom),arr.map(x=>x.g),c,arr.map(x=>ecE(x.g)),k=>`<b>${esc(arr[k].nom)}</b><br>${esc(fdy(arr[k].date))}<br>${ecE(arr[k].g)}${isFinite(arr[k].pct)?" ("+clF(arr[k].pct)+")":""}`));return ecRkCv(id,arr.length)},
   tc=(t,v,c)=>`<div class="dcard"><div class="mcols mc2">${omt(t,`<span style="color:${c}">${oDE(v)}</span>`,null,"cap")}</div></div>`;
   b=clSbs(tc("Total des plus-values actées",pl,"#16a34a")+clT("📈 Top 10 des meilleures ventes")+col(G,"#16a34a"),tc("Total des moins-values actées",ml,"#dc2626")+clT("📉 Top 10 des pires ventes")+col(Pt,"#dc2626"))}
  h+=exp2("cs","🎯 Meilleures et pires ventes réalisées",b);
@@ -3862,19 +3962,6 @@ async function epIdxLoad(from){
 /* aligne une série d'indice sur des dates : dernier cours connu, fenêtre [a,b] */
 function epAlign(sr,a,b,dates){if(!sr)return null;const w=[];sr.d.forEach((d,i)=>{if(d>=a&&d<=b&&sr.c[i]!=null)w.push([String(d).slice(0,10),sr.c[i]])});if(!w.length)return null;
  let j=-1;return dates.map(d=>{while(j+1<w.length&&w[j+1][0]<=d)j++;return j>=0?w[j][1]:w[0][1]})}
-function epLineChart(dates,ser,names,colOf,fin){
- const W=360,Hh=300,L=44,Rr=64,T=14,B=34,xs=dates.map(d=>Date.parse(d+"T00:00:00Z")/864e5),nn=dates.length,
-  step=Math.max(1,Math.ceil(nn/180)),keep=[];for(let i=0;i<nn;i+=step)keep.push(i);if(keep[keep.length-1]!==nn-1)keep.push(nn-1);
- let mn=0,mx=0;names.forEach(k=>ser[k].forEach(v=>{if(v<mn)mn=v;if(v>mx)mx=v}));if(mx-mn<1){mx+=.5;mn-=.5}
- const pd=(mx-mn)*.08;mx+=pd;mn-=pd;
- const x0=xs[0],x1=xs[nn-1],X=x=>L+(x-x0)/((x1-x0)||1)*(W-L-Rr),Y=v=>T+(mx-v)/(mx-mn)*(Hh-T-B),pc=v=>(v<0?"−":"")+Math.abs(v).toFixed(Math.abs(v)>=10?0:1).replace(".",",")+"%";
- let gl="";
- for(let j=0;j<=4;j++){const v=mn+(mx-mn)*j/4,y=Y(v);gl+=`<line x1="${L}" x2="${W-Rr}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="2 3"/><text x="${L-5}" y="${(y+3).toFixed(1)}" text-anchor="end" font-size="9" fill="#475569">${pc(v)}</text>`}
- if(mn<0&&mx>0)gl+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" stroke="#64748b" stroke-width="1.3" stroke-dasharray="6 4"/>`;
- for(let t=0;t<=4;t++){const i=Math.round((nn-1)*t/4),d=dates[i];gl+=`<text x="${X(xs[i]).toFixed(1)}" y="${Hh-B+16}" text-anchor="${t==0?"start":t==4?"end":"middle"}" font-size="9" fill="#475569">${d.slice(8)}/${d.slice(5,7)}/${d.slice(2,4)}</text>`}
- let ln="";names.forEach(k=>{ln+=`<polyline fill="none" stroke="${colOf(k)}" stroke-width="${k==="Mon Portefeuille"?2.6:1.6}" stroke-linejoin="round" points="${keep.map(i=>X(xs[i]).toFixed(1)+","+Y(ser[k][i]).toFixed(1)).join(" ")}"/>`});
- let last=-1e9,lb="";[...names].sort((a,b)=>fin[b]-fin[a]).forEach(k=>{const y=Math.max(Y(fin[k]),last+11);last=y;lb+=`<text x="${(W-Rr+5).toFixed(1)}" y="${(y+3).toFixed(1)}" font-size="9.5" font-weight="700" fill="${colOf(k)}">${fin[k]>=0?"+":""}${pc(fin[k])}</text>`});
- return`<svg width="100%" viewBox="0 0 ${W} ${Hh}" style="max-width:680px;display:block;margin:6px auto 0">${gl}${ln}${lb}</svg>`}
 function vPerf(){
  const P=posEp(),X=epSerie(P),T0=TODAY(),P2=UI.pf2=UI.pf2||{per:"Tout l'historique",d1:"",d2:""},ui=UI.pidx=UI.pidx||[];
  const wrap=(a,b)=>pdfCard()+exp2("epg","📈 Graphique de Performance Comparée (%)",a)+(b==null?"":exp2("epc","⚖️ Comparateur de performance du portefeuille par rapport aux indices",b)),
@@ -3910,7 +3997,7 @@ function vPerf(){
  h+=`<div style="margin:12px 0 4px;font-weight:800">⚙️ Sélection des indices à comparer</div><div style="display:flex;flex-wrap:wrap;gap:6px">${EPINDS.map(([k,,c])=>`<button type="button" data-pidx="${esc(k)}" style="padding:6px 10px;border-radius:999px;border:1px solid ${c};font-size:.78rem;font-weight:700;${sel.includes(k)?`background:${c};color:#fff`:`background:transparent;color:${c}`}">${esc(k)}</button>`).join("")}</div>`;
  if(sel.length&&!url)h+=warn("Renseigne le lien du script de cours pour afficher les indices.");
  else if(sel.length&&!Object.keys(EPI.h).length)h+=warn(EPI.busy?"Chargement de l’historique des indices…":"Historique des indices indisponible pour le moment.");
- h+=epLineChart(dates,ser,names,colOf,fin);
+ h+=ecCv("c5",380);ecQ.push(()=>ecPerfChart("c5",dates,ser,names,colOf,fin,k=>AV[sub[k]]));
  const th="padding:6px 4px;font-size:min(.68rem,2.7vw);font-weight:700;color:#64748b;text-align:right;white-space:nowrap;",td="padding:6px 4px;font-size:min(.78rem,3.1vw);text-align:right;white-space:nowrap;border-top:1px solid #f1f5f9;",
   fnv=(k,x)=>x==null||isNaN(x)?"–":Math.round(x).toLocaleString("fr-FR")+(k==="Mon Portefeuille"?" €":""),sd=d=>d.slice(8)+"/"+d.slice(5,7)+"/"+d.slice(2,4);
  h+=`<div class="tw"><table class="rc" style="width:100%"><thead><tr><th style="${th}text-align:left">Indice</th><th style="${th}">${sd(gd)}</th><th style="${th}">${sd(gf)}</th><th style="${th}">Perf.</th></tr></thead><tbody>`
@@ -3966,19 +4053,7 @@ function vHis(){
  return all(dq.length?hisTblEp(dq,"Jour","Valeur Fonds Fin Jour"):none,hisTblEp(mo,"Mois","Valeur Fonds Fin Mois"),hisTblEp(an,"Année","Valeur Fonds Fin Année"))}
 document.addEventListener("change",e=>{const t=e.target;if(t&&t.dataset&&t.dataset.clp!==undefined){UI.clp=t.value;render()}});
 /* ---------- Épargne salariale : onglet Saisonnalité (plus-values actées ; même structure que le PEA, sans tranche horaire) ---------- */
-function sbChart(lab,vals,cnt,tt){
- const W=360,Hh=250,L=44,Rr=8,T=22,B=34,mx=Math.max(...vals,0),mn=Math.min(...vals,0),top=mx>0?mx*1.18:0,bot=mn<0?mn*1.18:0,sp=(top-bot)||1,
-  Y=v=>T+(top-v)/sp*(Hh-T-B),n=vals.length,cell=(W-L-Rr)/n,bw=Math.min(cell*.74,46),kk=v=>Math.abs(v)>=1000?(v/1000).toFixed(1).replace(".",",")+"k":String(Math.round(v)),
-  fs=n>8?8.5:9.5;
- let gl="",bs="",lb="",zn="";
- for(let j=0;j<=4;j++){const v=bot+sp*j/4,y=Y(v);gl+=`<line x1="${L}" x2="${W-Rr}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="2 3"/><text x="${L-5}" y="${(y+3).toFixed(1)}" text-anchor="end" font-size="9" fill="#64748b">${kk(v)}</text>`}
- gl+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" stroke="#94a3b8" stroke-width="1.5"/>`;
- vals.forEach((v,i)=>{const cx=L+i*cell+cell/2,y0=Y(0),y1=Y(v),hh=Math.max(Math.abs(y1-y0),v?1.5:0),c=v>=0?"#0d9488":"#ef4444";
-  bs+=`<rect x="${(cx-bw/2).toFixed(1)}" y="${Math.min(y0,y1).toFixed(1)}" width="${bw.toFixed(1)}" height="${hh.toFixed(1)}" rx="2" fill="${c}"/>`;
-  if(v)bs+=`<text x="${cx.toFixed(1)}" y="${(v>=0?y1-4:y1+11).toFixed(1)}" text-anchor="middle" font-size="${fs}" font-weight="700" style="fill:var(--txt)">${kk(v)}</text>`;
-  lb+=`<text x="${cx.toFixed(1)}" y="${Hh-B+16}" text-anchor="middle" font-size="${fs}" fill="#475569">${esc(lab[i])}</text>`;
-  zn+=`<rect class="hz" x="${(L+i*cell).toFixed(1)}" y="0" width="${cell.toFixed(1)}" height="${Hh}" data-tip="${esc(tipHtml(lab[i],[tlc("Plus-value actée",oDE(v),v>=0?"#0d9488":"#ef4444"),tlc("Ventes",cnt[i]+" vente"+(cnt[i]>1?"s":""),"#64748b")]))}"/>`});
- return`<div class="ch"><div class="sc fit"><svg width="100%" viewBox="0 0 ${W} ${Hh}" style="max-width:640px;display:block;margin:0 auto">${gl}${bs}${lb}${zn}</svg></div></div>`}
+function sbChart(lab,vals,cnt){const id="sa"+(++ecCid);ecQ.push(()=>ecSaiBar(id,lab,vals,cnt));return ecCv(id,380)}
 function vSai(){
  const P=posEp(),sl=(P.ventes||[]).filter(v=>v.date),none='<div class="ovnote">Aucune vente enregistrée pour le moment.</div>',
   dt=d=>new Date(String(d).slice(0,10)+"T12:00:00"),
