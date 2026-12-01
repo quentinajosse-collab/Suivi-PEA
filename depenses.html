@@ -679,9 +679,9 @@ function render0(){
   R.sort((a,b)=>{const x=key(a),y=key(b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return-1;return(x<y?-1:x>y?1:0)*SORT.d});
   if(!R0.length&&!G.length){$('#tb').innerHTML=`<tr><td colspan="2" class="empty">Ta watchlist est vide. Ajoute une première valeur.</td></tr>`;return}
   if(Q&&!R.length){$('#tb').innerHTML=`<tr><td colspan="2" class="empty">Aucune valeur ne correspond à « ${esc($('#q').value.trim())} ».</td></tr>`;return}
-  const GSg=()=>LS.g('wl_gsort')||{},srt=(L,k)=>{const s=GSg()['*'];if(!s)return L;const kf=r=>s.k==='nom'?String(r.nom).toLowerCase():s.k==='sc'?SCget(r.ticker):r.pct;return L.slice().sort((a,b)=>{const x=kf(a),y=kf(b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return-1;return(x<y?-1:x>y?1:0)*s.d})},
-  GSL=k=>{const s=GSg()['*'];return s?(s.k==='sc'?'Note ↓':s.k==='nom'?'A–Z':s.d>0?'Var ↑':'Var ↓'):'⇅'},
-  gsb=k=>`<span class="gs${GSg()['*']?' on':''}" data-gs="${esc(k)}" title="Trier : note, A–Z, variation">${GSL(k)}</span>`;
+  const GSg=()=>{const o=LS.g('wl_gsort')||{};if(o['*']&&o['*'].k==='nom')delete o['*'];return o},srt=(L,k)=>{const s=GSg()['*'];if(!s)return L;const kf=r=>s.k==='nom'?String(r.nom).toLowerCase():s.k==='sc'?SCget(r.ticker):r.pct;return L.slice().sort((a,b)=>{const x=kf(a),y=kf(b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return-1;return(x<y?-1:x>y?1:0)*s.d})},
+  GSL=k=>{const s=GSg()['*'];return s?(s.k==='sc'?'Note ↓':s.d>0?'Var ↑':'Var ↓'):'⇅'},
+  gsb=k=>`<span class="gs${GSg()['*']?' on':''}" data-gs="${esc(k)}" title="Trier : note, variation">${GSL(k)}</span>`;
   const line=(r,i)=>`<tr${i%2?' class="z"':''} data-tk="${esc(r.ticker)}"><td><div class="nm"><span class="scl">${scBadge(r.ticker)}</span><b>${esc(r.nom)}</b>${isDelayed(r.ticker)?'<span title="Cours différé de 15 min" style="color:var(--mute);font-size:10px">⏱</span>':''}<span class="alx">${alBadges(r.ticker)}</span></div></td><td>${priceCell(r)}</td></tr>`;
   if(VIEW!=='grp'){const f=r=>VIEW==='sec'?(secOf(r.ticker)||'Secteur inconnu'):zoneOf(r.ticker),K=[...new Set(R.map(f))].sort((a,b)=>a.localeCompare(b,'fr'));
     $('#tb').innerHTML=K.map(g=>{const L=R.filter(r=>f(r)===g),k=VIEW+':'+g,c=Q?false:!!COLL[k];return`<tr class="gh" data-g="${esc(k)}"><td colspan="2"><span class="gt">${c?'▸':'▾'}</span>${esc(g)} <small>· ${L.length}</small>${gsb(k)}</td></tr>`+(c?'':srt(L,k).map(line).join(''))}).join('');return}
@@ -689,7 +689,7 @@ function render0(){
   if(groups.length===1&&groups[0][0]===''){$('#tb').innerHTML=R.map(line).join('');return}
   $('#tb').innerHTML=groups.map(([g,L])=>{const c=Q?false:!!COLL[g||'_'];return`<tr class="gh" data-g="${esc(g||'_')}"><td colspan="2"><span class="gt">${c?'▸':'▾'}</span>${esc(g||'Sans groupe')} <small>· ${L.length}</small>${g?'<span class="gm" title="Gérer le groupe">⚙</span>':''}${gsb(g||'_')}</td></tr>`+(c?'':srt(L,g||'_').map(line).join(''))}).join('')}
 $('#q').oninput=e=>{Q=qn(e.target.value);render()};
-$('#tb').addEventListener('click',e=>{const b=e.target.closest('.gs');if(!b)return;e.stopPropagation();const g='*',S=LS.g('wl_gsort')||{},o=S[g],CY=[null,{k:'sc',d:-1},{k:'nom',d:1},{k:'pct',d:-1},{k:'pct',d:1}],n=CY.findIndex(x=>(!x&&!o)||(x&&o&&x.k===o.k&&x.d===o.d)),nx=CY[(n+1)%CY.length];if(nx)S[g]=nx;else delete S[g];LS.s('wl_gsort',S);render()},true);
+$('#tb').addEventListener('click',e=>{const b=e.target.closest('.gs');if(!b)return;e.stopPropagation();const g='*',S=LS.g('wl_gsort')||{},o=S[g]&&S[g].k==='nom'?null:S[g],CY=[null,{k:'sc',d:-1},{k:'pct',d:-1},{k:'pct',d:1}],n=CY.findIndex(x=>(!x&&!o)||(x&&o&&x.k===o.k&&x.d===o.d)),nx=CY[(n+1)%CY.length];if(nx)S[g]=nx;else delete S[g];LS.s('wl_gsort',S);render()},true);
 $('#th').onclick=e=>{const th=e.target.closest('th');if(!th)return;const k=th.dataset.s;SORT=SORT.k===k?{k,d:-SORT.d}:{k,d:k==='nom'?1:-1};render()};
 $('#tb').onclick=e=>{const gh=e.target.closest('tr.gh');if(gh){const k=gh.dataset.g;if(VIEW==='grp'&&k!=='_'&&!e.target.closest('.gt')){openGroup(k);return}const C=LS.g('wl_coll')||{};C[k]=!C[k];LS.s('wl_coll',C);render();return}const tr=e.target.closest('tr[data-tk]');if(tr)openChart(tr.dataset.tk)};
 
@@ -3743,6 +3743,43 @@ function claEp(P){
  const Td=dashRow(T,cols,EQ);Td[0]="";
  return(P.inc.length?`<div class="ovnote" style="margin-top:0">⚠ Historique incomplet pour ${P.inc.map(r=>esc(supNm(r.nom))).join(", ")} : leur plus-value latente n'est pas comptée dans le classement.</div>`:"")
   +peaTable(cols,rows.map(r=>dashRow(r,cols,EQ)),{cell:(c,v)=>FL.includes(c)?perfCell(v):"",sticky:"Nom",total:Td,maxH:386})+'<div class="d" style="margin:6px 4px">Les dividendes réinvestis sont déjà inclus dans le gain latent (parts reçues sans coût d\'achat) : ils ne sont pas ajoutés une seconde fois au gain total.</div>'}
+function epCorrMat(items){
+  const RT=items.map(it=>{const m=new Map();for(let i=1;i<it.d.length;i++)if(it.c[i-1]>0&&it.c[i]>0)m.set(it.d[i],it.c[i]/it.c[i-1]-1);return m});
+  const cor=(a,b)=>{const x=[],y=[];a.forEach((v,d)=>{if(b.has(d)){x.push(v);y.push(b.get(d))}});const n=x.length;if(n<20)return null;
+    const mx=x.reduce((s,v)=>s+v,0)/n,my=y.reduce((s,v)=>s+v,0)/n;let sxy=0,sxx=0,syy=0;for(let i=0;i<n;i++){const dx=x[i]-mx,dy=y[i]-my;sxy+=dx*dy;sxx+=dx*dx;syy+=dy*dy}
+    return sxx>0&&syy>0?sxy/Math.sqrt(sxx*syy):null};
+  const cut=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s,fv=v=>v.toFixed(2).replace('.',','),n=items.length;let sum=0,cnt=0;
+  const th='style="padding:4px 6px;font-weight:700;white-space:nowrap;text-align:center"';
+  let h=`<div style="overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px"><table style="border-collapse:separate;border-spacing:2px;font-size:.72rem"><thead><tr><th></th>${items.map(it=>`<th ${th} title="${esc(it.n)}">${esc(cut(it.n,9))}</th>`).join('')}</tr></thead><tbody>`;
+  for(let i=0;i<n;i++){h+=`<tr><th style="padding:4px 6px;font-weight:700;white-space:nowrap;text-align:left;max-width:110px;overflow:hidden;text-overflow:ellipsis" title="${esc(items[i].n)}">${esc(cut(items[i].n,14))}</th>`;
+    for(let j=0;j<n;j++){let v=i===j?1:cor(RT[i],RT[j]);
+      if(v==null){h+='<td style="text-align:center;padding:6px 8px;color:#94a3b8">-</td>';continue}
+      if(i!==j&&j>i){sum+=v;cnt++}
+      const bg=i===j?'rgba(148,163,184,.25)':v>=0?`rgba(220,38,38,${(.08+.62*v).toFixed(2)})`:`rgba(22,163,74,${(.08+.62*-v).toFixed(2)})`;
+      h+=`<td style="text-align:center;padding:6px 8px;border-radius:6px;font-weight:700;background:${bg};color:#0f172a;min-width:40px">${i===j?'1':fv(v)}</td>`}
+    h+='</tr>'}
+  h+='</tbody></table></div>';
+  return h+`<div class="hint" style="margin:6px 4px">Corrélation des rendements quotidiens : rouge = les valeurs évoluent ensemble (risque concentré), vert = elles se compensent.${cnt?` Corrélation moyenne : <b>${fv(sum/cnt)}</b>.`:''}</div>`}
+
+const EPH={};
+async function epCorrLoad(){
+  const el=document.getElementById("epcorr");if(!el)return;
+  const info=t=>{const e=document.getElementById("epcorr");if(e)e.innerHTML='<div class="ovnote">'+t+'</div>'};
+  let P;try{P=posEp()}catch(e){return}
+  const act=P.A.filter(r=>r.qte>1e-4);
+  if(act.length<2)return info("Il faut au moins deux positions actives pour calculer une corrélation.");
+  const L=act.filter(r=>r.ticker);
+  if(L.length<2)return info("Renseigne le ticker d’au moins deux fonds (dans leurs opérations) pour calculer les corrélations.");
+  const url=LS_ep("url");if(!url)return info("Configure d’abord le lien du script de cours pour calculer les corrélations.");
+  el.innerHTML='<div class="ovnote">Chargement de l’historique des cours…</div>';
+  const from=new Date(Date.now()-3*365*864e5).toISOString().slice(0,10),enc=encodeURIComponent;
+  const items=(await Promise.all(L.map(async r=>{const tk=r.ticker,c=EPH[tk];
+    let h=c&&Date.now()-c.t<216e5?c.h:null;
+    if(!h){try{const j=await(await fetch(url+(url.includes("?")?"&":"?")+"h="+enc(tk)+"&from="+from)).json(),o=j&&(j[tk]||Object.values(j)[0]);
+      if(o&&Array.isArray(o.d)&&Array.isArray(o.c)&&o.d.length>20){h={d:o.d.map(x=>String(x).slice(0,10)),c:o.c.map(Number)};EPH[tk]={t:Date.now(),h}}}catch(e){}}
+    return h?{n:supNm(r.nom),d:h.d,c:h.c}:null}))).filter(Boolean);
+  if(items.length<2)return info("Historique des cours insuffisant pour calculer les corrélations.");
+  const e2=document.getElementById("epcorr");if(e2)e2.innerHTML=epCorrMat(items)}
 function vPos(){
  const P=posEp(),all=txList();
  if(!P.rows.length&&!all.length)return pdfCard()+`<div class="card" style="margin-top:0"><div class="empty">Pas encore de positions ni de transactions.<br>Ajoute tes achats et ventes de fonds (➕ Nouvelle opération) pour calculer tes plus-values.</div></div>`;
@@ -3750,8 +3787,10 @@ function vPos(){
   cc=["Nom","Investi (€)","Vendu (€)","Gain Réalisé (€)","Performance (%)"],crow=P.C.map(r=>[supNm(r.nom)+(r.plan==="PEG"?" · PEG":""),oGE(r.inv),oGE(r.vendu),pEA(r.real),r.vendu-r.real>0?pPf(r.real/(r.vendu-r.real)*100):""]),
   clo=P.C.length?pTbl(cc,crow.map(r=>dashRow(r,cc,["Gain Réalisé (€)","Performance (%)"])),{col:["Gain Réalisé (€)","Performance (%)"],total:["Total",oGE(P.C.reduce((t,r)=>t+r.inv,0)),oGE(P.C.reduce((t,r)=>t+r.vendu,0)),pEA(P.C.reduce((t,r)=>t+r.real,0)),""],maxH:600}):"";
  if(DON)setTimeout(()=>{try{allocInit(DON)}catch(e){}},0);
+ setTimeout(()=>{epCorrLoad().catch(()=>{})},0);
  return pdfCard()+(P.inc.length?`<div class="ovnote" style="margin-top:12px">⚠ Historique incomplet pour ${P.inc.map(r=>esc(supNm(r.nom))).join(", ")} : il manque des relevés (intéressement, participation, arbitrage…). Importe-les pour un PRU et un gain fiables.</div>`:"")
   +partNote(P)+exp2("pa","📌 Détail des Positions Actives",posActEp(P))
+  +exp2("co","🔗 Matrice de corrélation",'<div id="epcorr"><div class="ovnote">Chargement…</div></div>')
   +exp2("pr","🥧 Répartition du portefeuille",DON?'<div id="alloc"><div class="al-grid" style="grid-template-columns:minmax(0,1fr);max-width:340px;margin:0 auto"></div></div>':'<div class="ovnote">Aucune position à répartir pour le moment.</div>')
   +exp2("tx","📜 Détail complet des transactions",txDetail(all))+exp2("cl","🏆 Classement des fonds par gain",claEp(P))+(clo?exp2("pc","📕 Positions clôturées",clo):"")}
 /* Retraits d'épargne salariale */

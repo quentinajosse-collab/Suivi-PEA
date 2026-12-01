@@ -1248,9 +1248,34 @@ function claHTML(){
   const Td=dashRow(T,cols,EQ);Td[0]='';
   return peaTable(cols,rows.map(r=>dashRow(r,cols,EQ)),{cell:flecheStyle(FL),sticky:'Nom',total:Td,maxH:386})}
 
+/* Matrice de corrélation : rendements quotidiens (cours de clôture), jours communs à chaque paire (20 minimum) */
+function corrMat(items){
+  const RT=items.map(it=>{const m=new Map();for(let i=1;i<it.d.length;i++)if(it.c[i-1]>0&&it.c[i]>0)m.set(it.d[i],it.c[i]/it.c[i-1]-1);return m});
+  const cor=(a,b)=>{const x=[],y=[];a.forEach((v,d)=>{if(b.has(d)){x.push(v);y.push(b.get(d))}});const n=x.length;if(n<20)return null;
+    const mx=x.reduce((s,v)=>s+v,0)/n,my=y.reduce((s,v)=>s+v,0)/n;let sxy=0,sxx=0,syy=0;for(let i=0;i<n;i++){const dx=x[i]-mx,dy=y[i]-my;sxy+=dx*dy;sxx+=dx*dx;syy+=dy*dy}
+    return sxx>0&&syy>0?sxy/Math.sqrt(sxx*syy):null};
+  const cut=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s,fv=v=>v.toFixed(2).replace('.',','),n=items.length;let sum=0,cnt=0;
+  const th='style="padding:4px 6px;font-weight:700;white-space:nowrap;text-align:center"';
+  let h=`<div style="overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px"><table style="border-collapse:separate;border-spacing:2px;font-size:.72rem"><thead><tr><th></th>${items.map(it=>`<th ${th} title="${esc(it.n)}">${esc(cut(it.n,9))}</th>`).join('')}</tr></thead><tbody>`;
+  for(let i=0;i<n;i++){h+=`<tr><th style="padding:4px 6px;font-weight:700;white-space:nowrap;text-align:left;max-width:110px;overflow:hidden;text-overflow:ellipsis" title="${esc(items[i].n)}">${esc(cut(items[i].n,14))}</th>`;
+    for(let j=0;j<n;j++){let v=i===j?1:cor(RT[i],RT[j]);
+      if(v==null){h+='<td style="text-align:center;padding:6px 8px;color:#94a3b8">-</td>';continue}
+      if(i!==j&&j>i){sum+=v;cnt++}
+      const bg=i===j?'rgba(148,163,184,.25)':v>=0?`rgba(220,38,38,${(.08+.62*v).toFixed(2)})`:`rgba(22,163,74,${(.08+.62*-v).toFixed(2)})`;
+      h+=`<td style="text-align:center;padding:6px 8px;border-radius:6px;font-weight:700;background:${bg};color:#0f172a;min-width:40px">${i===j?'1':fv(v)}</td>`}
+    h+='</tr>'}
+  h+='</tbody></table></div>';
+  return h+`<div class="hint" style="margin:6px 4px">Corrélation des rendements quotidiens : rouge = les valeurs évoluent ensemble (risque concentré), vert = elles se compensent.${cnt?` Corrélation moyenne : <b>${fv(sum/cnt)}</b>.`:''}</div>`}
+function corrHTML(){
+  const P=R.pos.filter(p=>p.open&&p.sh>1e-4&&p.tk);
+  if(P.length<2)return'<div class="info">Il faut au moins deux positions actives pour calculer une corrélation.</div>';
+  if(!Object.keys(S.hist).length){setTimeout(ensureHist,0);return needHist()}
+  const L=P.filter(p=>S.hist[p.tk]&&S.hist[p.tk].d&&S.hist[p.tk].d.length>20).map(p=>({n:p.nom,d:S.hist[p.tk].d,c:S.hist[p.tk].c}));
+  if(L.length<2)return'<div class="info">Historique des cours insuffisant pour calculer les corrélations.</div>';
+  return corrMat(L)}
 function posX(v){
   const ad=allocData();
-  v.innerHTML=exp2('pa','📌 Détail des Positions Actives',posActHTML())+exp2('al','🥧 Répartition du portefeuille',ad?allocHTML():'<div class="info">Aucune position à répartir pour le moment.</div>')
+  v.innerHTML=exp2('pa','📌 Détail des Positions Actives',posActHTML())+exp2('co','🔗 Matrice de corrélation',corrHTML())+exp2('al','🥧 Répartition du portefeuille',ad?allocHTML():'<div class="info">Aucune position à répartir pour le moment.</div>')
     +exp2('tx','📜 Détail complet des transactions',txHTML())+exp2('cl','🏆 Classement des actions par gain',claHTML());
   if(ad)allocInit(ad)}
 
@@ -1547,7 +1572,7 @@ function divX(v){
   const open=S.tx.length?S.tx.reduce((m,t)=>t.d<m?t.d:m,S.tx[0].d):null;
   const lines=rs=>{const a=rs.filter(r=>r.s=='Dividende').reduce((s,r)=>s+r.v,0),b=rs.filter(r=>r.s=='Rompu').reduce((s,r)=>s+r.v,0),L=[];
     if(a>1e-4)L.push('Dividende : '+pEur(a));if(b>1e-4)L.push('Rompu : '+pEur(b));return L};
-  let h='<details class="exp" open><summary>💶 Section Dividendes & Cartographie</summary><div class="in">';
+  let h='<details class="exp" open><summary>💶 Section Dividendes</summary><div class="in">';
   if(rows.length){
     const tot=rows.reduce((s,r)=>s+r.v,0),ys={};rows.forEach(r=>(ys[r.d.getFullYear()]=ys[r.d.getFullYear()]||[]).push(r));
     h+=totalCard('Total Général perçu net (Div. + Rompus)',tot,'#0d9488',lines(rows));
@@ -2101,7 +2126,7 @@ function drawSim(v){
   setTimeout(()=>chartSim(n,verses,interR),0)}
 
 /* ---------- Affichage ---------- */
-const TABS=[['ov',"📊 Vue d'ensemble & Objectif"],['pos','📌 Positions & Transactions'],['app','💰 Apports'],['cla','🏆 Classements'],['sai','🗓️ Saisonnalité'],['perf','📈 Performances & Indices'],['his','📅 Historique'],['div','💶 Dividendes & Cartographie'],['fra','🔍 Frais'],['sim','🧮 Simulateurs']];
+const TABS=[['ov',"📊 Vue d'ensemble & Objectif"],['pos','📌 Positions & Transactions'],['app','💰 Apports'],['cla','🏆 Classements'],['sai','🗓️ Saisonnalité'],['perf','📈 Performances & Indices'],['his','📅 Historique'],['div','💶 Dividendes'],['fra','🔍 Frais'],['sim','🧮 Simulateurs']];
 function chart(id,cfg){if(CH[id])CH[id].destroy();const el=document.getElementById(id);if(!el||!window.Chart)return;
   Chart.defaults.color='#334155';Chart.defaults.font.family='Manrope, Inter, sans-serif';
   /* comme Streamlit (spikemode « across ») : trait pointillé vertical sous le curseur sur tous les graphiques à axe des x (lignes et barres verticales) */
