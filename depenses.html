@@ -1857,7 +1857,7 @@ try{const o=JSON.parse(sessionStorage.getItem('wl_open')||'null');if(o&&W.some(x
 </script>
 <script>/* Module Watchlist (?m=watchlist) : page autonome embarquée dans ce fichier, isolée du reste de l'appli */
 if(new URLSearchParams(location.search).get("m")==="watchlist"){const src=document.getElementById("wlsrc").textContent.replace(/<\\\/script>/g,"<\/script>");window.__wl=1;location.replace(URL.createObjectURL(new Blob([src],{type:"text/html;charset=utf-8"})))}</script>
-<header><h1>💶 Mes finances</h1><small id="sub" hidden></small></header>
+<header><h1>💶 Mes finances</h1><small id="sub" style="display:none!important"></small></header>
 <main><div id="topbar"></div><nav id="nav"></nav><div id="app"></div></main>
 <div id="opsbar"><button id="fabA" type="button"></button><button id="fabB" type="button"></button><button id="fabC" type="button" hidden></button></div>
 
@@ -2961,7 +2961,7 @@ function render(){hideTip();ecQ.length=0;const t=TABS.find(x=>x[0]===tab);
  const nv=$("#nav"),sl=nv.scrollLeft;nv.style.display=TIDS.length>1?"":"none";nv.innerHTML=TABS.filter(x=>TIDS.includes(x[0])&&!(MOD==="dep"&&x[0]==="data")).map(x=>`<button data-t="${x[0]}" class="${x[0]===tab?"on":""}">${x[1]} ${x[2]}</button>`).join("");
  $("#topbar").innerHTML="";
  const on=nv.querySelector(".on");if(on)nv.scrollLeft=on.offsetLeft-(nv.clientWidth-on.offsetWidth)/2;else nv.scrollLeft=sl;
- $("#sub").textContent="v"+VER+" · "+D.depenses.length+" opérations";bind();sortTables();barSet();document.querySelectorAll(".sc[data-end]").forEach(e=>{e.scrollLeft=e.scrollWidth});fitLists();ecRun()}
+ $("#sub").textContent="";bind();sortTables();barSet();document.querySelectorAll(".sc[data-end]").forEach(e=>{e.scrollLeft=e.scrollWidth});fitLists();ecRun()}
 function bind(){document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{if(b.dataset.t==="sal"&&tab!=="sal")salY=TODAY().slice(0,4);tab=b.dataset.t;saveTab();render();scrollTo(0,0)});
  document.querySelectorAll("[data-f]").forEach(h=>h.onclick=()=>{const c=h.parentElement,id=h.dataset.f;c.classList.toggle("fold");FOLD[id]=c.classList.contains("fold")?1:0;saveFold();hideTip();
   if(!FOLD[id]){c.querySelectorAll(".sc[data-end]").forEach(e=>{e.scrollLeft=e.scrollWidth})}fitLists()});
