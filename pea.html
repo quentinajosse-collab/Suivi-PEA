@@ -1352,7 +1352,7 @@ function appX(v){
   const open=S.tx.reduce((m,t)=>t.d<m?t.d:m,S.tx[0].d),CY='#06b6d4';
   const ex=(k,t,b)=>exp2(k,t,b),cv='<div class="cv" style="height:340px"><canvas id="%"></canvas></div>';
   let h=ex('aj','🎯 Jauge de versements du PEA','<div id="jauge"><svg viewBox="0 0 300 190"></svg><div class="jtip"></div></div>')
-    +ex('apx','🗓️ Période affichée',apCard)+ex('ac','📈 Évolution des apports cumulés',cv.replace('%','c4'))+ex('aa','📊 Versements par année',cv.replace('%','c9'));
+    +ex('ac','📈 Évolution des apports cumulés',cv.replace('%','c4'))+ex('aa','📊 Versements par année',cv.replace('%','c9'));
   if(ap.length)h+=ex('ah','🗓️ Cartographie mensuelle des versements',heat(apF.map(t=>({d:t.d,v:t.q})),{cs:['#ecfeff','#0891b2'],open}));
   if(rt.length)h+=ex('ra','📊 Retraits par année',cv.replace('%','c10'))+ex('rh','🗓️ Cartographie mensuelle des retraits',heat(rtF.map(t=>({d:t.d,v:t.q})),{cs:['#fef2f2','#dc2626'],open}));
   v.innerHTML=h;jaugeInit(verse);

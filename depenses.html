@@ -2656,7 +2656,7 @@ function vMvt(){
  ecQ.push(()=>{ecApports("c4",cD2,cV2,"#06b6d4");ecBarsAp("c9",ysF.map(String),ysF.map(y=>ysum(versF,y)),"#06b6d4","Versements");if(rets.length)ecBarsAp("c10",yrF.map(String),yrF.map(y=>ysum(retsF,y)),"#f87171","Retraits")});
  const syn=`<div class="dcard"><div class="mcols mc2">${omt("Total versé",oGE(tv),null,"cap")}${omt("Total retiré",oGE(tr),null,"cap")}</div></div>`;
  return pdfCard()
-  +exp2("apx","🗓️ Période affichée",apH)
+
   +exp2("ac","📈 Évolution des apports cumulés",ecCv("c4",340))
   +exp2("aa","📊 Versements par année",ecCv("c9",340))
   +(vers.length?exp2("ah","🗓️ Cartographie mensuelle des versements",heatG(versF.map(x=>({d:x.date,v:x.montant})),"8,145,178")):"")

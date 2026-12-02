@@ -1394,7 +1394,7 @@ function appX(v){
   {const k=D.map((x,i)=>i).filter(i=>{const q=dstr(D[i]);return q>=W1&&q<=W2}),D2=k.map(i=>D[i]),V2=k.map(i=>V[i]);D.length=0;V.length=0;D2.forEach((x,i)=>{D.push(x);V.push(V2[i])});if(!D.length){D.push(new Date(W1+'T00:00:00'));V.push(0)}}
   const open=S.tx.reduce((m,t)=>t.d<m?t.d:m,S.tx[0].d),CY='#06b6d4';
   const ex=(k,t,b)=>exp2(k,t,b),cv='<div class="cv" style="height:340px"><canvas id="%"></canvas></div>';
-  let h=ex('apx','🗓️ Période affichée',apCard)+ex('ac','📈 Évolution des apports cumulés',cv.replace('%','c4'))+ex('aa','📊 Versements par année',cv.replace('%','c9'));
+  let h=ex('ac','📈 Évolution des apports cumulés',cv.replace('%','c4'))+ex('aa','📊 Versements par année',cv.replace('%','c9'));
   if(ap.length)h+=ex('ah','🗓️ Cartographie mensuelle des versements',heat(apF.map(t=>({d:t.d,v:t.q})),{cs:['#ecfeff','#0891b2'],open}));
   if(rt.length)h+=ex('ra','📊 Retraits par année',cv.replace('%','c10'))+ex('rh','🗓️ Cartographie mensuelle des retraits',heat(rtF.map(t=>({d:t.d,v:t.q})),{cs:['#fef2f2','#dc2626'],open}));
   v.innerHTML=h;jaugeInit(verse);
