@@ -3772,7 +3772,7 @@ function epLiens(){const M=D.mouvements_epargne||[],cov=new Set(),de=new Map();
 function txList(){const a=[],K=epLiens();(D.mouvements_epargne||[]).forEach((m,i)=>a.push({vs:K.de.get(m),d:m.date,t:m.sens==="achat"?(m.div?"Dividende réinvesti":K.de.has(m)?K.de.get(m).v.type:"Achat"):"Vente",n:supNm(m.fond),q:m.qte,p:m.prix,m:m.montant,pl:m.plan||"",mi:m._i!=null?m._i:i}));
  (D.interessement||[]).forEach((s,i)=>{if(s.date&&!K.cov.has(i))a.push({d:s.date,t:s.type==="Versement volontaire"?s.type:"Versement · "+s.type,n:String(s.dest||"").startsWith("Placé")?"Placé":"Perçu",q:null,p:null,m:s.montant,pl:s.plan||"",i})});
  (D.retraits_epargne||[]).forEach((r,i)=>{if(r.date)a.push({d:r.date,t:"Retrait",n:r.motif||"Retrait",q:null,p:null,m:r.montant,fr:(+r.frais||0)+(+r.ps||0),pl:r.plan||"",ri:i})});return a.sort((x,y)=>y.d.localeCompare(x.d))}
-const TXP=["Tout l'historique","Année en cours","12 derniers mois","6 derniers mois","3 derniers mois"];
+const TXP=["3 derniers mois","6 derniers mois","12 derniers mois","Tout l'historique"];
 function txPerSel(cur){const ms=[...new Set(txList().map(x=>String(x.d).slice(0,7)).filter(x=>x.length===7).concat([TODAY().slice(0,7)],String(cur).startsWith("m:")?[String(cur).slice(2)]:[]))].sort().reverse(),ys=[...new Set(ms.map(m=>m.slice(0,4)).concat(String(cur).startsWith("y:")?[String(cur).slice(2)]:[]))].sort().reverse(),
   o=(v,l)=>`<option value="${esc(v)}"${v===cur?" selected":""}>${esc(l)}</option>`;
  return`<optgroup label="Périodes">${TXP.map(p=>o(p,p)).join("")}</optgroup><optgroup label="Années">${ys.map(y=>o("y:"+y,y)).join("")}</optgroup><optgroup label="Mois">${ms.map(m=>o("m:"+m,cap(mlabel(m)))).join("")}</optgroup>`}
@@ -3823,8 +3823,8 @@ function txDetail(all){
   noms=[...new Set(all.filter(x=>x.q!=null).map(x=>x.n))].sort((a,b)=>a.localeCompare(b,"fr")),types=[...new Set(all.map(x=>x.t))].sort((a,b)=>a.localeCompare(b,"fr")),
   mn=Math.min(...all.map(x=>x.m)),mx=Math.max(...all.map(x=>x.m)),custom=F.per==="Période personnalisée",
   dmin=all.reduce((m,x)=>String(x.d).slice(0,10)<m?String(x.d).slice(0,10):m,"9999-12-31"),dmax=TODAY();
- let a="",b="";if(custom){a=F.d1||dmin;b=F.d2||dmax}else a=txDebut(F.per);
- let h=`<div><label>Période</label><select data-txf="per">${TXPER.map(p=>`<option${p===F.per?" selected":""}>${p}</option>`).join("")}</select></div>`;
+ let a="",b="";if(custom){a=F.d1||dmin;b=F.d2||dmax}else{const rg=perfRange(F.per);if(rg){a=rg.a;b=rg.b}else a=txDebut(F.per)}
+ let h=`<div><label>Période</label><select data-txf="per">${perfPerSel(F.per,dmin)}</select></div>`;
  if(custom)h+=`<div class="tgrid"><div><label>Du</label><input type="date" data-txf="d1" value="${a}" min="${dmin}" max="${dmax}"></div><div><label>Au</label><input type="date" data-txf="d2" value="${b}" min="${dmin}" max="${dmax}"></div></div>`;
  h+=`<div class="tgrid">${mk("acts","Filtrer par fonds",noms,F.acts,"Tous les fonds")}${mk("types","Filtrer par type(s)",types,F.types,"Tous les types")}</div>`;
  h+=`<div class="tgrid"><div><label>Montant minimum (€)</label><input type="number" inputmode="decimal" step="10" data-txf="min" value="${esc(F.min)}" placeholder="Depuis ${esc(oGE(mn))}"></div><div><label>Montant maximum (€)</label><input type="number" inputmode="decimal" step="10" data-txf="max" value="${esc(F.max)}" placeholder="Jusqu'à ${esc(oGE(mx))}"></div></div><div style="height:8px"></div>`;
@@ -3913,7 +3913,7 @@ document.addEventListener("change",e=>{if(e.target.id==="ehQ"){UI.ehq=e.target.v
 function vEhs(){
  const all=txList(),btn=`<div class="row" style="margin:0 0 12px"><button type="button" class="sec" id="bAddInt" style="flex:1">➕ Versement</button><button type="button" class="sec" id="bAddRet" style="flex:1">➖ Retrait</button><button type="button" class="sec" id="bAddMvt" style="flex:1">📝 Opération</button></div>`;
  if(!all.length)return pdfCard()+`<div class="card" style="margin-top:0"><div class="empty">Aucune opération pour le moment.<br>Ajoute un versement, un retrait ou un mouvement de fonds.</div></div>`+btn;
- const per=UI.txp||TXP[0],ty=UI.txt||"Tous",q=nrm(UI.ehq||"").split(/\s+/).filter(Boolean),dmin=txRange(per).a,dmax=txRange(per).b,TY=["Tous","Versements","Achats","Ventes","Retraits"],
+ const per=UI.txp||"Tout l'historique",ty=UI.txt||"Tous",q=nrm(UI.ehq||"").split(/\s+/).filter(Boolean),dmin=txRange(per).a,dmax=txRange(per).b,TY=["Tous","Versements","Achats","Ventes","Retraits"],
   ok=x=>ty==="Tous"||(ty==="Versements"?!!x.vs||x.t.startsWith("Versement"):ty==="Achats"?(!!x.vs||x.t==="Achat"||x.t==="Dividende réinvesti"):ty==="Ventes"?x.t==="Vente":x.t==="Retrait"),
   tx=all.filter(x=>(!dmin||x.d>=dmin)&&(!dmax||String(x.d).slice(0,10)<=dmax)&&ok(x)&&(!q.length||q.every(w=>nrm([fdy(x.d),x.t,x.n,x.pl,x.m].join(" ")).includes(w)))),
   tc=["Date","Type","Fonds / Statut","Parts","Prix (€)","Montant (€)","Plan"],
@@ -4435,6 +4435,26 @@ if("serviceWorker"in navigator){const had=!!navigator.serviceWorker.controller;l
  /* Si une nouvelle version prend le relais d'une ancienne, la page se recharge toute seule une fois. */
  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!rl){rl=1;location.reload()}});
  addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{}))}
+</script>
+<script>
+/* Listes déroulantes : fenêtre centrée au milieu de l'écran, valeur sélectionnée placée au milieu de la liste */
+(function(){if(window.__cpk)return;window.__cpk=1;
+var st=document.createElement('style');st.textContent='.cpk-o{position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483000;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:16px}.cpk{background:#fff;color:#0f172a;border-radius:18px;width:min(92vw,420px);max-height:min(72vh,560px);overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.3);font-family:inherit;-webkit-overflow-scrolling:touch}.cpk-g{padding:14px 20px 6px;font-size:.78rem;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.04em}.cpk-i{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;font-size:1.05rem;border-top:1px solid #eef2f7;cursor:pointer}.cpk-i.on{background:#f0f9ff;font-weight:700;color:#0369a1}.cpk-r{width:20px;height:20px;border-radius:50%;border:2px solid #94a3b8;flex:none;box-sizing:border-box}.cpk-i.on .cpk-r{border-color:#0284c7;background:radial-gradient(#0284c7 45%,transparent 50%)}';document.head.appendChild(st);
+var t0=0,cur=null;
+function close(){if(cur){cur.remove();cur=null}}
+function open(s){if(cur)return;t0=Date.now();
+ var ov=document.createElement('div');ov.className='cpk-o';var bx=document.createElement('div');bx.className='cpk';ov.appendChild(bx);var sel=null;
+ function add(o){if(o.hidden||o.disabled&&!o.selected&&o.value==='')return;var d=document.createElement('div');d.className='cpk-i'+(o.value===s.value&&o.selected!==false&&o===s.options[s.selectedIndex]?' on':'');if(d.classList.contains('on'))sel=d;
+  var l=document.createElement('span');l.textContent=o.textContent;var r=document.createElement('span');r.className='cpk-r';d.appendChild(l);d.appendChild(r);
+  d.addEventListener('click',function(e){e.stopPropagation();if(Date.now()-t0<350)return;var ch=s.selectedIndex!==o.index;s.selectedIndex=o.index;close();if(ch){s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}))}});bx.appendChild(d)}
+ Array.prototype.forEach.call(s.children,function(c){if(c.tagName==='OPTGROUP'){var g=document.createElement('div');g.className='cpk-g';g.textContent=c.label;bx.appendChild(g);Array.prototype.forEach.call(c.children,add)}else if(c.tagName==='OPTION')add(c)});
+ ov.addEventListener('click',function(){if(Date.now()-t0>350)close()});
+ (s.closest('dialog')||document.body).appendChild(ov);cur=ov;
+ if(sel)bx.scrollTop=sel.offsetTop-bx.clientHeight/2+sel.offsetHeight/2}
+document.addEventListener('mousedown',function(e){var s=e.target&&e.target.closest?e.target.closest('select'):null;if(!s||s.multiple||s.disabled||s.closest('.cpk-o'))return;e.preventDefault();open(s)},true);
+document.addEventListener('click',function(e){var s=e.target&&e.target.closest?e.target.closest('select'):null;if(!s||s.multiple||s.disabled||s.closest('.cpk-o'))return;e.preventDefault();if(!cur&&Date.now()-t0>600)open(s)},true);
+document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
+})();
 </script>
 </body>
 </html>

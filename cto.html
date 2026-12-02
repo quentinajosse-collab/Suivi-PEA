@@ -1185,8 +1185,8 @@ function txHTML(){
   const mb=all.map(montantBrut),mn=Math.min(...mb),mx=Math.max(...mb);
   let d1,d2;
   if(F.per=='Période personnalisée'){d1=F.d1?new Date(F.d1+'T00:00:00'):minD;d2=F.d2?new Date(F.d2+'T00:00:00'):maxD}
-  else{const db=periodeDebut(F.per);d1=db?(midnight(db)>minD?midnight(db):minD):minD;d2=maxD}
-  let h=`<div><label>Période</label>${selBox('data-txf="per"',[...PERIODES,'Période personnalisée'].map(p=>[p,p]),F.per)}</div>`;
+  else{const rg=perfRange(F.per);if(rg){d1=new Date(rg.a+'T00:00:00');d2=new Date(rg.b+'T00:00:00');if(d1<minD)d1=minD;if(d2>maxD)d2=maxD}else{const db=periodeDebut(F.per);d1=db?(midnight(db)>minD?midnight(db):minD):minD;d2=maxD}}
+  let h=`<div><label>Période</label><div class="sel"><select data-txf="per">${perfPerSel(F.per,iso(minD))}</select></div></div>`;
   if(F.per=='Période personnalisée')h+=`<div class="tgrid"><div><label>Du</label><div class="din"><input type="date" data-txf="d1" value="${iso(d1)}" min="${iso(minD)}" max="${iso(maxD)}"></div></div><div><label>Au</label><div class="din"><input type="date" data-txf="d2" value="${iso(d2)}" min="${iso(minD)}" max="${iso(maxD)}"></div></div></div>`;
   h+=`<div class="tgrid">${msel('acts','Filtrer par action(s)',noms,F.acts,'Toutes les actions',x=>x)}${msel('types','Filtrer par type(s)',types,F.types,'Tous les types',x=>OPL[x]||x)}</div>`;
   h+=`<div class="tgrid"><div><label>Montant minimum (€)</label>${numIn('data-txf="min"',F.min,'Depuis '+pEur(mn),10,2)}</div><div><label>Montant maximum (€)</label>${numIn('data-txf="max"',F.max,"Jusqu'à "+pEur(mx),10,2)}</div></div><div style="height:8px"></div>`;
@@ -2724,5 +2724,25 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&navigator
 addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.hubHome){document.querySelectorAll('dialog[open]').forEach(d=>{try{d.close()}catch(_){}});tabSave('ov');if(S.tab!=='ov'){S.tab='ov';draw()}scrollTo(0,0)}}); /* retour à la page générale quand le hub le demande */
 </script>
 <script>/* titre sur une seule ligne */(function(){const h=document.querySelector('#ttl');if(!h)return;let w=-1,t="";const fit=()=>{if(!h.clientWidth||(h.clientWidth===w&&h.textContent===t))return;w=h.clientWidth;t=h.textContent;h.style.whiteSpace="nowrap";h.style.fontSize="";let s=parseFloat(getComputedStyle(h).fontSize);while(h.scrollWidth>h.clientWidth&&s>17)h.style.fontSize=(--s)+"px";if(h.scrollWidth>h.clientWidth)h.style.whiteSpace="normal"};new ResizeObserver(fit).observe(h);new MutationObserver(fit).observe(h,{childList:true,characterData:true,subtree:true});document.fonts&&document.fonts.ready.then(()=>{w=-1;fit()});fit()})();</script>
+<script>
+/* Listes déroulantes : fenêtre centrée au milieu de l'écran, valeur sélectionnée placée au milieu de la liste */
+(function(){if(window.__cpk)return;window.__cpk=1;
+var st=document.createElement('style');st.textContent='.cpk-o{position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483000;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:16px}.cpk{background:#fff;color:#0f172a;border-radius:18px;width:min(92vw,420px);max-height:min(72vh,560px);overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.3);font-family:inherit;-webkit-overflow-scrolling:touch}.cpk-g{padding:14px 20px 6px;font-size:.78rem;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.04em}.cpk-i{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;font-size:1.05rem;border-top:1px solid #eef2f7;cursor:pointer}.cpk-i.on{background:#f0f9ff;font-weight:700;color:#0369a1}.cpk-r{width:20px;height:20px;border-radius:50%;border:2px solid #94a3b8;flex:none;box-sizing:border-box}.cpk-i.on .cpk-r{border-color:#0284c7;background:radial-gradient(#0284c7 45%,transparent 50%)}';document.head.appendChild(st);
+var t0=0,cur=null;
+function close(){if(cur){cur.remove();cur=null}}
+function open(s){if(cur)return;t0=Date.now();
+ var ov=document.createElement('div');ov.className='cpk-o';var bx=document.createElement('div');bx.className='cpk';ov.appendChild(bx);var sel=null;
+ function add(o){if(o.hidden||o.disabled&&!o.selected&&o.value==='')return;var d=document.createElement('div');d.className='cpk-i'+(o.value===s.value&&o.selected!==false&&o===s.options[s.selectedIndex]?' on':'');if(d.classList.contains('on'))sel=d;
+  var l=document.createElement('span');l.textContent=o.textContent;var r=document.createElement('span');r.className='cpk-r';d.appendChild(l);d.appendChild(r);
+  d.addEventListener('click',function(e){e.stopPropagation();if(Date.now()-t0<350)return;var ch=s.selectedIndex!==o.index;s.selectedIndex=o.index;close();if(ch){s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}))}});bx.appendChild(d)}
+ Array.prototype.forEach.call(s.children,function(c){if(c.tagName==='OPTGROUP'){var g=document.createElement('div');g.className='cpk-g';g.textContent=c.label;bx.appendChild(g);Array.prototype.forEach.call(c.children,add)}else if(c.tagName==='OPTION')add(c)});
+ ov.addEventListener('click',function(){if(Date.now()-t0>350)close()});
+ (s.closest('dialog')||document.body).appendChild(ov);cur=ov;
+ if(sel)bx.scrollTop=sel.offsetTop-bx.clientHeight/2+sel.offsetHeight/2}
+document.addEventListener('mousedown',function(e){var s=e.target&&e.target.closest?e.target.closest('select'):null;if(!s||s.multiple||s.disabled||s.closest('.cpk-o'))return;e.preventDefault();open(s)},true);
+document.addEventListener('click',function(e){var s=e.target&&e.target.closest?e.target.closest('select'):null;if(!s||s.multiple||s.disabled||s.closest('.cpk-o'))return;e.preventDefault();if(!cur&&Date.now()-t0>600)open(s)},true);
+document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
+})();
+</script>
 </body>
 </html>
