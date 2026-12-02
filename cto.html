@@ -1306,6 +1306,7 @@ document.addEventListener('click',e=>{
   document.querySelectorAll('details.msel[open]').forEach(d=>{if(!d.contains(e.target))d.open=false})});
 document.addEventListener('change',e=>{const el=e.target;if(!el||!el.dataset)return;
   if(el.dataset.clf!==undefined){S.cla.per=el.value;draw();return}
+  if(el.dataset.apf){const k=el.dataset.apf;S.apf[k]=el.value;if(k!='per')S.apf.per='Période personnalisée';draw();return}
   if(el.dataset.pf2){const k=el.dataset.pf2;S.pf2[k]=el.value;if(k!='per')S.pf2.per='Période personnalisée';draw();return}
   if(el.dataset.txf!==undefined){S.txf[el.dataset.txf]=el.value;draw();return}
   if(el.dataset.txm){const k=el.dataset.txm,a=S.txf[k],mp0=el.closest('.mp'),st0=mp0?mp0.scrollTop:0;S.txf[k]=el.checked?[...a,el.value]:a.filter(x=>x!=el.value);draw();const i1=document.querySelector(`input[data-txm="${k}"]`);if(i1){const d1=i1.closest('details'),m1=i1.closest('.mp');if(d1)d1.open=true;if(m1)m1.scrollTop=st0}return}
@@ -1372,15 +1373,22 @@ function appX(v){
   const mv=S.tx.filter(t=>!t.virt&&(t.type=='APPORT'||t.type=='RETRAIT')).sort((a,b)=>a.d-b.d);
   if(!mv.length){v.innerHTML='<div class="info">Aucun apport enregistré pour le moment.</div>';return}
   const ap=mv.filter(t=>t.type=='APPORT'),rt=mv.filter(t=>t.type=='RETRAIT'),verse=ap.reduce((a,t)=>a+t.q,0),net=verse-rt.reduce((a,t)=>a+t.q,0);
-  const ys=[...new Set(mv.map(t=>t.d.getFullYear()))].sort(),sy=(a,y)=>a.filter(t=>t.d.getFullYear()==y).reduce((x,t)=>x+t.q,0);
+  /* Période affichée (comme dans Dépenses) : s'applique aux graphiques de l'onglet, par défaut tout l'historique depuis l'ouverture du compte */
+  const pf=S.apf=S.apf||{per:"Tout l'historique",d1:'',d2:''},minD=dstr(S.tx.reduce((m,t)=>t.d<m?t.d:m,S.tx[0].d)),maxD=dstr(new Date());
+  let W1,W2;if(pf.per=='Période personnalisée'){W1=pf.d1||minD;W2=pf.d2||maxD}else{const db=periodeDebut(pf.per);W1=db?dstr(db):minD;W2=maxD}
+  W1=W1<minD?minD:W1>maxD?maxD:W1;W2=W2<minD?minD:W2>maxD?maxD:W2;if(W1>W2)[W1,W2]=[W2,W1];
+  const inW=t=>{const k=dstr(t.d);return k>=W1&&k<=W2},apF=ap.filter(inW),rtF=rt.filter(inW),mvF=mv.filter(inW);
+  const apCard=`<div><label>Période</label>${selBox('data-apf="per"',[...PERIODES,'Période personnalisée'].map(p=>[p,p]),pf.per)}</div><div class="tgrid"><div><label>Date de début</label><div class="din"><input type="date" data-apf="d1" value="${W1}" min="${minD}" max="${maxD}"></div></div><div><label>Date de fin</label><div class="din"><input type="date" data-apf="d2" value="${W2}" min="${minD}" max="${maxD}"></div></div></div>`;
+  const ys=[...new Set((mvF.length?mvF:mv).map(t=>t.d.getFullYear()))].sort(),sy=(a,y)=>a.filter(t=>t.d.getFullYear()==y).reduce((x,t)=>x+t.q,0);
   const day={};mv.forEach(t=>{const k=dstr(t.d);day[k]=(day[k]||0)+(t.type=='APPORT'?t.q:0)});
   const D=[],V=[];let c=0,cur=midnight((ap.length?ap:mv)[0].d);const last=midnight(mv[mv.length-1].d),end=last>midnight(new Date())?last:midnight(new Date());
   for(;cur<=end;cur=new Date(cur.getFullYear(),cur.getMonth(),cur.getDate()+1)){c+=day[dstr(cur)]||0;D.push(cur);V.push(c)}
+  {const k=D.map((x,i)=>i).filter(i=>{const q=dstr(D[i]);return q>=W1&&q<=W2}),D2=k.map(i=>D[i]),V2=k.map(i=>V[i]);D.length=0;V.length=0;D2.forEach((x,i)=>{D.push(x);V.push(V2[i])});if(!D.length){D.push(new Date(W1+'T00:00:00'));V.push(0)}}
   const open=S.tx.reduce((m,t)=>t.d<m?t.d:m,S.tx[0].d),CY='#06b6d4';
   const ex=(k,t,b)=>exp2(k,t,b),cv='<div class="cv" style="height:340px"><canvas id="%"></canvas></div>';
-  let h=ex('ac','📈 Évolution des apports cumulés',cv.replace('%','c4'))+ex('aa','📊 Versements par année',cv.replace('%','c9'));
-  if(ap.length)h+=ex('ah','🗓️ Cartographie mensuelle des versements',heat(ap.map(t=>({d:t.d,v:t.q})),{cs:['#ecfeff','#0891b2'],open}));
-  if(rt.length)h+=ex('ra','📊 Retraits par année',cv.replace('%','c10'))+ex('rh','🗓️ Cartographie mensuelle des retraits',heat(rt.map(t=>({d:t.d,v:t.q})),{cs:['#fef2f2','#dc2626'],open}));
+  let h=ex('apx','🗓️ Période affichée',apCard)+ex('ac','📈 Évolution des apports cumulés',cv.replace('%','c4'))+ex('aa','📊 Versements par année',cv.replace('%','c9'));
+  if(ap.length)h+=ex('ah','🗓️ Cartographie mensuelle des versements',heat(apF.map(t=>({d:t.d,v:t.q})),{cs:['#ecfeff','#0891b2'],open}));
+  if(rt.length)h+=ex('ra','📊 Retraits par année',cv.replace('%','c10'))+ex('rh','🗓️ Cartographie mensuelle des retraits',heat(rtF.map(t=>({d:t.d,v:t.q})),{cs:['#fef2f2','#dc2626'],open}));
   v.innerHTML=h;jaugeInit(verse);
   const fd=d=>`${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`,showPl=false;
   const pl={id:'plaf',afterDatasetsDraw(ch){const{ctx,chartArea:a,scales:{y}}=ch;if(!showPl||PLAFOND>y.max||PLAFOND<y.min)return;const py=y.getPixelForValue(PLAFOND);
@@ -1392,8 +1400,8 @@ function appX(v){
       plugins:{legend:{display:false},tooltip:extTip(i=>`<b>${fd(D[i])}</b><br><span style="color:${CY}"><b>Apports cumulés : ${pEur(V[i])}</b></span>`)},
       scales:{x:{grid:{display:false},border:{display:false},ticks:{maxTicksLimit:5,maxRotation:0,callback:(_,i)=>`${pad(D[i].getMonth()+1)}/${String(D[i].getFullYear()).slice(2)}`}},
         y:{beginAtZero:true,border:{display:false},grid:gridY,ticks:{callback:yTick,maxTicksLimit:6}}}}});
-  barsAp('c9',ys.map(String),ys.map(y=>sy(ap,y)),CY,'Versements');
-  if(rt.length)barsAp('c10',ys.map(String),ys.map(y=>sy(rt,y)),'#f87171','Retraits')}
+  barsAp('c9',ys.map(String),ys.map(y=>sy(apF,y)),CY,'Versements');
+  if(rt.length)barsAp('c10',ys.map(String),ys.map(y=>sy(rtF,y)),'#f87171','Retraits')}
 
 /* Infobulle HTML commune aux graphiques (fond sombre, comme Plotly) */
 function tipEl(){let e=document.getElementById('xtip');if(!e){e=document.createElement('div');e.id='xtip';document.body.appendChild(e)}return e}
