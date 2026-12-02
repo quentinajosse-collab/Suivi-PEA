@@ -3562,15 +3562,15 @@ function ecSaiBar(id,labels,vals,cnt){
 /* Performance compar\u00e9e (%) : portefeuille et indices */
 function ecPerfChart(id,dates,ser,names,colOf,fin,val){
  const nn=dates.length,pas=Math.max(1,Math.ceil(nn/400)),keep=[];for(let i=0;i<nn;i+=pas)keep.push(i);if(keep[keep.length-1]!=nn-1)keep.push(nn-1);
- const xs=keep.map(i=>ecDayN(dates[i])),fut=xs[xs.length-1]+3,srt=names.map(k=>[k,fin[k]]).sort((a,b)=>b[1]-a[1]),pos={};let lv=null,st=0;
+ const xs=keep.map(i=>ecDayN(dates[i])),fut=xs[xs.length-1],srt=names.map(k=>[k,fin[k]]).sort((a,b)=>b[1]-a[1]),pos={};let lv=null,st=0;
  srt.forEach(([k,x])=>{st=lv!==null&&Math.abs(x-lv)<8?(st+1)%4:0;pos[k]=["mr","tr","br","tc"][st];lv=x});
  const ds=names.map(k=>{const c=colOf(k),w=k==="Mon Portefeuille"?2.5:1.5,ys=keep.map(i=>Math.round(ser[k][i]*100)/100);
-  return{label:k,borderColor:c,borderWidth:w,pointRadius:0,pointHoverRadius:0,tension:0,data:[...xs.map((x,j)=>({x,y:ys[j]})),{x:fut,y:Math.round(fin[k]*100)/100}]}});
+  return{label:k,borderColor:c,borderWidth:w,pointRadius:0,pointHoverRadius:0,tension:0,segment:{borderColor:c=>k==='Mon Portefeuille'?((c.p0.parsed.y+c.p1.parsed.y)/2>=0?'#16a34a':'#dc2626'):undefined},data:xs.map((x,j)=>({x,y:ys[j]}))}});
  const plug={id:"pfx",afterDatasetsDraw(ch){const{ctx,chartArea:a,scales:{x:X,y:Y}}=ch;ctx.save();
   if(0>=Y.min&&0<=Y.max){const py=Y.getPixelForValue(0);ctx.strokeStyle="#64748b";ctx.lineWidth=1.5;ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(a.left,py);ctx.lineTo(a.right,py);ctx.stroke();ctx.setLineDash([]);
    ctx.fillStyle="#64748b";ctx.font="12px Manrope, Inter, sans-serif";ctx.textAlign="right";ctx.textBaseline="top";ctx.fillText("0%",a.right-2,py+3)}
   ds.forEach((d,i)=>{const pt=d.data[d.data.length-1],px=X.getPixelForValue(pt.x),py=Y.getPixelForValue(pt.y),k=names[i],p=pos[k],tx=`${ecArr(fin[k])} ${ecSg(fin[k])}%`;
-   ctx.fillStyle=d.borderColor;ctx.font="bold 12px Manrope, Inter, sans-serif";ctx.textBaseline="middle";ctx.textAlign=p=="tc"?"center":"left";
+   ctx.fillStyle=k==="Mon Portefeuille"?(fin[k]>=0?"#16a34a":"#dc2626"):d.borderColor;ctx.font="bold 12px Manrope, Inter, sans-serif";ctx.textBaseline="middle";ctx.textAlign=p=="tc"?"center":"left";
    ctx.fillText(tx,p=="tc"?px:px+5,p=="tr"?py-10:p=="br"?py+10:p=="tc"?py-12:py)});ctx.restore()}};
  const tip={enabled:false,external:({chart,tooltip:t})=>{const e=ecTipEl();if(t.opacity===0||!t.dataPoints||!t.dataPoints.length){e.style.opacity=0;return}
   const i=t.dataPoints[0].dataIndex,x=ds[0].data[i].x;
@@ -3579,7 +3579,7 @@ function ecPerfChart(id,dates,ser,names,colOf,fin,val){
   if(px+w>scrollX+innerWidth-4)px=r.left+scrollX+t.caretX-w-14;px=Math.max(scrollX+4,px);py=Math.max(scrollY+4,py);e.style.transform=`translate(${px}px,${py}px)`;e.style.opacity=1}};
  ecChart(id,{type:"line",data:{datasets:ds},plugins:[plug],options:{maintainAspectRatio:false,animation:false,interaction:{intersect:false,mode:"index",axis:"x"},layout:{padding:{right:72,top:10,bottom:8,left:8}},
   plugins:{legend:{display:false},tooltip:tip},
-  scales:{x:{type:"linear",min:xs[0],max:fut+10,grid:{color:"#e2e8f0",borderDash:[2,3]},border:{color:"#cbd5e1"},ticks:{maxTicksLimit:10,minRotation:45,maxRotation:45,callback:x=>ecFdd(x),color:"#334155"}},
+  scales:{x:{type:"linear",min:xs[0],max:fut,afterBuildTicks:a=>{const mn=Math.round(a.min),mx=Math.round(a.max),n=Math.max(1,Math.min(7,mx-mn)),t=[];for(let i=0;i<=n;i++){const v=Math.round(mn+(mx-mn)*i/n);if(!t.length||t[t.length-1].value!==v)t.push({value:v})}a.ticks=t},grid:{color:"#e2e8f0",borderDash:[2,3]},border:{color:"#cbd5e1"},ticks:{maxTicksLimit:10,minRotation:45,maxRotation:45,callback:x=>ecFdd(x),color:"#334155"}},
    y:{grid:{color:"#e2e8f0",borderDash:[2,3]},border:{display:false},ticks:{callback:x=>ecN(x,0),color:"#334155"}}}}})}
 document.addEventListener("toggle",e=>{const d=e.target;if(d&&d.dataset&&d.dataset.ex){if(d.open)UI.exc.delete(d.dataset.ex);else UI.exc.add(d.dataset.ex)}},true);
 const ZERO_RE=/^[▬▲▼\s+\-−]*0+([,.]0+)?\s*(€|%)?$/;
@@ -4007,7 +4007,7 @@ function vPerf(){
  setTimeout(()=>epIdxLoad(defDeb),0);
  let h=`<div><label>Période</label><select data-pf2="per">${perfPerSel(P2.per,od)}</select></div>`
   +`<div class="tgrid"><div><label>Date de début</label><input type="date" data-pf2="d1" value="${d1}" min="${minG}" max="${pMax}"></div><div><label>Date de fin</label><input type="date" data-pf2="d2" value="${d2}" min="${minG}" max="${pMax}"></div></div>`+wn;
- const sub=Dc.filter(i=>days[i]>=gd&&days[i]<=gf);
+ const sub=Dc.filter(i=>days[i]>=gd&&days[i]<=gf);const _we=d=>{const w=new Date(d+'T12:00:00').getDay();return w==0||w==6},_n0=sub.length;while(sub.length>1&&_we(days[sub[sub.length-1]]))sub.pop();if(sub.length<_n0)gf=days[sub[sub.length-1]];
  if(!sub.length)return wrap(h+warn("Aucune donnée disponible pour la période sélectionnée sur le graphique."),null);
  let bi=Dc[0];Dc.forEach(i=>{if(days[i]<=gd)bi=i});
  const dates=sub.map(i=>days[i]),pp=sub.map(i=>chn(bi,i)),names=["Mon Portefeuille",...sel],colOf=k=>k==="Mon Portefeuille"?"#0284c7":EPINDS.find(x=>x[0]===k)[2],ser={"Mon Portefeuille":pp},nd={},nf={};

@@ -777,7 +777,7 @@ function drawPerf(v){
   let h5=t=>`<h5 class="h5">${t}</h5>`;
   let g=h5('🗓️ Période affichée')+`<div><label>Période ${helpI("Par défaut : du premier achat du PEA jusqu'à aujourd'hui. Choisissez un raccourci ou saisissez directement les deux dates ci-dessous. La performance est recalculée à partir de 0% au début de la période, pour votre portefeuille et pour les indices comparés.")}</label><div class="sel"><select data-pf2="per">${perfPerSel(P2.per,defDeb0)}</select></div></div>`
     +`<div class="tgrid"><div><label>Date de début</label><div class="din"><input type="date" data-pf2="d1" value="${d1}" min="${minG}" max="${pMax}"></div></div><div><label>Date de fin</label><div class="din"><input type="date" data-pf2="d2" value="${d2}" min="${minG}" max="${pMax}"></div></div></div>`+warn;
-  const sub=Dc.filter(i=>D[i]>=gd&&D[i]<=gf);
+  const sub=Dc.filter(i=>D[i]>=gd&&D[i]<=gf);const _we=d=>{const w=new Date(d+'T12:00:00').getDay();return w==0||w==6},_n0=sub.length;if(true){while(sub.length>1&&_we(D[sub[sub.length-1]]))sub.pop();if(sub.length<_n0)gf=D[sub[sub.length-1]]}
   if(!sub.length){v.innerHTML=exp2('pg','📈 Graphique de Performance Comparée (%)',g+'<div class="warn">Aucune donnée disponible pour la période sélectionnée sur le graphique.</div>');return}
   let bi=0;Dc.forEach(i=>{if(D[i]<=gd)bi=i});if(D[Dc[0]]>gd)bi=Dc[0];
   const bv=V[bi],ba=A[bi],complete=gd<=defDeb&&gf>=defFin,
@@ -823,15 +823,15 @@ function drawPerf(v){
   v.innerHTML=exp2('pg','📈 Graphique de Performance Comparée (%)',g)+exp2('pc','⚖️ Comparateur de performance du portefeuille par rapport aux indices',cmp);
   /* Courbes */
   const n=dates.length,pas=Math.max(1,Math.ceil(n/400)),keep=[];for(let i=0;i<n;i+=pas)keep.push(i);if(keep[keep.length-1]!=n-1)keep.push(n-1);
-  const xs=keep.map(i=>dayN(dates[i])),fut=xs[xs.length-1]+3,srt=names.map(k=>[k,fin[k]]).sort((a,b)=>b[1]-a[1]),pos={};let lv=null,st=0;
+  const xs=keep.map(i=>dayN(dates[i])),fut=xs[xs.length-1],srt=names.map(k=>[k,fin[k]]).sort((a,b)=>b[1]-a[1]),pos={};let lv=null,st=0;
   srt.forEach(([k,x])=>{st=lv!==null&&Math.abs(x-lv)<8?(st+1)%4:0;pos[k]=['mr','tr','br','tc'][st];lv=x});
   const ds=names.map(k=>{const[c,w]=meta(k),ys=keep.map(i=>Math.round(ser[k][i]*100)/100);return{label:k,borderColor:c,borderWidth:w,pointRadius:0,pointHoverRadius:0,tension:0,
-    data:[...xs.map((x,j)=>({x,y:ys[j]})),{x:fut,y:Math.round(fin[k]*100)/100}]}});
+    segment:{borderColor:c=>k==='Mon Portefeuille'?((c.p0.parsed.y+c.p1.parsed.y)/2>=0?'#16a34a':'#dc2626'):undefined},data:xs.map((x,j)=>({x,y:ys[j]}))}});
   const plug={id:'pfx',afterDatasetsDraw(ch){const{ctx,chartArea:a,scales:{x:X,y:Y}}=ch;ctx.save();
     if(0>=Y.min&&0<=Y.max){const py=Y.getPixelForValue(0);ctx.strokeStyle='#64748b';ctx.lineWidth=1.5;ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(a.left,py);ctx.lineTo(a.right,py);ctx.stroke();ctx.setLineDash([]);
       ctx.fillStyle='#64748b';ctx.font='12px Manrope, Inter, sans-serif';ctx.textAlign='right';ctx.textBaseline='top';ctx.fillText('0%',a.right-2,py+3)}
     ds.forEach((d,i)=>{const pt=d.data[d.data.length-1],px=X.getPixelForValue(pt.x),py=Y.getPixelForValue(pt.y),k=names[i],p=pos[k],tx=`${pArr(fin[k])} ${pSgn(fin[k])}%`;
-      ctx.fillStyle=d.borderColor;ctx.font='bold 12px Manrope, Inter, sans-serif';ctx.textBaseline='middle';ctx.textAlign=p=='tc'?'center':'left';
+      ctx.fillStyle=k==='Mon Portefeuille'?(fin[k]>=0?'#16a34a':'#dc2626'):d.borderColor;ctx.font='bold 12px Manrope, Inter, sans-serif';ctx.textBaseline='middle';ctx.textAlign=p=='tc'?'center':'left';
       ctx.fillText(tx,p=='tc'?px:px+5,p=='tr'?py-10:p=='br'?py+10:p=='tc'?py-12:py)});ctx.restore()}};
   const tip={enabled:false,external:({chart,tooltip:t})=>{const e=tipEl();if(t.opacity===0||!t.dataPoints||!t.dataPoints.length){e.style.opacity=0;return}
     const i=t.dataPoints[0].dataIndex,x=ds[0].data[i].x;
@@ -840,7 +840,7 @@ function drawPerf(v){
     if(px+w>scrollX+innerWidth-4)px=r.left+scrollX+t.caretX-w-14;px=Math.max(scrollX+4,px);py=Math.max(scrollY+4,py);e.style.transform=`translate(${px}px,${py}px)`;e.style.opacity=1}};
   chart('c5',{type:'line',data:{datasets:ds},plugins:[plug],options:{maintainAspectRatio:false,animation:false,interaction:{intersect:false,mode:'index',axis:'x'},layout:{padding:{right:72,top:10,bottom:8,left:8}},
     plugins:{legend:{display:false},tooltip:tip},
-    scales:{x:{type:'linear',min:xs[0],max:fut+10,grid:{color:'#e2e8f0',borderDash:[2,3]},border:{color:'#cbd5e1'},ticks:{maxTicksLimit:10,minRotation:45,maxRotation:45,callback:x=>fdd(x),color:'#334155'}},
+    scales:{x:{type:'linear',min:xs[0],max:fut,afterBuildTicks:a=>{const mn=Math.round(a.min),mx=Math.round(a.max),n=Math.max(1,Math.min(7,mx-mn)),t=[];for(let i=0;i<=n;i++){const v=Math.round(mn+(mx-mn)*i/n);if(!t.length||t[t.length-1].value!==v)t.push({value:v})}a.ticks=t},grid:{color:'#e2e8f0',borderDash:[2,3]},border:{color:'#cbd5e1'},ticks:{maxTicksLimit:10,minRotation:45,maxRotation:45,callback:x=>fdd(x),color:'#334155'}},
       y:{grid:{color:'#e2e8f0',borderDash:[2,3]},border:{display:false},ticks:{callback:x=>pyN(x,0),color:'#334155'}}}}})}
 
 let _pubS='';
