@@ -815,13 +815,13 @@ function drawPerf(v){
   let bi=0;Dc.forEach(i=>{if(D[i]<=gd)bi=i});if(D[Dc[0]]>gd)bi=Dc[0];
   const bv=V[bi],ba=A[bi],complete=gd<=defDeb&&gf>=defFin,
     den=complete?(basePG>0?basePG:1):(bv>0?bv:(ba>0?ba:(basePG>0?basePG:1))),
-    pp=sub.map(i=>complete?(V[i]-A[i])/den*100:((V[i]-A[i])-(bv-ba))/den*100),dates=sub.map(i=>D[i]);
+    PCp=posChain(C),pp=sub.map(i=>PCp.ch(bi,i)),dates=sub.map(i=>D[i]);
   const names=['Mon Portefeuille',...sel],meta=n=>n=='Mon Portefeuille'?['#0284c7',2.5]:[INDS.find(x=>x[0]==n)[2],1.5];
   const ser={'Mon Portefeuille':pp},nd={},nf_={};
   sel.forEach(n=>{const tk=INDS.find(x=>x[0]==n)[1],al=alignIdx(pfSeries(tk),gd,gf,dates);
     if(al&&al[0]>0){ser[n]=al.map(x=>(x-al[0])/al[0]*100);nd[n]=al[0];nf_[n]=al[al.length-1]}else ser[n]=dates.map(()=>0)});
   const fin={};names.forEach(n=>fin[n]=ser[n][ser[n].length-1]);
-  const lastS=sub[sub.length-1],valD=bv,valF=V[lastS],gain=(V[lastS]-A[lastS])-(complete?0:(bv-ba)),perfSel=fin['Mon Portefeuille'];
+  const lastS=sub[sub.length-1],valD=bv,valF=V[lastS],gain=PCp.sg(bi,lastS),perfSel=fin['Mon Portefeuille'];
   nd['Mon Portefeuille']=valD;nf_['Mon Portefeuille']=valF;
   const col=perfSel>.005?'#16a34a':perfSel<-.005?'#dc2626':'#64748b',
     card=(l,x,c,so='')=>`<div style="background:${c}14;border:1px solid ${c}55;border-radius:12px;padding:8px 4px;text-align:center;min-width:0"><div style="font-size:min(0.68rem,2.6vw);color:#64748b;text-transform:uppercase;font-weight:700;letter-spacing:.03em;line-height:1.25">${l}</div><div style="font-size:min(1.1rem,4vw);font-weight:800;color:${c};margin-top:3px;line-height:1.25">${x}</div>${so?`<div style="font-size:min(0.7rem,2.8vw);font-weight:600;color:${c}">${so}</div>`:''}</div>`;
@@ -897,7 +897,7 @@ const OMT0={"Performance Globale":"% = gains cumulés (plus-values latentes + ac
 "Performance YTD":"% = gain depuis le 1er janvier (latent + actée + dividendes) ÷ valeur du portefeuille au 31 décembre précédent.",
 "Performance du Mois":"% = gain depuis le 1er du mois ÷ valeur du portefeuille à la fin du mois précédent.",
 "Performance du Jour":"% = gain du jour ÷ valeur du portefeuille à la clôture de la veille (hors apports et retraits).",
-"Performance Annuelle Moyenne":"% = (1 + performance globale) ^ (1 ÷ nombre d'années depuis l'ouverture) − 1, soit un taux annuel composé (calculé après 3 mois d'historique).",
+"Performance depuis le début":"% = gains cumulés (plus-values latentes + actées + dividendes) ÷ total des versements bruts, depuis la première opération (même calcul que la Performance Globale).","Performance Annuelle Moyenne":"% = (1 + performance globale) ^ (1 ÷ nombre d'années depuis l'ouverture) − 1, soit un taux annuel composé (calculé après 3 mois d'historique).",
 "Plus-Value Latente":"% = plus-value latente ÷ capital investi dans les titres encore détenus.",
 "Plus-Value Actée":"% = plus-value actée ÷ coût d'achat des titres vendus (rendement au moment de chaque vente).",
 "Dividendes Reçus":"% = dividendes nets reçus ÷ total des versements bruts.",
@@ -1005,7 +1005,7 @@ function ovX(v){
     </div>
     <h4>📈 Performances</h4>
     <div class="ov2-per">${ovPer('Performance du Jour','Jour',jv)}${ovPer('Performance du Mois','Mois',mv)}${ovPer('Performance YTD','Année',yv)}</div>
-    <div class="ov2-rows c2">${ovRow('Performance Annuelle Moyenne',pam!=null?oPT(pam):'N/A',gam!=null?oDE(gam):null,0,pam!=null?ovSign(pam):'')}${ovRow('Drawdown Maximum',H&&H.dd!=null?oPT(Math.min(H.dd,0)):'N/A',H&&H.cur!=null?H.cur.toFixed(2).replace('.',',')+'%':null,0,H&&H.dd<0?'r':'')}</div>
+    <div class="ov2-rows">${ovRow('Performance depuis le début',oPT(pg),oDE(tg),0,ovSign(pg))}${ovRow('Performance Annuelle Moyenne',pam!=null?oPT(pam):'N/A',gam!=null?oDE(gam):null,0,pam!=null?ovSign(pam):'')}${ovRow('Drawdown Maximum',H&&H.dd!=null?oPT(Math.min(H.dd,0)):'N/A',H&&H.cur!=null?H.cur.toFixed(2).replace('.',',')+'%':null,0,H&&H.dd<0?'r':'')}</div>
     <h4>🏷️ Plus-values, Dividendes & Frais</h4>
     <div class="ov2-rows">${ovRow('Plus-Value Latente',oGE(pnl),oDP(pl),0,ovSign(pnl))}${ovRow('Plus-Value Actée',oGE(real),pa!=null?oDP(pa):null,0,ovSign(real))}${ovRow('Dividendes Reçus',oGE(dv),pd!=null?oDP(pd):null)}${it>0?ovRow('Intérêts Reçus',oGE(it),base>0?oDP(it/base*100):null):''}${ovRow('Frais Totaux',oGE(fees),pf!=null?pf.toFixed(2).replace('.',',')+'%':null,1)}${ovRow('Rendement sur cours',rc,dam!=null?oDE(dam):null)}${ovRow('Rendement sur coût',rk,dam!=null?oDE(dam):null)}</div>
   </div></div></details>
@@ -1299,7 +1299,7 @@ document.addEventListener('change',e=>{const el=e.target;if(!el||!el.dataset)ret
   if(el.dataset.clf!==undefined){S.cla.per=el.value;draw();return}
   if(el.dataset.pf2){const k=el.dataset.pf2;S.pf2[k]=el.value;if(k!='per')S.pf2.per='Période personnalisée';draw();return}
   if(el.dataset.txf!==undefined){S.txf[el.dataset.txf]=el.value;draw();return}
-  if(el.dataset.txm){const k=el.dataset.txm,a=S.txf[k];S.txf[k]=el.checked?[...a,el.value]:a.filter(x=>x!=el.value);draw();return}
+  if(el.dataset.txm){const k=el.dataset.txm,a=S.txf[k],mp0=el.closest('.mp'),st0=mp0?mp0.scrollTop:0;S.txf[k]=el.checked?[...a,el.value]:a.filter(x=>x!=el.value);draw();const i1=document.querySelector(`input[data-txm="${k}"]`);if(i1){const d1=i1.closest('details'),m1=i1.closest('.mp');if(d1)d1.open=true;if(m1)m1.scrollTop=st0}return}
   if(el.dataset.mg=='sel'){S.mg.sel=el.value;S.mg.f=el.value!==''?efInit(S.raw[+el.value]):null;draw();return}
   if(el.dataset.mg=='act'){S.mg.act=el.value;if(el.value=='Modifier'&&S.mg.sel!=='')S.mg.f=efInit(S.raw[+S.mg.sel]);draw();return}
   if(el.dataset.ef){const k=el.dataset.ef;if(!S.mg.f)return;S.mg.f[k]=el.value;if(k=='type')draw()}});
