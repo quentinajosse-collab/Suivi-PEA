@@ -711,9 +711,14 @@ async function cfgSave(patch){S.cfg={...S.cfg,...patch};LS.s(AX+'_cfg',S.cfg);if
   catch(e){st('Échec de l’enregistrement des réglages : '+e.message)}}
 S.hist=LS.g(AX+'_hist')||{};S.hbusy=false;S.hmsg='';S.htry=null;
 const histTickers=()=>[...new Set(S.raw.filter(r=>vis(r)&&r.Ticker&&r.Ticker!='APPORT'&&r.Ticker!='INTERET').map(r=>r.Ticker))];
+/* Cours Yahoo en devise d'origine (USD pour les actions US) alors que les opérations sont saisies en euros :
+   le graphique de performance convertit les cours en € avec l'historique EUR/devise (Yahoo « EURUSD=X »…). */
+const FXT={USD:['EURUSD=X',1],GBP:['EURGBP=X',1],GBp:['EURGBP=X',100],CHF:['EURCHF=X',1],DKK:['EURDKK=X',1],SEK:['EURSEK=X',1],NOK:['EURNOK=X',1],JPY:['EURJPY=X',1],CAD:['EURCAD=X',1]};
+const tkCur=k=>{const c=S.prices&&S.prices[k]&&S.prices[k].cur;return c||(/[.\-=^]/.test(k)?'EUR':'USD')};
+const fxNeeded=()=>[...new Set(histTickers().map(tkCur).filter(c=>FXT[c]).map(c=>FXT[c][0]))];
 async function ensureHist(){
   if(S.hbusy||!S.url||!S.tx.length)return;
-  const from=dstr(S.tx.reduce((m,t)=>t.d<m?t.d:m,S.tx[0].d)),tks=[...new Set([...histTickers(),...IDX.map(x=>x[0])])].sort(),key=tks.join(',')+'|'+from;
+  const from=dstr(S.tx.reduce((m,t)=>t.d<m?t.d:m,S.tx[0].d)),tks=[...new Set([...histTickers(),...IDX.map(x=>x[0]),...fxNeeded()])].sort(),key=tks.join(',')+'|'+from;
   /* cache frais (1 h) -> rien à faire ; sinon on retente au plus toutes les 5 min (avant : jamais rafraîchi une fois l'historique en cache) */
   if(LS.g(AX+'_histKey')==key&&Date.now()-(LS.g(AX+'_histAt')||0)<36e5&&Object.keys(S.hist).length)return;
   if(S.htry==key&&Date.now()-(S.htryAt||0)<3e5)return;
@@ -724,19 +729,22 @@ async function ensureHist(){
     else S.hmsg='Le script Google n’a pas renvoyé d’historique : colle la nouvelle version (script_google.gs) puis redéploie-la.'}
   catch(e){S.hmsg='Historique indisponible : script Google injoignable ou ancienne version.'}
   S.hbusy=false;draw()}
-function perfCalc(){
+function perfCalc(fx){
   const H=S.hist,tx=S.tx;if(!tx.length)return null;
   const first=dstr(tx.reduce((m,t)=>t.d<m?t.d:m,tx[0].d)),set=new Set();
   for(const k in H)H[k].d.forEach(x=>{if(x>=first)set.add(x)});
   const D=[...set].sort(),T0=dstr(new Date());if(D.length&&D[D.length-1]<T0)D.push(T0);if(D.length<2)return null;
   const al=src=>{const o=Array(D.length);let j=0,l=null;for(let i=0;i<D.length;i++){while(j<src.d.length&&src.d[j]<=D[i]){l=src.c[j];j++}o[i]=l}return o};
-  const PX={},IX={};
+  const PX={},IX={},RT={};
   histTickers().forEach(k=>{
     const a=H[k]?al(H[k]):null,sp=tx.filter(t=>t.tk==k&&t.type=='SPLIT').map(t=>[dstr(t.d),t.q]);
     const tp=tx.filter(t=>t.tk==k&&(t.type=='ACHAT'||t.type=='VENTE')&&t.p>0).sort((x,y)=>x.d-y.d);
     const b=al({d:tp.map(t=>dstr(t.d)),c:tp.map(t=>t.p)});
-    PX[k]=D.map((x,i)=>(a&&a[i]!=null)?a[i]*sp.reduce((f,[d,q])=>d>x?f*q:f,1):(b[i]??0))});
-  if(D[D.length-1]===T0)histTickers().forEach(k=>{const lp=S.prices&&S.prices[k]&&S.prices[k].p;if(lp>0&&PX[k])PX[k][D.length-1]=lp});
+    /* fx : cours convertis en euros (taux EUR/devise du jour, dernier taux connu sinon) ; sans historique de change, cours inchangés */
+    let rt=null;if(fx&&a){const f=FXT[tkCur(k)];if(f&&H[f[0]]){const z=al(H[f[0]]),z0=z.find(x=>x!=null);if(z0>0)rt=z.map(x=>(x!=null?x:z0)*f[1])}}
+    RT[k]=rt;
+    PX[k]=D.map((x,i)=>(a&&a[i]!=null)?a[i]*sp.reduce((f,[d,q])=>d>x?f*q:f,1)/(rt?rt[i]:1):(b[i]??0))});
+  if(D[D.length-1]===T0)histTickers().forEach(k=>{const lp=S.prices&&S.prices[k]&&S.prices[k].p;if(lp>0&&PX[k])PX[k][D.length-1]=lp/(RT[k]?RT[k][D.length-1]:1)});
   IDX.forEach(([k])=>{if(H[k])IX[k]=al(H[k])});
   const ev=[];tx.forEach(t=>{const d=dstr(t.d);if(t.type=='SPLIT'){ev.push({d,t});if(t.rompu>0)ev.push({d:dstr(t.dr),t,c:1})}else ev.push({d,t})});
   ev.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.t.d-b.t.d);
@@ -789,7 +797,7 @@ function drawPerf(v){
   let body='';
   if(!S.url)body=`<p class="hint">Renseigne l’adresse du script Google dans Réglages pour charger l’historique des cours.</p>`;
   else if(S.hmsg)body=`<p class="hint">${S.hmsg}</p>`+(S.hbusy?'':`<div class="bar"><button id="pfretry">Réessayer</button></div>`);
-  const C=body?null:getC();
+  const C=body?null:getCfx();
   if(!C){if(!body)body=needHist();v.innerHTML=exp2('pg','📈 Graphique de Performance Comparée (%)',body)+exp2('pc','⚖️ Comparateur de performance du portefeuille par rapport aux indices',body);setTimeout(ensureHist,0);return}
   setTimeout(ensureIdx,0);
   const{D,V,F,RC,DC,AV,CI}=C,A=[];let cu=0;for(let i=0;i<D.length;i++){cu+=F[i];A.push(cu)}
@@ -798,7 +806,7 @@ function drawPerf(v){
   const Dc=[];V.forEach((x,i)=>{if(x>0)Dc.push(i)});
   if(!Dc.length){v.innerHTML=exp2('pg','📈 Graphique de Performance Comparée (%)','<div class="warn">Aucune donnée disponible pour la période sélectionnée sur le graphique.</div>');return}
   const minG=D[Dc[0]],maxG=D[Dc[Dc.length-1]],today=dstr(new Date()),pMax=maxG>today?maxG:today;
-  const nm=S.tx.filter(t=>t.type!='APPORT'&&t.type!='RETRAIT'),defDeb0=nm.length?dstr(nm.reduce((m,t)=>t.d<m?t.d:m,nm[0].d)):minG,
+  const defDeb0=S.tx.length?dstr(S.tx.reduce((m,t)=>t.d<m?t.d:m,S.tx[0].d)):minG, /* départ de la courbe = date d'ouverture du compte (1re opération, apport compris) */
     defDeb=clampS(defDeb0,minG,maxG),defFin=maxG,P2=S.pf2;
   let d1,d2;
   if(P2.per=='Période personnalisée'){d1=clampS(P2.d1||defDeb,minG,pMax);d2=clampS(P2.d2||defFin,minG,pMax)}
@@ -879,6 +887,7 @@ function drawPerf(v){
 let _pubS='';
 /* Historique mensuel de la valeur du compte, pour le graphique d'évolution du patrimoine de la page Général */
 const pubHist=(C,key)=>{try{if(!C||!C.D||!C.V||!C.D.length)return;let c=0;const R3=C.D.map((d,i)=>{c+=C.F[i];return[String(d),Math.round(C.V[i]*100)/100,Math.round(c*100)/100]}),m=new Map();R3.forEach(x=>m.set(x[0].slice(0,7),x));const a=[...m.values()].sort((x,y)=>x[0]<y[0]?-1:1),str=JSON.stringify(a);if(str!==_pubS){_pubS=str;localStorage.setItem(key,str)}const cut=new Date(Date.now()-430*864e5).toISOString().slice(0,10),dl=JSON.stringify(R3.filter(x=>x[0]>=cut));if(dl!==localStorage.getItem(key+'d'))localStorage.setItem(key+'d',dl)}catch(e){}};
+const getCfx=()=>{if(!Object.keys(S.hist).length)return null;try{return perfCalc(true)}catch(e){return null}};
 const getC=()=>{if(!Object.keys(S.hist).length)return null;try{const C=perfCalc();pubHist(C,(CRY?'hub_crypto':'hub_'+ACC)+'_hist');return C}catch(e){return null}};
 const needHist=()=>`<p class="hint">${S.hbusy?'Chargement de l’historique des cours…':'Historique des cours indisponible : vérifie l’adresse du script Google dans Réglages.'}</p>`;
 function sales(){const by={},out=[];S.tx.forEach(t=>{if(t.type!='APPORT'&&t.type!='RETRAIT'&&t.type!='INTERET')(by[t.tk]=by[t.tk]||[]).push(t)});

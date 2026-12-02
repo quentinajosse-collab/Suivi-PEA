@@ -3682,10 +3682,10 @@ function allocInit(DON){
   root.addEventListener('touchend',stopHold,{passive:true});root.addEventListener('touchcancel',stopHold,{passive:true});
   render()}
 /* Historique de la valeur des fonds, jour par jour (parts × dernier prix connu : opérations, relevés PDF, cours du jour) : sert à la performance du mois, de l'année et au drawdown */
-function epSerie(P){
+function epSerie(P,od){ /* od : date d'ouverture du compte (1re opération), pour que la courbe de performance parte d'elle */
  const M=P.M||[],SN=P.SN||[];if(!M.length)return null;
- const T0=TODAY(),d0=M[0].date;if(!d0||d0>T0)return null;
- const days=[];for(let d=d0;d<=T0&&days.length<4500;d=addD(d,1))days.push(d);if(days[days.length-1]!==T0)days.push(T0);
+ const T0=TODAY();let d0=M[0].date;if(od&&od<d0)d0=od;if(!d0||d0>T0)return null;
+ const days=[];for(let d=d0;d<=T0&&days.length<9000;d=addD(d,1))days.push(d);if(days[days.length-1]!==T0)days.push(T0);
  const n=days.length,idx={};days.forEach((d,i)=>idx[d]=i);
  const ev={};M.forEach(m=>{(ev[m.fond]=ev[m.fond]||[]).push(m)});const funds=Object.keys(ev);
  const qAt=(f,d)=>{let q=0;ev[f].forEach(m=>{if(m.date<=d)q+=m.sens==="achat"?m.qte:-m.qte});return q},PTS={};
@@ -3970,14 +3970,15 @@ async function epIdxLoad(from){
 function epAlign(sr,a,b,dates){if(!sr)return null;const w=[];sr.d.forEach((d,i)=>{if(d>=a&&d<=b&&sr.c[i]!=null)w.push([String(d).slice(0,10),sr.c[i]])});if(!w.length)return null;
  let j=-1;return dates.map(d=>{while(j+1<w.length&&w[j+1][0]<=d)j++;return j>=0?w[j][1]:w[0][1]})}
 function vPerf(){
- const P=posEp(),X=epSerie(P),T0=TODAY(),P2=UI.pf2=UI.pf2||{per:"Tout l'historique",d1:"",d2:""},ui=UI.pidx=UI.pidx||[];
+ const P=posEp(),od=[...(D.interessement||[]).map(s=>s.date),...(D.retraits_epargne||[]).map(r=>r.date),...(D.mouvements_epargne||[]).map(m=>m.date)].filter(Boolean).map(x=>String(x).slice(0,10)).sort()[0],X=epSerie(P,od),T0=TODAY(),P2=UI.pf2=UI.pf2||{per:"Tout l'historique",d1:"",d2:""},ui=UI.pidx=UI.pidx||[];
  const wrap=(a,b)=>pdfCard()+exp2("epg","📈 Graphique de Performance Comparée (%)",a)+(b==null?"":exp2("epc","⚖️ Comparateur de performance du portefeuille par rapport aux indices",b)),
   warn=t=>`<div class="ovnote">${t}</div>`,none=warn("Pas encore assez d’historique : ajoute des opérations de fonds pour calculer la performance.");
  if(!X||!X.S)return wrap(none,none);
  const{days,AV,BU,IN}=X.S,n=days.length,r=[],g=[],CP=[];let cc=1;
  for(let i=0;i<n;i++){const p=i?AV[i-1]:0,bs=p,x=AV[i]+IN[i]-BU[i]-p;g.push(x);r.push(bs>.005?x/bs:0);cc*=1+r[i];CP.push(cc)}
  const chn=(a,b)=>((b<0?1:CP[b])/(a<0?1:CP[a])-1)*100,gi=ds=>{let j=-1;for(let i=0;i<n;i++){if(days[i]<=ds)j=i;else break}return j},cl=(x,a,b)=>x<a?a:x>b?b:x;
- const Dc=[];AV.forEach((x,i)=>{if(x>.005)Dc.push(i)});
+ const Dc=[],lpos=AV.reduce((m,x,i)=>x>.005?i:m,-1); /* la courbe démarre à la date d'ouverture (0 %) et s'arrête au dernier jour où des fonds sont détenus */
+ for(let i=0;i<=lpos;i++)Dc.push(i);
  if(!Dc.length)return wrap(none,none);
  const minG=days[Dc[0]],maxG=days[Dc[Dc.length-1]],pMax=maxG>T0?maxG:T0,defDeb=minG,defFin=maxG;
  let d1,d2;

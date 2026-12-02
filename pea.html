@@ -765,7 +765,7 @@ function drawPerf(v){
   const Dc=[];V.forEach((x,i)=>{if(x>0)Dc.push(i)});
   if(!Dc.length){v.innerHTML=exp2('pg','📈 Graphique de Performance Comparée (%)','<div class="warn">Aucune donnée disponible pour la période sélectionnée sur le graphique.</div>');return}
   const minG=D[Dc[0]],maxG=D[Dc[Dc.length-1]],today=dstr(new Date()),pMax=maxG>today?maxG:today;
-  const nm=S.tx.filter(t=>t.type!='APPORT'&&t.type!='RETRAIT'),defDeb0=nm.length?dstr(nm.reduce((m,t)=>t.d<m?t.d:m,nm[0].d)):minG,
+  const defDeb0=S.tx.length?dstr(S.tx.reduce((m,t)=>t.d<m?t.d:m,S.tx[0].d)):minG, /* départ de la courbe = date d'ouverture du compte (1re opération, apport compris) */
     defDeb=clampS(defDeb0,minG,maxG),defFin=maxG,P2=S.pf2;
   let d1,d2;
   if(P2.per=='Période personnalisée'){d1=clampS(P2.d1||defDeb,minG,pMax);d2=clampS(P2.d2||defFin,minG,pMax)}
