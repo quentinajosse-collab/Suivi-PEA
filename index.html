@@ -261,6 +261,7 @@ html body h1,html body header h1,html body header.pg h1#ttl,html body main>h1,ht
     <div class="bar"><button type="button" id="bkx">📤 Tout exporter</button><button type="button" id="bki">📥 Tout importer</button><input type="file" id="bkf" accept="application/json,.json" style="display:none"></div>
     <p class="hint" id="bkst"></p>
     <p class="hint" id="cfst"></p>
+    <p class="hint" id="appver" style="text-align:left;margin:4px 0 0;font-size:.75rem;opacity:.7"></p>
     <div class="bar" style="justify-content:flex-end"><button type="button" id="cfcn">Annuler</button><button type="button" id="cfap">Appliquer</button><button type="button" id="cfok" style="background:var(--acc);color:#fff;border-color:var(--acc)">OK</button></div>
   </form>
 </dialog>
@@ -868,6 +869,11 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   b.setAttribute('aria-pressed',on?'true':'false')});
 const sv=SS.g('hub_demo');if(sv){seed=+sv;start();const b=document.getElementById('demo');if(b)b.setAttribute('aria-pressed','true')}
 })();
+</script>
+<script>
+/* Version affichée en bas des Réglages (v. des Dépenses + version du hub lue dans le cache) */
+(function(){const e=document.getElementById('appver');if(!e)return;const b='Version v26.8-d';e.textContent=b;
+ try{caches.keys().then(k=>{const v=k.filter(x=>/^hub-v\d+$/.test(x)).sort((a,c)=>+a.slice(5)-+c.slice(5)).pop();if(v)e.textContent=b+' · '+v}).catch(()=>{})}catch(_){}})();
 </script>
 </body>
 </html>
