@@ -3569,7 +3569,7 @@ function ecPerfChart(id,dates,ser,names,colOf,fin,val){
  const plug={id:"pfx",afterDatasetsDraw(ch){const{ctx,chartArea:a,scales:{x:X,y:Y}}=ch;ctx.save();
   if(0>=Y.min&&0<=Y.max){const py=Y.getPixelForValue(0);ctx.strokeStyle="#64748b";ctx.lineWidth=1.5;ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(a.left,py);ctx.lineTo(a.right,py);ctx.stroke();ctx.setLineDash([]);
    ctx.fillStyle="#64748b";ctx.font="12px Manrope, Inter, sans-serif";ctx.textAlign="right";ctx.textBaseline="top";ctx.fillText("0%",a.right-2,py+3)}
-  ds.forEach((d,i)=>{const pt=d.data[d.data.length-1],px=X.getPixelForValue(pt.x),py=Y.getPixelForValue(pt.y),k=names[i],p=pos[k],tx=`${ecArr(fin[k])} ${ecSg(fin[k])}%`;
+  ds.slice(0,0).forEach((d,i)=>{const pt=d.data[d.data.length-1],px=X.getPixelForValue(pt.x),py=Y.getPixelForValue(pt.y),k=names[i],p=pos[k],tx=`${ecArr(fin[k])} ${ecSg(fin[k])}%`;
    ctx.fillStyle=k==="Mon Portefeuille"?(fin[k]>=0?"#16a34a":"#dc2626"):d.borderColor;ctx.font="bold 12px Manrope, Inter, sans-serif";ctx.textBaseline="middle";ctx.textAlign=p=="tc"?"center":"left";
    ctx.fillText(tx,p=="tc"?px:px+5,p=="tr"?py-10:p=="br"?py+10:p=="tc"?py-12:py)});ctx.restore()}};
  const tip={enabled:false,external:({chart,tooltip:t})=>{const e=ecTipEl();if(t.opacity===0||!t.dataPoints||!t.dataPoints.length){e.style.opacity=0;return}
@@ -3577,7 +3577,7 @@ function ecPerfChart(id,dates,ser,names,colOf,fin,val){
   e.innerHTML=`<div style="margin-bottom:2px">${ecFdd(x)}</div>`+ds.map(d=>{const y=d.data[i].y,c=y>=0?"#4ade80":"#f87171";return`<span style="color:${c}"><b>${esc(d.label)}</b><br>${d.label=="Mon Portefeuille"?"Valorisation : "+ecE(val(i<keep.length?keep[i]:nn-1))+"<br>":""}Performance : ${ecPct(y)}</span>`}).join("<br>");
   const r=chart.canvas.getBoundingClientRect(),w=e.offsetWidth,h=e.offsetHeight;let px=r.left+scrollX+t.caretX+14,py=r.top+scrollY+t.caretY-h/2;
   if(px+w>scrollX+innerWidth-4)px=r.left+scrollX+t.caretX-w-14;px=Math.max(scrollX+4,px);py=Math.max(scrollY+4,py);e.style.transform=`translate(${px}px,${py}px)`;e.style.opacity=1}};
- ecChart(id,{type:"line",data:{datasets:ds},plugins:[plug],options:{maintainAspectRatio:false,animation:false,interaction:{intersect:false,mode:"index",axis:"x"},layout:{padding:{right:72,top:10,bottom:8,left:8}},
+ ecChart(id,{type:"line",data:{datasets:ds},plugins:[plug],options:{maintainAspectRatio:false,animation:false,interaction:{intersect:false,mode:"index",axis:"x"},layout:{padding:{right:12,top:10,bottom:8,left:8}},
   plugins:{legend:{display:false},tooltip:tip},
   scales:{x:{type:"linear",min:xs[0],max:fut,afterBuildTicks:a=>{const mn=Math.round(a.min),mx=Math.round(a.max),n=Math.max(1,Math.min(7,mx-mn)),t=[];for(let i=0;i<=n;i++){const v=Math.round(mn+(mx-mn)*i/n);if(!t.length||t[t.length-1].value!==v)t.push({value:v})}a.ticks=t},grid:{color:"#e2e8f0",borderDash:[2,3]},border:{color:"#cbd5e1"},ticks:{maxTicksLimit:10,minRotation:45,maxRotation:45,callback:x=>ecFdd(x),color:"#334155"}},
    y:{grid:{color:"#e2e8f0",borderDash:[2,3]},border:{display:false},ticks:{callback:x=>ecN(x,0),color:"#334155"}}}}})}
