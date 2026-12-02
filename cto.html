@@ -228,7 +228,7 @@ button{border-radius:10px;font-weight:600;transition:all .15s ease-in-out}
 @media(max-width:640px){.sbs{gap:.4rem}.sbp{font-size:.8rem;line-height:1.3;min-height:2.6em;margin:0 0 .2rem}.sbs .pea-card{padding:8px 10px!important}.sbs .pea-card .k{font-size:.6rem}.sbs .pea-card div[style*="font-size:1.55rem"]{font-size:1.05rem!important}}
 .h5{font-size:1rem;font-weight:600;margin:.5rem 0 0;padding:.25rem 0;color:#0f172a}.pfms label:empty{display:none}
 .h4{font-size:1.25rem;font-weight:600;letter-spacing:-.01em;margin:.5rem 0 0;padding:.25rem 0;color:#0f172a}
-.sel select{appearance:none;-webkit-appearance:none;height:40px;width:100%;background:#f0f2f6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2331333f' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center;border:1px solid transparent;border-radius:8px;padding:0 2rem 0 .75rem;font-size:1rem;color:#31333f;cursor:pointer}
+.sel select{appearance:none;-webkit-appearance:none;height:auto;min-height:40px;width:100%;background:#f0f2f6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2331333f' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center;border:1px solid transparent;border-radius:8px;padding:8px 2rem 8px .75rem;line-height:1.4;font-size:1rem;color:#31333f;cursor:pointer}
 .sel select:focus{border-color:#ff4b4b;outline:none}
 .msel{position:relative}
 .msel>summary{min-height:40px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;background:#f0f2f6;border:1px solid transparent;border-radius:8px;padding:4px 2rem 4px .5rem;list-style:none;cursor:pointer;position:relative;font-size:1rem;color:#31333f}
@@ -810,13 +810,13 @@ function drawPerf(v){
     defDeb=clampS(defDeb0,minG,maxG),defFin=maxG,P2=S.pf2;
   let d1,d2;
   if(P2.per=='Période personnalisée'){d1=clampS(P2.d1||defDeb,minG,pMax);d2=clampS(P2.d2||defFin,minG,pMax)}
-  else{const db=periodeDebut(P2.per);d1=db==null?defDeb:clampS(dstr(db),minG,maxG);d2=defFin}
+  else{const rg=perfRange(P2.per);if(rg){d1=clampS(rg.a,minG,maxG);d2=clampS(rg.b,minG,maxG)}else{const db=periodeDebut(P2.per);d1=db==null?defDeb:clampS(dstr(db),minG,maxG);d2=defFin}}
   P2.d1=d1;P2.d2=d2;
   let gd=d1>maxG?maxG:d1,gf=d2>maxG?maxG:d2,warn='';
   if(gd>gf){warn='<div class="warn">⚠️ La date de début est postérieure à la date de fin : les deux bornes ont été inversées.</div>';[gd,gf]=[gf,gd]}
   const sel=S.txf.pidx.filter(n=>INDS.some(x=>x[0]==n));
   let h5=t=>`<h5 class="h5">${t}</h5>`;
-  let g=h5('🗓️ Période affichée')+`<div><label>Période ${helpI("Par défaut : du premier achat du CTO jusqu'à aujourd'hui. Choisissez un raccourci ou saisissez directement les deux dates ci-dessous. La performance est recalculée à partir de 0% au début de la période, pour votre portefeuille et pour les indices comparés.")}</label>${selBox('data-pf2="per"',[...PERIODES,'Période personnalisée'].map(p=>[p,p]),P2.per)}</div>`
+  let g=h5('🗓️ Période affichée')+`<div><label>Période ${helpI("Par défaut : du premier achat du CTO jusqu'à aujourd'hui. Choisissez un raccourci ou saisissez directement les deux dates ci-dessous. La performance est recalculée à partir de 0% au début de la période, pour votre portefeuille et pour les indices comparés.")}</label><div class="sel"><select data-pf2="per">${perfPerSel(P2.per,defDeb0)}</select></div></div>`
     +`<div class="tgrid"><div><label>Date de début</label><div class="din"><input type="date" data-pf2="d1" value="${d1}" min="${minG}" max="${pMax}"></div></div><div><label>Date de fin</label><div class="din"><input type="date" data-pf2="d2" value="${d2}" min="${minG}" max="${pMax}"></div></div></div>`+warn;
   const sub=Dc.filter(i=>D[i]>=gd&&D[i]<=gf);
   if(!sub.length){v.innerHTML=exp2('pg','📈 Graphique de Performance Comparée (%)',g+'<div class="warn">Aucune donnée disponible pour la période sélectionnée sur le graphique.</div>');return}
@@ -1069,6 +1069,14 @@ function subM(d,n){const r=new Date(d.getFullYear(),d.getMonth()-n,1),l=new Date
 function periodeDebut(l){const t=midnight(new Date());
   return l=='Mois en cours'?new Date(t.getFullYear(),t.getMonth(),1):l=='3 derniers mois'?subM(t,3):l=='6 derniers mois'?subM(t,6):l=='12 derniers mois'?subM(t,12):
     l=='Année en cours'?new Date(t.getFullYear(),0,1):l=='3 dernières années'?subM(t,36):l=='5 dernières années'?subM(t,60):l=='10 dernières années'?subM(t,120):null}
+/* Liste de périodes identique à celle des Dépenses : Périodes / Années / Mois (défaut : Tout l'historique) */
+function perfPerSel(cur,first){const t=new Date(),f=String(first||dstr(t)).slice(0,7),ms=[];let y=t.getFullYear(),m=t.getMonth()+1;
+  for(let k=0;k<1200;k++){const s=y+'-'+String(m).padStart(2,'0');if(s<f)break;ms.push(s);m--;if(m<1){m=12;y--}}
+  const ys=[...new Set(ms.map(x=>x.slice(0,4)))],cp=s=>s.charAt(0).toUpperCase()+s.slice(1),ml=x=>cp(new Date(x+'-01T00:00:00').toLocaleDateString('fr-FR',{month:'long',year:'numeric'})),
+    o=(v,l)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(l)}</option>`;
+  return`<optgroup label="Périodes">${[['3 derniers mois','3 derniers mois'],['6 derniers mois','6 derniers mois'],['12 derniers mois','12 derniers mois'],["Tout l'historique","Tout l'historique"],['Période personnalisée','Personnalisée']].map(x=>o(x[0],x[1])).join('')}</optgroup><optgroup label="Années">${ys.map(a=>o('y:'+a,a)).join('')}</optgroup><optgroup label="Mois">${ms.map(x=>o('m:'+x,ml(x))).join('')}</optgroup>`}
+function perfRange(l){l=String(l);if(l.startsWith('m:')){const m=l.slice(2),d=new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();return{a:m+'-01',b:m+'-'+String(d).padStart(2,'0')}}
+  if(l.startsWith('y:')){const y=l.slice(2);return{a:y+'-01-01',b:y+'-12-31'}}return null}
 const montantBrut=t=>t.type=='ACHAT'?t.q*t.p+t.f:t.type=='VENTE'?t.q*t.p-t.f:t.type=='APPORT'||t.type=='RETRAIT'||t.type=='INTERET'?t.q:t.type=='DIVIDENDE'?t.p-t.c-t.ret+t.arr:t.type=='SPLIT'?(t.rompu||0):0;
 const dmy=d=>`${pad(d.getDate())}-${pad(d.getMonth()+1)}-${d.getFullYear()}`;
 const dmyhms=d=>`${dmy(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
@@ -1375,10 +1383,10 @@ function appX(v){
   const ap=mv.filter(t=>t.type=='APPORT'),rt=mv.filter(t=>t.type=='RETRAIT'),verse=ap.reduce((a,t)=>a+t.q,0),net=verse-rt.reduce((a,t)=>a+t.q,0);
   /* Période affichée (comme dans Dépenses) : s'applique aux graphiques de l'onglet, par défaut tout l'historique depuis l'ouverture du compte */
   const pf=S.apf=S.apf||{per:"Tout l'historique",d1:'',d2:''},minD=dstr(S.tx.reduce((m,t)=>t.d<m?t.d:m,S.tx[0].d)),maxD=dstr(new Date());
-  let W1,W2;if(pf.per=='Période personnalisée'){W1=pf.d1||minD;W2=pf.d2||maxD}else{const db=periodeDebut(pf.per);W1=db?dstr(db):minD;W2=maxD}
+  let W1,W2;if(pf.per=='Période personnalisée'){W1=pf.d1||minD;W2=pf.d2||maxD}else{const rg=perfRange(pf.per);if(rg){W1=rg.a;W2=rg.b}else{const db=periodeDebut(pf.per);W1=db?dstr(db):minD;W2=maxD}}
   W1=W1<minD?minD:W1>maxD?maxD:W1;W2=W2<minD?minD:W2>maxD?maxD:W2;if(W1>W2)[W1,W2]=[W2,W1];
   const inW=t=>{const k=dstr(t.d);return k>=W1&&k<=W2},apF=ap.filter(inW),rtF=rt.filter(inW),mvF=mv.filter(inW);
-  const apCard=`<div><label>Période</label>${selBox('data-apf="per"',[...PERIODES,'Période personnalisée'].map(p=>[p,p]),pf.per)}</div><div class="tgrid"><div><label>Date de début</label><div class="din"><input type="date" data-apf="d1" value="${W1}" min="${minD}" max="${maxD}"></div></div><div><label>Date de fin</label><div class="din"><input type="date" data-apf="d2" value="${W2}" min="${minD}" max="${maxD}"></div></div></div>`;
+  const apCard=`<div><label>Période</label><div class="sel"><select data-apf="per">${perfPerSel(pf.per,minD)}</select></div></div><div class="tgrid"><div><label>Date de début</label><div class="din"><input type="date" data-apf="d1" value="${W1}" min="${minD}" max="${maxD}"></div></div><div><label>Date de fin</label><div class="din"><input type="date" data-apf="d2" value="${W2}" min="${minD}" max="${maxD}"></div></div></div>`;
   const ys=[...new Set((mvF.length?mvF:mv).map(t=>t.d.getFullYear()))].sort(),sy=(a,y)=>a.filter(t=>t.d.getFullYear()==y).reduce((x,t)=>x+t.q,0);
   const day={};mv.forEach(t=>{const k=dstr(t.d);day[k]=(day[k]||0)+(t.type=='APPORT'?t.q:0)});
   const D=[],V=[];let c=0,cur=midnight((ap.length?ap:mv)[0].d);const last=midnight(mv[mv.length-1].d),end=last>midnight(new Date())?last:midnight(new Date());
