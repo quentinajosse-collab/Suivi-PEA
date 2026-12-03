@@ -650,6 +650,11 @@ function readOp(){const t=$v('#o_type');
   if(sp){r.Rompu=nn('#o_ro');if($v('#o_dr'))r.Date_Rompus=opDT($v('#o_dr'),'')}
   return r}
 async function commit(){rebuild();draw();await save()}
+const QKEY='pea';
+/* Versements issus d'un virement saisi dans l'onglet Dépenses : file d'attente lue ici, un APPORT / RETRAIT est ajouté une seule fois (l'apport direct sans compte bancaire reste possible via « Nouvelle opération ») */
+function ingestQ(){try{if(typeof S==='undefined'||!Array.isArray(S.raw)||(typeof ALL!=='undefined'&&ALL))return;const k='hubq_'+QKEY;let q=JSON.parse(localStorage.getItem(k)||'[]');if(!Array.isArray(q)||!q.length)return;localStorage.removeItem(k);
+  q.forEach(x=>{if(!(x.m>0)||!x.d)return;const t=x.t==='RETRAIT'?'RETRAIT':'APPORT';S.raw.push(toRaw({Type:t,Date_Heure:x.d+' 00:00:00',Nom:'Compte Courant',Ticker:t,'Quantité':x.m,'Prix Unitaire (€)':1,Date_Rompus:x.d+' 00:00:00'}))});commit()}catch(e){}}
+setInterval(ingestQ,4000);addEventListener('storage',e=>{if(e.key&&e.key.indexOf('hubq_')===0)ingestQ()});
 async function refreshPrices(){
   if(!S.url||!S.tx.length)return;
   const tks=compute(S.tx,{}).pos.filter(p=>p.open).map(p=>p.tk);

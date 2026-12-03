@@ -592,10 +592,12 @@ function buildOp(){
     <div data-g="sel">${opLab("Nom de l'action / ETF")}${opW('o_sel','<select id="o_sel"></select>')}</div>
     <div data-g="nom">${opLab("Nom de l'action / ETF",null,'l_nom')}${opW('o_nom','<input id="o_nom" list="dl_nom" autocomplete="off" placeholder="Choisissez une action existante ou tapez un nouveau nom..."><datalist id="dl_nom"></datalist>')}</div>
     <div data-g="tk">${opLab('Ticker')}${opW('o_tk','<input id="o_tk" autocomplete="off" autocapitalize="characters">')}</div>
+    <div data-g="cu">${opLab('Devise de la transaction')}<select id="o_cur"><option value="EUR">Euro (€)</option><option value="USD">Dollar américain ($)</option></select></div>
     <div data-g="q">${opLab('Quantité',null,'l_q')}${opW('o_q',num('o_q','0',.000001,6,0))}</div>
     <div data-g="p">${opLab('Prix unitaire (€)',null,'l_p')}${opW('o_p',num('o_p','0,0000',0.0001,4,0))}</div>
-    <div data-g="c">${opLab('Commission (€)')}${opW('o_c',num('o_c','0,00',0.01,2,0))}</div>
-    <div data-g="t">${opLab('TTF (€) — optionnel')}${num('o_t','0,00',0.01,2,0)}</div>
+    <div data-g="c">${opLab('Commission (€)',null,'l_c')}${opW('o_c',num('o_c','0,00',0.01,2,0))}</div>
+    <div data-g="t">${opLab('TTF (€) — optionnel',null,'l_t')}${num('o_t','0,00',0.01,2,0)}</div>
+    <div data-g="fx">${opLab('Taux de change : 1 € = … $',"Taux EUR/USD appliqué par ton courtier le jour de l'opération. Prérempli avec le dernier cours connu, modifie-le si besoin. Les montants sont enregistrés en euros.")}${opW('o_fx',num('o_fx','1,0800',0.0001,4,0))}</div>
     <div data-g="r">${opLab('Retenue à la source (€) — optionnel')}${num('o_r','0,00',0.01,2,0)}</div>
     <div data-g="b">${opLab('Remboursement de capital inclus (€) — optionnel',RB_HELP)}${num('o_b','0,00',0.01,2,0)}</div>
     <div data-g="ar">${opLab('Arrondi du courtier (€) — optionnel',AR_HELP)}${num('o_ar','0,00',0.01,2,null)}</div>
@@ -621,6 +623,7 @@ function opReq(){const t=$v('#o_type');if(!t)return[];const a=t=='ACHAT',v=t=='V
     if(dv)add('o_p');
     if(sp&&n0('#o_ro')>0&&oEmpty('o_dr'))add('o_dr',false)}
   else if(ap)add('o_q');
+  if((a||v)&&$v('#o_cur')==='USD')add('o_fx');
   add('o_dd');if(a||v)add('o_hh');return L}
 const n0=id=>parseFloat($(id).value)||0;
 function opFrames(){const L=opReq(),ids=new Set(L.map(x=>x.id));
@@ -632,14 +635,16 @@ function fields(){const t=$v('#o_type'),has=!!t;$('#o_body').hidden=!has;$('#o_o
   gShow('tk',a?!oEmpty('o_nom'):(v||dv||sp)&&(nw||pick));
   gShow('q',true);gShow('p',v||a||dv);gShow('c',a||v);gShow('t',a);gShow('r',dv);gShow('b',dv);gShow('ar',dv);gShow('ro',sp);gShow('dr',sp);
   gShow('dl',a||v);gShow('hh',a||v);
+  const us=(a||v)&&$v('#o_cur')==='USD';gShow('cu',a||v);gShow('fx',us);$('#l_c').firstChild.textContent=us?'Commission ($)':'Commission (€)';$('#l_t').firstChild.textContent=us?'TTF ($) — optionnel':'TTF (€) — optionnel';
   $('#l_nom').firstChild.textContent=a?"Nom de l'action / ETF":"Nom de l'action / ETF";
   $('#l_q').firstChild.textContent=ap?(t=='INTERET'?'Montant des intérêts perçus (€)':'Montant (€)'):sp?'Facteur de Split/Regroupement':'Quantité';
-  $('#l_p').firstChild.textContent=dv?'Montant brut perçu (€)':'Prix unitaire (€)';
+  $('#l_p').firstChild.textContent=dv?'Montant brut perçu (€)':(us?'Prix unitaire ($)':'Prix unitaire (€)');
   const q=$('#o_q'),qn=q.parentElement;
+  q.step='any';/* actions fractionnées / crypto : aucune contrainte de pas ni de minimum entier */
   if(ap){q.min=0;q.placeholder='0';qn.querySelectorAll('button').forEach((b,i)=>b.dataset.fs=(i?'':'-')+'10');qn.querySelectorAll('button').forEach(b=>b.dataset.dec=2)}
   else if(sp){q.min=0.0001;q.placeholder='0';qn.querySelectorAll('button').forEach((b,i)=>b.dataset.fs=(i?'':'-')+'0.01');qn.querySelectorAll('button').forEach(b=>b.dataset.dec=4)}
-  else if(dv){q.min=0;q.placeholder='0';qn.querySelectorAll('button').forEach((b,i)=>b.dataset.fs=(i?'':'-')+'1');qn.querySelectorAll('button').forEach(b=>b.dataset.dec=0)}
-  else{q.min=1;q.placeholder='0';qn.querySelectorAll('button').forEach((b,i)=>b.dataset.fs=(i?'':'-')+'1');qn.querySelectorAll('button').forEach(b=>b.dataset.dec=0)}
+  else if(dv){q.min=0;q.placeholder='0';qn.querySelectorAll('button').forEach((b,i)=>b.dataset.fs=(i?'':'-')+'1');qn.querySelectorAll('button').forEach(b=>b.dataset.dec=CRY?8:6)}
+  else{q.min=0.00000001;q.placeholder='0';qn.querySelectorAll('button').forEach((b,i)=>b.dataset.fs=(i?'':'-')+'1');qn.querySelectorAll('button').forEach(b=>b.dataset.dec=CRY?8:6)}
   const ph=$('#o_sel').dataset.ph;$('#o_sel').options.length&&0;opFrames()}
 function opSelFill(t,keep){const o=$('#o_sel'),cur=keep!=null?keep:o.value,names=opOwned();
   o.innerHTML=`<option value="" disabled hidden>Choisissez une action possédée ou ajoutez-en une nouvelle...</option>`+[OPNEW,...names].map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
@@ -652,7 +657,7 @@ function opNameChanged(){const t=$v('#o_type'),a=t=='ACHAT',nm=a?$('#o_nom').val
   if(t=='DIVIDENDE')$('#o_q').value=h?(Math.round(h.sh*1e6)/1e6):1;
   if(t=='SPLIT')$('#o_q').value=h?(Math.round(h.sh*1e6)/1e6):1.1;
   fields()}
-function opClear(){['o_nom','o_tk','o_q','o_p','o_c','o_t','o_r','o_b','o_ar','o_ro','o_dr','o_dd','o_hh'].forEach(i=>{$('#'+i).value=''});opSelFill(null,'')}
+function opClear(){['o_nom','o_tk','o_q','o_p','o_c','o_t','o_r','o_b','o_ar','o_ro','o_dr','o_dd','o_hh'].forEach(i=>{$('#'+i).value=''});$('#o_fx').value='';$('#o_cur').value='EUR';opSelFill(null,'')}
 function openOp(i){S.editing=i==null?null:i;const r=i==null?null:S.raw[i];if(S.imp)S.imp.cur=null;$('#imp_box').hidden=!!r;impRender();
   $('#opt').textContent=r?'✏️ Modifier l’opération':'📝 Nouvelle opération';$('#o_del').hidden=!r;
   $('#dl_nom').innerHTML=opAll().map(n=>`<option value="${n.replace(/"/g,'&quot;')}">`).join('');
@@ -674,14 +679,21 @@ function readOp(){const t=$v('#o_type');
   const a=t=='ACHAT',v=t=='VENTE',ap=t=='APPORT'||t=='RETRAIT'||t=='INTERET',sp=t=='SPLIT',dv=t=='DIVIDENDE',sel=$v('#o_sel');
   const nom=ap?'Compte Courant':(a||sel==OPNEW)?$v('#o_nom').trim():sel,tk=ap?t:$v('#o_tk').trim().toUpperCase();
   const dd=$v('#o_dd')||dstr(new Date()),dh=opDT(dd,(a||v)?($v('#o_hh')||'12:00:00'):'');
+  /* Achat / vente en dollars : prix, commission et TTF saisis en $ sont convertis en € avec le taux indiqué (les opérations sont stockées en euros) */
+  const us=(a||v)&&$v('#o_cur')==='USD',fx=us?nn('#o_fx'):1;if(us&&!(fx>0)){$('#o_err').innerHTML='<div class="err">⚠️ Indiquez le taux de change EUR/USD.</div>';return null}const cv=x=>Number((x/fx).toFixed(6));
   const r={};COLS.forEach(k=>r[k]=TXT.includes(k)?null:0);
-  Object.assign(r,{Type:t,Date_Heure:dh,Nom:nom,Ticker:tk,'Quantité':nn('#o_q'),'Prix Unitaire (€)':ap?1:sp?0:nn('#o_p'),Date_Rompus:dh});
-  if(a){r['Commission (€)']=nn('#o_c');r['TTF (€)']=nn('#o_t');r['Frais Totaux (€)']=Number((nn('#o_c')+nn('#o_t')).toFixed(6))}
-  if(v){r['Commission (€)']=nn('#o_c');r['TTF (€)']=0;r['Frais Totaux (€)']=Number(nn('#o_c').toFixed(6))}
+  Object.assign(r,{Type:t,Date_Heure:dh,Nom:nom,Ticker:tk,'Quantité':nn('#o_q'),'Prix Unitaire (€)':ap?1:sp?0:cv(nn('#o_p')),Date_Rompus:dh});
+  if(a){r['Commission (€)']=cv(nn('#o_c'));r['TTF (€)']=cv(nn('#o_t'));r['Frais Totaux (€)']=Number((cv(nn('#o_c'))+cv(nn('#o_t'))).toFixed(6))}
+  if(v){r['Commission (€)']=cv(nn('#o_c'));r['TTF (€)']=0;r['Frais Totaux (€)']=Number(cv(nn('#o_c')).toFixed(6))}
   if(dv){r.Retenue_Source_Etrangere=nn('#o_r');r['Frais Totaux (€)']=nn('#o_r');r.Remboursement_Capital=nn('#o_b');r.Arrondi_Courtier=nn('#o_ar')}
   if(sp){r.Rompu=nn('#o_ro');if($v('#o_dr'))r.Date_Rompus=opDT($v('#o_dr'),'')}
   return r}
 async function commit(){rebuild();draw();await save()}
+const QKEY=ACC;
+/* Versements issus d'un virement saisi dans l'onglet Dépenses : file d'attente lue ici, un APPORT / RETRAIT est ajouté une seule fois (l'apport direct sans compte bancaire reste possible via « Nouvelle opération ») */
+function ingestQ(){try{if(typeof S==='undefined'||!Array.isArray(S.raw)||(typeof ALL!=='undefined'&&ALL))return;const k='hubq_'+QKEY;let q=JSON.parse(localStorage.getItem(k)||'[]');if(!Array.isArray(q)||!q.length)return;localStorage.removeItem(k);
+  q.forEach(x=>{if(!(x.m>0)||!x.d)return;const t=x.t==='RETRAIT'?'RETRAIT':'APPORT';S.raw.push(toRaw({Type:t,Date_Heure:x.d+' 00:00:00',Nom:'Compte Courant',Ticker:t,'Quantité':x.m,'Prix Unitaire (€)':1,Date_Rompus:x.d+' 00:00:00'}))});commit()}catch(e){}}
+setInterval(ingestQ,4000);addEventListener('storage',e=>{if(e.key&&e.key.indexOf('hubq_')===0)ingestQ()});
 async function refreshPrices(){
   if(!S.url||!S.tx.length)return;
   const tks=compute(S.tx,{}).pos.filter(p=>p.open).map(p=>p.tk);
@@ -1051,7 +1063,7 @@ function pPx(v){if(v==null||isNaN(v))return'N/A';const s=v.toFixed(4);return pyN
 function pQty(q,mode){if(q==null||isNaN(q))return'N/A';
   if(q%1===0)return String(Math.trunc(q)).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
   /* CTO : actions fractionnées, jusqu'à 6 décimales, zéros inutiles retirés */
-  let s=q.toFixed(6).replace(/0+$/,'').replace(/\.$/,'');const[a,b]=s.split('.');
+  let s=q.toFixed(CRY?8:6).replace(/0+$/,'').replace(/\.$/,'');const[a,b]=s.split('.');
   return a.replace(/\B(?=(\d{3})+(?!\d))/g,' ')+(b?(mode=='dot'?'.':',')+b:'')}
 const PERF_AN_MIN=30;
 function perfAnn(p,j){if(p==null||isNaN(p)||j==null||isNaN(j)||j<PERF_AN_MIN)return NaN;const g=1+p/100;if(g<=0)return-100;return(Math.pow(g,365/j)-1)*100}
@@ -1310,7 +1322,7 @@ document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.datas
 document.addEventListener('click',e=>{
   const fb=e.target.closest&&e.target.closest('.nin button[data-fs]');
   if(fb){const i=fb.parentElement.querySelector('input'),st=parseFloat(fb.dataset.fs),dec=+fb.dataset.dec;let x=(parseFloat(i.value)||0)+st;
-    const mn=i.min!==''?+i.min:null;if(mn!=null)x=Math.max(x,mn);i.value=(Math.round(x*1e6)/1e6).toFixed(dec);i.dispatchEvent(new Event('change',{bubbles:true}));return}
+    const mn=i.min!==''?+i.min:null;if(mn!=null)x=Math.max(x,mn);i.value=(Math.round(x*1e8)/1e8).toFixed(dec);i.dispatchEvent(new Event('change',{bubbles:true}));return}
   const rm=e.target.closest&&e.target.closest('[data-txrm]');
   if(rm){e.preventDefault();const k=rm.dataset.txrm;S.txf[k]=S.txf[k].filter(x=>x!=rm.dataset.v);draw();return}
   if(e.target.closest&&e.target.closest('#mgsave')){mgSave();return}
@@ -2249,6 +2261,9 @@ document.addEventListener('click',async e=>{if(!e.target.closest('#impok')||!S.i
 buildOp();
 $('#add').onclick=()=>openOp(null);$('#o_no').onclick=()=>$('#op').close();
 $('#o_type').onchange=()=>{opClear();opSelFill($v('#o_type'),'');$('#o_err').innerHTML='';fields()};
+/* Taux EUR/USD : dernier cours connu (script Google) quand on choisit le dollar */
+async function fillFx(){if($v('#o_cur')!=='USD'||!oEmpty('o_fx'))return;let r=S.prices&&S.prices['EURUSD=X']&&+S.prices['EURUSD=X'].p;if(!(r>0)&&S.url){try{const j=await(await fetch(S.url+(S.url.includes('?')?'&':'?')+'t='+encodeURIComponent('EURUSD=X'))).json();r=+(j['EURUSD=X']&&j['EURUSD=X'].p)}catch(e){}}if(r>0&&oEmpty('o_fx')){$('#o_fx').value=(Math.round(r*1e4)/1e4).toFixed(4);opFrames()}}
+$('#o_cur').onchange=()=>{fields();fillFx()};
 $('#o_sel').onchange=()=>{$('#o_nom').value='';$('#o_tk').value='';opNameChanged()};
 $('#o_nom').onchange=opNameChanged;
 $('#opf').addEventListener('input',()=>{opFrames();if($v('#o_type')=='ACHAT')gShow('tk',!oEmpty('o_nom'))});

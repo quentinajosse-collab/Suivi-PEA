@@ -1870,7 +1870,7 @@ if(new URLSearchParams(location.search).get("m")==="watchlist"){const src=docume
  <div id="fMtW"><label>Montant (€)</label><input id="fMt" type="number" step="0.01" min="0.01" inputmode="decimal" required></div>
  <div id="fCatW"><label>Catégorie</label><select id="fCat" required></select></div>
  <div id="fAccW"><label id="fAccL">Compte débité</label><select id="fAcc"></select></div>
- <div id="fTrW" class="hide"><label>Depuis le compte</label><select id="fTrFrom"></select><label>Vers le compte</label><select id="fTrTo"></select><div class="d" style="margin-top:6px">Un transfert déplace de l'argent entre tes comptes : il n'est compté ni en dépense ni en revenu.</div></div>
+ <div id="fTrW" class="hide"><label>Depuis le compte</label><select id="fTrFrom"></select><label>Vers le compte</label><select id="fTrTo"></select><div id="fTrQW" class="hide"><label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:600"><input type="checkbox" id="fTrQ" checked style="width:auto;margin:0"><span id="fTrQL"></span></label></div><div class="d" style="margin-top:6px">Un transfert déplace de l'argent entre tes comptes : il n'est compté ni en dépense ni en revenu.</div></div>
  <div id="fGrpW"><label>Groupe (voyage, projet…)</label><select id="fGrp"></select></div>
  <label>Date</label><input id="fDate" type="date" required>
  <div id="fSalW" class="hide">
@@ -1924,6 +1924,7 @@ if(new URLSearchParams(location.search).get("m")==="watchlist"){const src=docume
  <label>Montant mensuel (€)</label><input id="rMt" type="number" step="0.01" min="0.01" inputmode="decimal" required>
  <label>Catégorie</label><select id="rCat"></select>
  <div id="rGrpW"><label>Groupe (facultatif)</label><select id="rGrp"></select></div>
+ <div id="rAccW"><label id="rAccL">Compte débité</label><select id="rAcc"></select></div>
  <div class="rqn">Les champs encadrés en rouge sont obligatoires.</div>
  <div class="row" style="margin-top:14px"><button type="button" class="sec" id="rCancel" style="flex:1">Annuler</button><button type="submit" style="flex:2">Enregistrer</button></div>
  <button type="button" class="sec hide" id="rDel" style="width:100%;color:var(--rouge)">🗑 Supprimer cette récurrence</button>
@@ -2407,11 +2408,10 @@ function vRec(){const R=D.recurrentes,c=R.filter(r=>r.type==="Charge").reduce((a
   kp=ovCard("rec-vir","💶 Compte du salaire",{lb:vir>=0?"Virement possible vers l'autre compte":"Il manque sur le compte",big:eur2(Math.abs(vir)),chip:"",neg:vir<0,chipLb:"",
    split:{w:base>0?Math.max(0,Math.min(100,c/base*100)):(c>0?100:0),on:vir>0,a:"#dc2626",b:"#16a34a"},kv:[[hasSo?"Somme sur le compte":"Salaire pris en compte",eur2(base),"#16a34a"],["Prélèvements",eur2(c),"#dc2626"]],
    body:``});
- return`<button id="bAddRec" style="width:100%;margin-bottom:12px">➕ Ajouter une récurrence</button>
- ${soldeCard}
+ return`${soldeCard}
  ${recOv}
  ${kp}
- ${card("rec-list","Prélèvements simulés · touche une ligne pour la modifier",`<div class="lst">${R.length?R.map((r,i)=>`<div class="op" data-rec="${i}"><div class="m"><b>${esc(r.libelle)}</b><small>${esc(r.categorie||"")} · ${r.type==="Revenu"?"Revenu":"Charge"}${r.groupe?" · 🧳 "+esc(r.groupe):""}</small></div><span class="am ${r.type==="Revenu"?"pos":"neg"}">${eur2(r.montant)}</span><span style="color:var(--mut)">✎</span></div>`).join(""):'<div class="empty">Aucune récurrence</div>'}</div>`)}`}
+ ${card("rec-list","Prélèvements simulés · touche une ligne pour la modifier",`<div class="lst">${R.length?R.map((r,i)=>`<div class="op" data-rec="${i}"><div class="m"><b>${esc(r.libelle)}</b><small>${esc(r.categorie||"")} · ${r.type==="Revenu"?"Revenu":"Charge"}${r.groupe?" · 🧳 "+esc(r.groupe):""}${(()=>{const a=r.compte&&bkList().find(x=>x.id===r.compte);return a?" · 🏧 "+esc(hubNm(a)):""})()}</small></div><span class="am ${r.type==="Revenu"?"pos":"neg"}">${eur2(r.montant)}</span><span style="color:var(--mut)">✎</span></div>`).join(""):'<div class="empty">Aucune récurrence</div>'}</div>`)}`}
 
 
 /* ---------- Suivi crédit (tous les prêts regroupés) ---------- */
@@ -3032,7 +3032,7 @@ function norm(p){const n=x=>parseFloat(x)||0;
  return{sante:p.sante,fisc:p.fisc,rec:p.rec,sim:p.sim,simbien:p.simbien,retraits_epargne:p.retraits_epargne,solde_epargne:p.solde_epargne,mouvements_epargne:p.mouvements_epargne,releves_epargne:p.releves_epargne,transferts:p.transferts,livrets_lignes:p.livrets_lignes,version:1,exporte_le:p.exporte_le||"",
  groupes:p.groupes?p.groupes.map(g=>({nom:String(g&&g.nom!=null?g.nom:g)})).filter(g=>g.nom):undefined,
  depenses:(p.depenses||[]).filter(o=>o.date).map(o=>({date:String(o.date).slice(0,10),libelle:String(o.libelle??""),categorie:String(o.categorie??"Divers"),montant:n(o.montant),sens:o.sens||(REV.includes(o.categorie)?"Revenu":"Dépense"),...(o.lien?{lien:String(o.lien)}:{}),...(o.groupe?{groupe:String(o.groupe)}:{}),...(o.compte?{compte:String(o.compte)}:{})})),
- recurrentes:(p.recurrentes||[]).map(r=>({libelle:String(r.libelle??""),categorie:String(r.categorie??""),montant:n(r.montant),type:r.type||"Charge",...(r.groupe?{groupe:String(r.groupe)}:{})})),
+ recurrentes:(p.recurrentes||[]).map(r=>({libelle:String(r.libelle??""),categorie:String(r.categorie??""),montant:n(r.montant),type:r.type||"Charge",...(r.groupe?{groupe:String(r.groupe)}:{}),...(r.compte?{compte:String(r.compte)}:{})})),
  sgroupes:p.sgroupes?p.sgroupes.map(g=>({nom:String(g.nom||""),groupes:(g.groupes||[]).map(String)})).filter(g=>g.nom):undefined,
  interessement:p.interessement?p.interessement.map(s=>({date:String(s.date||"").slice(0,10),type:String(s.type||"Intéressement"),montant:n(s.montant),brut:n(s.brut),dest:String(s.dest||""),employeur:String(s.employeur||""),...(s.plan?{plan:String(s.plan)}:{}),...(s.ref?{ref:String(s.ref)}:{})})):undefined,
  salaires:(p.salaires||[]).map(s=>({date:String(s.date||"").slice(0,10),employeur:String(s.employeur??""),type:String(s.type??""),net:n(s.net),impot:n(s.impot),brut:n(s.brut),notes:String(s.notes??""),...(s.lien?{lien:String(s.lien)}:{})})),
@@ -3090,8 +3090,11 @@ function syncSal(){const on=!!(oAllow&&sens==="Revenu"&&$("#fCat").value==="Sala
 function setSens(s){sens=s;const T=s==="Transfert";$("#sD").style.outline=s==="Dépense"?"2px solid var(--bleu)":"none";$("#sR").style.outline=s==="Revenu"?"2px solid var(--bleu)":"none";$("#sT").style.outline=T?"2px solid var(--bleu)":"none";
  $("#fCatW").classList.toggle("hide",T);$("#fCat").required=!T;$("#fTrW").classList.toggle("hide",!T);$("#fTrTo").required=T;$("#fGrpW").classList.toggle("hide",T||!grpNames().length);$("#fAccW").classList.toggle("hide",T||!bkList().length);$("#fAccL").textContent=s==="Revenu"?"Compte crédité":"Compte débité";
  $("#fCat").innerHTML=(oIdx<0?'<option value=""></option>':"")+catsFor(s).map(c=>`<option>${esc(c)}</option>`).join("");syncSal()}
+const QT=a=>!!a&&["PEA","CTO","Crypto"].includes(a.type),qAcc=id=>hubAll().find(a=>a.id===id),qKey=a=>a.type==="PEA"?"pea":a.type==="Crypto"?(a.inCto||a.id):a.id;
+/* Virement vers / depuis un PEA, CTO ou compte crypto : propose d'enregistrer aussi le versement (ou le retrait) dans ce compte. Sans virement (bonus de parrainage…), l'apport direct se saisit toujours dans le compte. */
+function trQupd(){const W=$("#fTrQW");if(!W)return;const to=qAcc($("#fTrTo").value),fr=qAcc($("#fTrFrom").value),L=[];if(QT(to))L.push("versement dans « "+hubNm(to)+" »");if(QT(fr))L.push("retrait de « "+hubNm(fr)+" »");W.classList.toggle("hide",!(L.length&&tIdx<0));if(L.length)$("#fTrQL").textContent="Enregistrer aussi le "+L.join(" et le ")}
 function fillTr(t){const A=trAccs();if(t)[t.de,t.vers].forEach(v=>{if(v&&!A.some(x=>x[0]===v))A.push([v,v])});const h=A.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join("");
- $("#fTrFrom").innerHTML='<option value="">— Non précisé —</option>'+h;$("#fTrTo").innerHTML='<option value="">— Choisir le compte —</option>'+h;if(t){$("#fTrFrom").value=t.de||"";$("#fTrTo").value=t.vers||""}}
+ $("#fTrFrom").innerHTML='<option value="">— Non précisé —</option>'+h;$("#fTrTo").innerHTML='<option value="">— Choisir le compte —</option>'+h;if(t){$("#fTrFrom").value=t.de||"";$("#fTrTo").value=t.vers||""}$("#fTrFrom").onchange=trQupd;$("#fTrTo").onchange=trQupd;trQupd()}
 function openTr(i){tIdx=i;const t=D.transferts[i];oIdx=-1;oAllow=true;oLink=null;salOn=false;$("#frm").reset();$("#opTitle").textContent="Modifier le transfert";setSens("Transfert");fillTr(t);
  $("#fLib").value=t.libelle||"";$("#fMt").value=t.montant;$("#fDate").value=t.date;$("#fDel").classList.remove("hide");fillRec(false);dlg.showModal()}
 function trCard(a,b){if(UI.hg!=="all"||q.trim()||UI.scat!=="all"||UI.hs!=="all")return"";
@@ -3120,7 +3123,8 @@ $("#frmG").onsubmit=e=>{const n=$("#gNNom").value.trim();if(!n){e.preventDefault
 $("#sD").onclick=()=>setSens("Dépense");$("#sR").onclick=()=>setSens("Revenu");$("#sT").onclick=()=>{setSens("Transfert");if(!$("#fLib").value.trim())$("#fLib").value="Transfert"};$("#fCancel").onclick=()=>dlg.close();
 $("#fRec").onchange=e=>{const r=D.recurrentes[e.target.value];if(!r)return;setSens(r.type==="Revenu"?"Revenu":"Dépense");const c=$("#fCat");
  if(r.categorie&&![...c.options].some(o=>o.value===r.categorie))c.insertAdjacentHTML("beforeend",`<option>${esc(r.categorie)}</option>`);c.value=r.categorie||"";
- $("#fLib").value=r.libelle;$("#fMt").value=r.montant;fillGrp(r.groupe||$("#fGrp").value);syncSal();$("#fLib").value=r.libelle;if(!$("#fSalW").classList.contains("hide"))$("#fNet").value=r.montant;updA()};
+ $("#fLib").value=r.libelle;$("#fMt").value=r.montant;fillGrp(r.groupe||$("#fGrp").value);syncSal();$("#fLib").value=r.libelle;if(!$("#fSalW").classList.contains("hide"))$("#fNet").value=r.montant;
+ if(r.compte){const fa=$("#fAcc");if(fa&&[...fa.options].some(o=>o.value===r.compte))fa.value=r.compte}updA()};
 $("#fCat").onchange=syncSal;$("#fNet").oninput=updA;$("#fImp").oninput=updA;
 $("#fLib").onchange=e=>{const m=[...D.depenses].reverse().find(o=>o.libelle.toLowerCase()===e.target.value.toLowerCase());if(m&&oIdx<0){setSens(isRev(m)?"Revenu":"Dépense");$("#fCat").value=m.categorie;syncSal()}};
 $("#frm").onsubmit=e=>{const on=!!(oAllow&&sens==="Revenu"&&$("#fCat").value==="Salaire"),r2=x=>Math.round(x*100)/100,date=$("#fDate").value;
@@ -3128,6 +3132,7 @@ $("#frm").onsubmit=e=>{const on=!!(oAllow&&sens==="Revenu"&&$("#fCat").value==="
   if(!(m>0)||!to){e.preventDefault();return}
   if(fr&&fr===to){e.preventDefault();alert("Choisis deux comptes différents.");return}
   const o={date,libelle:$("#fLib").value.trim()||"Transfert",montant:r2(m),de:fr,vers:to};D.transferts=D.transferts||[];if(tIdx>=0)D.transferts[tIdx]=o;else D.transferts.push(o);
+   if(tIdx<0&&!$("#fTrQW").classList.contains("hide")&&$("#fTrQ").checked)[[qAcc(to),"APPORT"],[qAcc(fr),"RETRAIT"]].forEach(([a,t])=>{if(!QT(a))return;const k="hubq_"+qKey(a);let q=[];try{q=JSON.parse(localStorage.getItem(k)||"[]")}catch(e){}q.push({t,d:date,m:r2(m)});localStorage.setItem(k,JSON.stringify(q))});
   save();if(tIdx<0)per="m:"+date.slice(0,7);render();return}
  if(on){const n=parseFloat($("#fNet").value),im=parseFloat($("#fImp").value)||0,b=parseFloat($("#fBrut").value)||0;
   if(!(n>0)||!(n-im>0)){e.preventDefault();alert("Le salaire net doit être supérieur à l'impôt payé.");return}
@@ -4311,7 +4316,7 @@ $("#frmM").onsubmit=()=>{const n=x=>parseFloat($(x).value)||0;D.sante=D.sante||{
 /* Ajout / modification d'une récurrence */
 const dlgR=$("#dlgR");let rIdx=-1,rType="Charge";
 function setRT(t){rType=t;$("#rC").style.outline=t==="Charge"?"2px solid var(--bleu)":"none";$("#rV").style.outline=t==="Revenu"?"2px solid var(--bleu)":"none";
- $("#rCat").innerHTML=catsFor(t==="Revenu"?"Revenu":"Dépense").map(c=>`<option>${esc(c)}</option>`).join("")}
+ $("#rCat").innerHTML=catsFor(t==="Revenu"?"Revenu":"Dépense").map(c=>`<option>${esc(c)}</option>`).join("");const al=$("#rAccL");if(al)al.textContent=t==="Revenu"?"Compte crédité":"Compte débité"}
 function openRec(i){rIdx=i;$("#frmR").reset();const r=i>=0?D.recurrentes[i]:null;
  $("#rTitle").textContent=r?"Modifier la récurrence":"Nouvelle récurrence";setRT(r&&r.type==="Revenu"?"Revenu":"Charge");
  if(r){$("#rLib").value=r.libelle;$("#rMt").value=r.montant;
@@ -4319,12 +4324,14 @@ function openRec(i){rIdx=i;$("#frmR").reset();const r=i>=0?D.recurrentes[i]:null
   if(r.categorie)$("#rCat").value=r.categorie}
  {const L=grpNames();if(r&&r.groupe&&!L.includes(r.groupe))L.push(r.groupe);$("#rGrpW").classList.toggle("hide",!L.length);
   $("#rGrp").innerHTML='<option value="">— Aucun —</option>'+L.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("");$("#rGrp").value=r&&r.groupe?r.groupe:""}
+ {const L=bkList();$("#rAccW").classList.toggle("hide",!L.length);$("#rAcc").innerHTML='<option value="">— Aucun —</option>'+L.map(a=>`<option value="${esc(a.id)}">${esc((HIC[a.type]||"")+" "+hubNm(a)+(a.broker?" ("+a.broker+")":""))}</option>`).join("");$("#rAcc").value=r&&r.compte&&L.some(a=>a.id===r.compte)?r.compte:""}
  $("#rDel").classList.toggle("hide",!r);dlgR.showModal()}
 $("#rC").onclick=()=>setRT("Charge");$("#rV").onclick=()=>setRT("Revenu");$("#rCancel").onclick=()=>dlgR.close();
 $("#rDel").onclick=()=>{if(rIdx>=0&&confirm("Supprimer cette récurrence ?")){D.recurrentes.splice(rIdx,1);save();dlgR.close();render()}};
 $("#frmR").onsubmit=e=>{const m=parseFloat($("#rMt").value);if(!(m>0)){e.preventDefault();return}
  const r={libelle:$("#rLib").value.trim(),categorie:$("#rCat").value,montant:Math.round(m*100)/100,type:rType};
  {const gv=$("#rGrp").value;if(gv)r.groupe=gv}
+ {const av=$("#rAcc").value;if(av)r.compte=av}
  if(rIdx>=0)D.recurrentes[rIdx]=r;else D.recurrentes.push(r);save();render()};
 /* ---------- Livrets : intérêts en cours (lignes : relevé / taux / intérêts crédités) ---------- */
 const LVT={taux:["📈","Taux"],cred:["💰","Intérêts crédités"],rel:["🔎","Relevé des intérêts en cours"]},fpx=v=>(+(+v).toFixed(3)+"").replace(".",",")+" %";
