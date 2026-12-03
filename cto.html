@@ -1026,7 +1026,7 @@ function ovX(v){
   v.innerHTML=`<details class="exp" open><summary>📊 Vue d'ensemble du Portefeuille</summary><div class="in"><div class="ov2">
     <div class="ov2-top">
       <div${ovTip('Valeur Actuelle')}><span class="l">Valeur Actuelle</span><span class="v big">${oGE(tot)}</span></div>
-      <div class="ov2-chip ${ovCl(oDE(tg))=='r'?'r':''}"${ovTip('Performance Globale')}><span class="v">${oDE(tg)}</span><span class="v">${oPT(pg)}</span></div><span class="l" style="margin-top:5px">Performance Globale</span>
+      ${inv>0?`<div class="ov2-chip ${ovCl(oDE(pnl))=='r'?'r':''}"${ovTip('Plus-Value Latente')}><span class="v">${oDE(pnl)}</span><span class="v">${oPT(pl)}</span></div><span class="l" style="margin-top:5px">Plus-value latente</span>`:`<span class="l" style="margin-top:5px">Aucune position détenue</span>`}
       <div class="ov2-split" title="Répartition titres / cash"><i style="width:${pv}%;background:#0284c7"></i><i style="width:${sp>0?100-pv:0}%;background:#2dd4bf"></i></div>
       <div class="ov2-kv"><div${ovTip('Montant Investi')}><span class="l"><span class="ov2-dot" style="background:#0284c7"></span>Investi</span><span class="v">${oGE(inv)}</span></div>
         <div${ovTip('Cash Disponible')}><span class="l"><span class="ov2-dot" style="background:#2dd4bf"></span>Cash</span><span class="v">${oGE(cash)}</span></div>
