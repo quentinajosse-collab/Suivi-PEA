@@ -478,8 +478,15 @@ let EVPH=null,SNAP_OK=false;
 setTimeout(()=>{SNAP_OK=true;try{if(cur==='home')renderHome()}catch(e){}},25000);
 /* Bourse ouverte ou fermée : lu dans les cours du script Google (état du marché / plage de séance) publiés par les modules ; null = inconnu (aucun gel) */
 function mktState(k){const now=Date.now()/1e3,FR=20*6e4,ev=q=>q.ms?q.ms==='REGULAR':(q.ps&&q.pe?now>=q.ps&&now<=q.pe:null);let known=false,open=false;
-  if(k==='ES'){const P=LS.g('ep_px')||{};for(const t in P){const q=P[t];if(!q||!q.t||Date.now()-q.t>FR)continue;const r=ev(q);if(r===null)continue;known=true;if(r)open=true}return known?open:null}
+  if(k==='ES'){const P=LS.g('ep_px')||{};for(const t in P){const q=P[t];if(!q||!q.t||Date.now()-q.t>FR)continue;const r=ev(q);if(r===null)continue;known=true;if(r)open=true}if(known)return open;const a=mktState('PEA');return a!=null?a:mktState('CTO')}
   (k==='PEA'?['hub_pea']:accs().filter(a=>a.type==='CTO').map(a=>'hub_'+a.id)).forEach(x=>{const o=LS.g(x);if(!o||o.mo==null||!o.t||Date.now()-o.t>FR)return;known=true;if(o.mo)open=true});return known?open:null}
+/* La bourse a-t-elle déjà coté aujourd'hui ? (dernier cours daté d'aujourd'hui) ; null = inconnu */
+function mktTradedToday(k){const FR=20*6e4,sod=new Date().setHours(0,0,0,0)/1e3;let known=false,tr=false;
+  if(k==='ES'){const P=LS.g('ep_px')||{};for(const t in P){const q=P[t];if(!q||!q.t||Date.now()-q.t>FR)continue;const x=q.qt||q.ps;if(!x)continue;known=true;if(x>=sod)tr=true}if(known)return tr;const a=mktTradedToday('PEA');return a!=null?a:mktTradedToday('CTO')}
+  (k==='PEA'?['hub_pea']:accs().filter(a=>a.type==='CTO').map(a=>'hub_'+a.id)).forEach(x=>{const o=LS.g(x);if(!o||o.mt==null||!o.t||Date.now()-o.t>FR)return;known=true;if(o.mt)tr=true});return known?tr:null}
+/* Actifs boursiers « figés » : bourse fermée ET pas encore ouverte aujourd'hui (leur valeur est celle de la dernière clôture) */
+let LIVEV={};
+const FRZ=()=>{const o={};if(ASOF)return o;[['PEA','PEA'],['CTO','CTO'],['Épargne salariale','ES']].forEach(([n,k])=>{if(mktState(k)===false&&mktTradedToday(k)===false&&LIVEV[n]!=null)o[n]=1});return o};
 function perfAct(A,D,cf,net_,s0,e0,endItems,fz){
   const T0=new Date(s0+'T12:00:00').getTime(),T1=new Date(e0+'T12:00:00').getTime(),sp=Math.max(T1-T0,864e5),
     st0=stateAt(s0,A,D,cf,net_).items,F={};
@@ -504,7 +511,7 @@ function drawPerfAct(pts,A,D,cf,net_,past,ao,curItems){
   const el=$('#evp');if(!el)return;if(!pts||pts.length<2){el.innerHTML='';return}
   const tdI=past?ao:todayI(),p0=pts[0][0],p1=pts[pts.length-1][0],dm1=x=>{const q=new Date(x+'T12:00:00');q.setDate(q.getDate()-1);return q.toISOString().slice(0,10)},
     me=m=>m+'-'+String(new Date(+m.slice(0,4),+m.slice(5,7),0).getDate()).padStart(2,'0');
-  let s0=p0.length===7?me(p0):(EVR==='ytd'&&p0.length===10?p0:dm1(p0.slice(0,10)));
+  let s0=p0.length===7?me(p0):(EVR==='ytd'&&p0.length===10?p0:(p0.length>10&&+p0.slice(11,13)>=18?p0.slice(0,10):dm1(p0.slice(0,10))));
   let e0=p1.length===7?(p1>=tdI.slice(0,7)?tdI:me(p1)):p1.slice(0,10);if(e0>tdI)e0=tdI;if(s0>=e0)s0=dm1(e0);
   /* sur 1 h : si la bourse est fermée, les actifs boursiers ne bougent pas (pas de variation fictive) */
   const fz=EVR==='1h'&&!past?{PEA:mktState('PEA'),CTO:mktState('CTO'),'Épargne salariale':mktState('ES')}:null,
@@ -514,7 +521,6 @@ function drawPerfAct(pts,A,D,cf,net_,past,ao,curItems){
     eu=v=>sg(v)+Math.abs(v).toLocaleString('fr-FR',{maximumFractionDigits:Math.abs(v)<100?2:0})+' €',
     tile=x=>{const c=x.gain>0.004?'up':x.gain<-0.004?'dn':'fl';return`<div class="pf ${c}"><span class="pn">${x.ic} ${esc(x.n==='Épargne salariale'?'Ép. salariale':x.n)}</span><b>${x.pct==null?eu(x.gain):pc(x.pct)}</b><small>${x.closed?'Bourse fermée':x.pct==null?'':eu(x.gain)}</small></div>`};
   const tl=R.rows.map(tile);
-  if(R.d>0)tl.push(`<div class="pf fl"><span class="pn">💸 Dépenses</span><b class="dn">−${eu(R.d).slice(1)}</b><small>Revenus ${eu(R.r).slice(1)}</small></div>`);
   el.innerHTML=tl.length?`<div class="pfs">Performance par actif · ${fd(s0)} → ${fd(e0)}</div><div class="pfg">${tl.join('')}</div>`:''}
 const cmpT=(v,st)=>Math.abs(v)<1e4?Math.round(v).toLocaleString('fr-FR')+' €':Math.abs(v)>=1e6&&st>=1e4?cmp(v):(v/1000).toLocaleString('fr-FR',{minimumFractionDigits:st>=1000?0:st>=100?1:st>=10?2:3,maximumFractionDigits:st>=1000?0:st>=100?1:st>=10?2:3})+' k€';
 const cmp=v=>Math.abs(v)>=1e6?(v/1e6).toLocaleString('fr-FR',{maximumFractionDigits:2})+' M€':Math.round(v/1000).toLocaleString('fr-FR')+' k€';
@@ -531,13 +537,13 @@ function perfActifs(A,D,cf,m0){
   let c=0,w=0;F.forEach(([dt,v])=>{c+=v;w+=v*Math.max(0,Math.min(1,(T1-new Date(dt+'T12:00:00').getTime())/sp))});
   const den=v0+w;return den>1?(v1-v0-c)/den*100:null}
 function drawEvo(all,pf,ff){
-  const el=$('#evo'),N={'1m':1,'6m':6,'1a':12,'3a':36,'5a':60,'10a':120,all:0}[EVR],cy=refI().slice(0,4),pts0=EVR==='ytd'?all.slice(Math.max(0,all.findIndex(q=>q[0].slice(0,4)===cy)-1)):N?all.slice(-(N+1)):all,rg=`<div class="evr">${[['1h','1 h'],['1j','1 j'],['7j','7 j'],['1m','1 m'],['6m','6 m'],['ytd','YTD'],['1a','1 an'],['3a','3 ans'],['5a','5 ans'],['10a','10 ans'],['all','Tout'],['perso','Perso.']].map(([k,l])=>`<button data-r="${k}"${EVR===k?' class="on"':''}>${l}</button>`).join('')}</div>`;
+  const el=$('#evo'),N={'1m':1,'6m':6,'1a':12,'3a':36,'5a':60,'10a':120,all:0}[EVR],cy=refI().slice(0,4),pts0=EVR==='ytd'?all.slice(Math.max(0,all.findIndex(q=>q[0].slice(0,4)===cy)-1)):N?all.slice(-(N+1)):all,rg=`<div class="evr">${[['1h','1 h'],['1j','24 h'],['7j','7 j'],['1m','1 m'],['6m','6 m'],['ytd','YTD'],['1a','1 an'],['3a','3 ans'],['5a','5 ans'],['10a','10 ans'],['all','Tout'],['perso','Perso.']].map(([k,l])=>`<button data-r="${k}"${EVR===k?' class="on"':''}>${l}</button>`).join('')}</div>`;
   const mid0=n=>{const x=refNow();x.setHours(0,0,0,0);x.setDate(x.getDate()-n);return x.getTime()},DAYMS=864e5,isoL=x=>new Date(x.getTime()-x.getTimezoneOffset()*6e4).toISOString().slice(0,10),ago=n=>{const x=refNow();x.setDate(x.getDate()-n);return isoL(x)},tdI=refI();
   let cA=ago(30),cB=tdI;{const c=LS.g('hub_evc');if(c&&c.a&&c.b){cA=c.a;cB=c.b}if(cA>cB){const t=cA;cA=cB;cB=t}if(cB>tdI)cB=tdI;if(cA>=cB){const x=new Date(cB+'T12:00:00');x.setDate(x.getDate()-30);cA=isoL(x)}}
   const cSpan=Math.max(0,Math.round((new Date(cB+'T12:00:00')-new Date(cA+'T12:00:00'))/DAYMS)),pEnd=EVR!=='perso'||cB>=tdI,
   rc=EVR==='perso'?`<div class="evc"><label>Du <input type="date" id="evca" value="${cA}" max="${tdI}"></label><label>au <input type="date" id="evcb" value="${cB}" max="${tdI}"></label></div>`:'',
   bind=()=>{el.onclick=e=>{const b=e.target.closest('[data-r]');if(b){EVR=b.dataset.r;LS.s('hub_evr',EVR);drawEvo(all,pf,ff)}};el.onchange=e=>{const t=e.target;if(t.id==='evca'||t.id==='evcb'){const a=$('#evca').value,b=$('#evcb').value;if(a&&b){LS.s('hub_evc',{a,b});drawEvo(all,pf,ff)}}}};
-  let pts=pts0;{let fp=null;if(ff){if(EVR==='1h')fp=ff.h(refNow().getTime()-36e5,refNow().getTime(),3e5);else if(EVR==='1j')fp=ff.h(mid0(0),refNow().getTime());else if(EVR==='7j')fp=ff.h(mid0(7),refNow().getTime());else if(EVR==='ytd')fp=ff.d((+cy-1)+'-12-31',tdI);else if(EVR==='perso')fp=cSpan<=3?ff.h(new Date(cA+'T00:00:00').getTime(),cB>=tdI?refNow().getTime():new Date(cB+'T23:59:00').getTime()):ff.d(cA,cB,1);else{const FS={'1m':[ago(30),1],'6m':[ago(182),3],'1a':[ago(365),5]}[EVR];fp=FS?ff(FS[0],FS[1]):null}}if(fp&&fp.length>1)pts=fp}
+  let pts=pts0;{let fp=null;if(ff){if(EVR==='1h')fp=ff.h(refNow().getTime()-36e5,refNow().getTime(),3e5);else if(EVR==='1j')fp=ff.h(refNow().getTime()-DAYMS,refNow().getTime());else if(EVR==='7j')fp=ff.h(mid0(7),refNow().getTime());else if(EVR==='ytd')fp=ff.d((+cy-1)+'-12-31',tdI);else if(EVR==='perso')fp=cSpan<=3?ff.h(new Date(cA+'T00:00:00').getTime(),cB>=tdI?refNow().getTime():new Date(cB+'T23:59:00').getTime()):ff.d(cA,cB,1);else{const FS={'1m':[ago(30),1],'6m':[ago(182),3],'1a':[ago(365),5]}[EVR];fp=FS?ff(FS[0],FS[1]):null}}if(fp&&fp.length>1)pts=fp}
   const shortY=['1m','1h','1j','7j','ytd'].includes(EVR)||(EVR==='perso'&&cSpan<=200),plab=d=>d.length>10?(EVR==='1h'?d.slice(11,16):EVR==='1j'?d.slice(11,13)+' h':(+d.slice(8,10))+' '+MOIS[+d.slice(5,7)-1]+' '+d.slice(11,13)+' h'):d.length>=10?(+d.slice(8,10))+' '+MOIS[+d.slice(5,7)-1]+(shortY?'':' '+d.slice(2,4)):mlab(d);
   const tl=(d,i)=>{if(d.length>10){const mn=d.slice(14,16);return (+d.slice(8,10))+' '+MOIS[+d.slice(5,7)-1]+' · '+d.slice(11,13)+(mn==='00'?' h':':'+mn)}return(i===pts.length-1&&d>=tdI&&!ASOF)?'Aujourd’hui':plab(d)};
   if(pts.length<2){el.innerHTML=`<div class="hd"><h2>📈 Évolution du patrimoine</h2></div><div class="sub" style="margin-top:6px">Pas encore assez de données : ouvre le PEA et les CTO une fois (cours en ligne), l’historique se construit ensuite tout seul.</div>${rg}${rc}`;bind();return}
@@ -606,11 +612,11 @@ function evoDays(net_,A,D,cf,cur,from,to,mid){const t=refI(),a=new Date(from+'T1
   out.push([to,to>=t?cur:stateAt(to,A,D,cf,net_).total]);return out}
 /* Série horaire : estimation de fin de journée (historique) + instantanés réels enregistrés à chaque ouverture (hub_snapi), reliés linéairement */
 function evoHours(net_,A,D,cf,cur,t0,t1,U){const DAY=864e5,H1=U||36e5,now=Date.now(),loc=ms=>new Date(ms-new Date(ms).getTimezoneOffset()*6e4).toISOString(),dk=ms=>loc(ms).slice(0,10),
-  tEnd=Math.min(t1,now),tStart=Math.min(t0,tEnd-H1),stp=Math.max(1,Math.ceil((tEnd-tStart)/H1/30)),tod=dk(now),P=[];
-  for(let ms=tStart-DAY;ms<=tEnd+DAY;ms+=DAY){const d=dk(ms);if(d>=tod)break;P.push([new Date(d+'T23:59:00').getTime(),stateAt(d,A,D,cf,net_).total])}
+  FZN=FRZ(),tEnd=Math.min(t1,now),tStart=Math.min(t0,tEnd-H1),stp=Math.max(1,Math.ceil((tEnd-tStart)/H1/30)),tod=dk(now),P=[];
+  for(let ms=tStart-DAY;ms<=tEnd+DAY;ms+=DAY){const d=dk(ms);if(d>=tod)break;const sd_=stateAt(d,A,D,cf,net_);let tt_=sd_.total;if(d===dk(now-DAY))sd_.items.forEach(x=>{if(FZN[x[0]])tt_+=LIVEV[x[0]]-x[2]});P.push([new Date(d+'T23:59:00').getTime(),tt_])}
   /* opérations du jour (dépenses, revenus, virements…) : comptées dès 00:00 ; le marché (PEA / CTO / Crypto) reste à la valeur de la veille jusqu'aux instantanés réels */
   if(tStart<=now&&tEnd>=now-DAY){const yd=dk(now-DAY),sT=stateAt(tod,A,D,cf,net_),sY=stateAt(yd,A,D,cf,net_),MK=['PEA','CTO','Crypto'];const lv=Object.values(LS.g('ep_live')||{}).reduce((t,v)=>t+(+v||0),0);
-    P.push([new Date(tod+'T00:00:00').getTime(),sT.items.reduce((t,x,k)=>t+(MK.includes(x[0])?sY.items[k][2]:x[0]==='Épargne salariale'&&x[2]>0?Math.max(0,x[2]+lv):x[2]),0)])}
+    P.push([new Date(tod+'T00:00:00').getTime(),sT.items.reduce((t,x,k)=>t+(FZN[x[0]]?LIVEV[x[0]]:MK.includes(x[0])?sY.items[k][2]:x[0]==='Épargne salariale'&&x[2]>0?Math.max(0,x[2]+lv):x[2]),0)])}
   {const g=structSig(A,D);(LS.g('hub_snapi')||[]).forEach(x=>{if(x[3]===g)P.push([x[0],net_?x[2]:x[1]])})}
   if(tEnd>=now-6e4)P.push([now,cur]);
   P.sort((x,y)=>x[0]-y[0]);
@@ -702,7 +708,7 @@ fb=(()=>{const NC=NCOL,R=[];
     if(!o||o.b!==b||o.n!==n||o.s!==SG){sn[td]={b,n,s:SG};const ks=Object.keys(sn).sort();while(ks.length>900)delete sn[ks.shift()];LS.s('hub_snap',sn)}}
   {const ni=Date.now(),si=LS.g('hub_snapi')||[],l=si[si.length-1],b=Math.round(brut*100)/100,n=Math.round(net*100)/100;if(SNAP_OK&&!past&&brut>0&&(!l||ni-l[0]>=20*6e4||((l[1]!==b||l[2]!==n||l[3]!==SG)&&ni-l[0]>=3*6e4))){si.push([ni,b,n,SG]);const cut=ni-30*864e5;while(si.length&&(si[0][0]<cut||si.length>1500))si.shift();LS.s('hub_snapi',si)}}
   const ST=past?stateAt(ao,A,D,cf,net_):null,now_=past?ST.total:net_?net:brut;
-  EVPH=pp=>drawPerfAct(pp,A,D,cf,net_,past,ao,past?ST.items:[['PEA','📈',p?p.total:0],['CTO','🏦',ct?ct.total:0],['Crypto','₿',cr?cr.total:0],['Épargne salariale','🎁',de.cur],['Comptes bancaires','🏧',sb],['Livrets','🐖',sl],['Immobilier','🏡',net_?immoNet:immoBrut]]);const EP=evoPoints(net_,A,D,cf,now_);const ff=(f,st)=>evoFine(net_,A,D,cf,now_,f,st);ff.h=(a,b,u)=>evoHours(net_,A,D,cf,now_,a,b,u);ff.d=(f,t,m)=>evoDays(net_,A,D,cf,now_,f,t,m);drawEvo(EP,m=>perfActifs(A,D,cf,m),ff);drawTab(EP);
+  LIVEV={PEA:p?p.total:0,CTO:ct?ct.total:0,'Épargne salariale':de.cur};EVPH=pp=>drawPerfAct(pp,A,D,cf,net_,past,ao,past?ST.items:[['PEA','📈',p?p.total:0],['CTO','🏦',ct?ct.total:0],['Crypto','₿',cr?cr.total:0],['Épargne salariale','🎁',de.cur],['Comptes bancaires','🏧',sb],['Livrets','🐖',sl],['Immobilier','🏡',net_?immoNet:immoBrut]]);const EP=evoPoints(net_,A,D,cf,now_);const ff=(f,st)=>evoFine(net_,A,D,cf,now_,f,st);ff.h=(a,b,u)=>evoHours(net_,A,D,cf,now_,a,b,u);ff.d=(f,t,m)=>evoDays(net_,A,D,cf,now_,f,t,m);drawEvo(EP,m=>perfActifs(A,D,cf,m),ff);drawTab(EP);
   let items=[['PEA','📈',p?p.total:0],['CTO','🏦',ct?ct.total:0],['Crypto','₿',cr?cr.total:0],['Épargne salariale','🎁',de.cur],['Comptes bancaires','🏧',sb],['Livrets','🐖',sl],['Immobilier','🏡',net_?immoNet:immoBrut,net_&&iv>0?'Bien estimé à '+eur(iv):'']];
   const asb=$('#asb');
   if(past){const dl=frLong(ao);items=ST.items;
