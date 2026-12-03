@@ -476,11 +476,11 @@ function compute(tx,prices){
       else if(t.type=='DIVIDENDE'){div+=t.p-t.ret-t.c+t.arr;if(t.remb>0){inv=Math.max(0,inv-t.remb);ach=Math.max(0,ach-t.remb)}}
     }
     if(sh>1e-4||Math.abs(rl)>.001||div>.001||ach>0){
-      const open=sh>1e-4,pru=open?inv/sh:0,pr=prices[tk],px=(pr&&pr.p)||pru,val=open?sh*px:0,lat=open?val-inv:0,tot=lat+div+rl;
+      const open=sh>1e-4,pru=open?inv/sh:0,pr=prices[tk],fd=fxDiv(tk,prices),px=(pr&&pr.p)?pr.p/fd:pru,val=open?sh*px:0,lat=open?val-inv:0,tot=lat+div+rl;
       const base=open?(inv>0?inv:1):(ach>0?ach:1);
       const lv=open&&cs!=null,dd=new Set(ds);if(lv)addDays(dd,cs,now);
-      pos.push({nom,tk,sh,open,pru,px,val,inv,ach,lat,latP:open&&inv>0?lat/inv*100:0,div,rl,tot,perf:tot/base*100,nb,jours:dd.size,secs:secs+(lv?Math.max((now-cs)/1e3,0):0),pc:pr&&pr.pc,
-        day:open&&pr&&pr.pc?(pr.p-pr.pc)*sh:0,live:!!(pr&&pr.p)});
+      pos.push({nom,tk,sh,open,pru,px,val,inv,ach,lat,latP:open&&inv>0?lat/inv*100:0,div,rl,tot,perf:tot/base*100,nb,jours:dd.size,secs:secs+(lv?Math.max((now-cs)/1e3,0):0),pc:pr&&pr.pc?pr.pc/fd:pr&&pr.pc,
+        day:open&&pr&&pr.pc?(pr.p-pr.pc)/fd*sh:0,live:!!(pr&&pr.p)});
       divTot+=div;real+=rl;cost+=ach;
     }
   }
@@ -696,7 +696,7 @@ function ingestQ(){try{if(typeof S==='undefined'||!Array.isArray(S.raw)||(typeof
 setInterval(ingestQ,4000);addEventListener('storage',e=>{if(e.key&&e.key.indexOf('hubq_')===0)ingestQ()});
 async function refreshPrices(){
   if(!S.url||!S.tx.length)return;
-  const tks=compute(S.tx,{}).pos.filter(p=>p.open).map(p=>p.tk);
+  const tks0=compute(S.tx,{}).pos.filter(p=>p.open).map(p=>p.tk),tks=[...new Set([...tks0,...tks0.map(k=>(FXT[tkCur(k)]||[])[0]).filter(Boolean)])]; /* + taux de change des devises détenues */
   const at0=LS.g(AX+'_pricesAt'),ban=$('#pxban');
   if(at0&&Object.keys(S.prices).length&&ban){const d=new Date(at0);ban.textContent=`🔄 Actualisation des cours en cours… Les chiffres affichés reposent pour l'instant sur les derniers cours connus (${pad(d.getDate())}/${pad(d.getMonth()+1)} à ${pad(d.getHours())}:${pad(d.getMinutes())}) ; la page se mettra à jour toute seule dans quelques secondes.`;ban.hidden=false}
   try{const r=await fetch(S.url+(S.url.includes('?')?'&':'?')+'t='+encodeURIComponent(tks.join(',')));
@@ -730,7 +730,11 @@ const histTickers=()=>[...new Set(S.raw.filter(r=>vis(r)&&r.Ticker&&r.Ticker!='A
 /* Cours Yahoo en devise d'origine (USD pour les actions US) alors que les opérations sont saisies en euros :
    le graphique de performance convertit les cours en € avec l'historique EUR/devise (Yahoo « EURUSD=X »…). */
 const FXT={USD:['EURUSD=X',1],GBP:['EURGBP=X',1],GBp:['EURGBP=X',100],CHF:['EURCHF=X',1],DKK:['EURDKK=X',1],SEK:['EURSEK=X',1],NOK:['EURNOK=X',1],JPY:['EURJPY=X',1],CAD:['EURCAD=X',1]};
-const tkCur=k=>{const c=S.prices&&S.prices[k]&&S.prices[k].cur;return c||(/[.\-=^]/.test(k)?'EUR':'USD')};
+/* Devise d'un ticker : champ « cur » du script Google, sinon déduite du ticker (BTC-USD → USD, AIR.PA → EUR, META → USD) */
+const curOf=(k,P)=>{const c=P&&P[k]&&P[k].cur;return c||(/-(USDT?|USDC)$/i.test(k)?'USD':/-GBP$/i.test(k)?'GBP':/[.\-=^]/.test(k)?'EUR':'USD')};
+const tkCur=k=>curOf(k,S.prices);
+/* Diviseur pour convertir un cours coté en devise étrangère en euros (EUR/USD = 1,08 → cours en $ ÷ 1,08). Les opérations sont saisies en euros : sans cette conversion, le gain d'une action cotée en dollars mélange l'écart de change et la performance. 1 si taux inconnu. */
+const fxDiv=(k,P)=>{const f=FXT[curOf(k,P)];if(!f)return 1;const q=P&&P[f[0]],r=q&&+q.p;return r>0?r*f[1]:1};
 const fxNeeded=()=>[...new Set(histTickers().map(tkCur).filter(c=>FXT[c]).map(c=>FXT[c][0]))];
 async function ensureHist(){
   if(S.hbusy||!S.url||!S.tx.length)return;
