@@ -205,6 +205,7 @@ body.demo-on #demo{background:color-mix(in srgb,#7c3aed 16%,transparent);color:#
 #repf .ov2-rows.c2 .ov2-row:nth-child(n+3){border-top:1px solid rgba(100,116,139,.18)}
 #repf .ri.on{background:color-mix(in srgb,var(--acc) 8%,var(--card))}
 #repf .ri:hover{background:color-mix(in srgb,var(--acc) 6%,var(--card))}
+.pfr{padding:9px 0;border-top:1px solid var(--line)}.pfr:first-of-type{border-top:0}.pfh{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:.92rem}.pfh+.pfh{margin-top:5px}.pfv{font-weight:700}.pfb{flex:1;height:7px;border-radius:99px;background:var(--line);overflow:hidden}.pfb i{display:block;height:100%;border-radius:99px}.pfb i.up{background:var(--up)}.pfb i.dn{background:var(--dn)}.pft{border-top:2px solid var(--line)}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap">
@@ -227,6 +228,7 @@ html body h1,html body header h1,html body header.pg h1#ttl,html body main>h1,ht
     <div class="hero"><div class="hh"><span class="hl"><i></i><span id="hl">Patrimoine brut</span></span></div><div class="n" id="tot">–</div><div class="hf"><div class="tr" id="trend" hidden></div><small id="totsub"></small></div></div>
     <div class="cd" id="asb" hidden></div>
     <div class="cd" id="evo"></div>
+    <div class="cd" id="evp"></div>
     <div class="cd" id="tab"></div>
     <div class="cd" id="rep"></div>
     <div class="cd" id="repf"></div>
@@ -471,6 +473,47 @@ function evoPoints(net_,A,D,cf,cur){
     out.push([M,v]);if(M===cm)break;m++;if(m>12){m=1;y++}}
   return out}
 let EVR='1a';
+/* ---------- Performance par actif sur la période choisie (sous le graphique d'évolution) ---------- */
+let EVPH=null,SNAP_OK=false;
+/* Aucun instantané n'est enregistré dans les 25 premières secondes : les modules (PEA, CTO, crypto…) chargent encore leurs cours et publient leurs totaux l'un après l'autre, ce qui créait des sauts haut / bas dans l'historique */
+setTimeout(()=>{SNAP_OK=true;try{if(cur==='home')renderHome()}catch(e){}},25000);
+function perfAct(A,D,cf,net_,s0,e0,endItems){
+  const T0=new Date(s0+'T12:00:00').getTime(),T1=new Date(e0+'T12:00:00').getTime(),sp=Math.max(T1-T0,864e5),
+    st0=stateAt(s0,A,D,cf,net_).items,F={};
+  const add=(k,dt,v)=>{dt=String(dt||'').slice(0,10);if(dt>s0&&dt<=e0&&v)(F[k]=F[k]||[]).push([dt,v])};
+  A.filter(a=>a.type==='PEA'||a.type==='CTO'||(a.type==='Crypto'&&!a.inCto)).forEach(a=>{const k=a.type;(LS.g(a.id==='pea'?'raw':a.id+'_raw')||[]).forEach(o=>{if(o.Type==='APPORT')add(k,o.Date_Heure,parseFloat(o.Quantité)||0);else if(o.Type==='RETRAIT')add(k,o.Date_Heure,-(parseFloat(o.Quantité)||0))})});
+  (D.interessement||[]).forEach(x=>{if(String(x.dest||'').startsWith('Placé'))add('Épargne salariale',x.date,+x.montant||0)});
+  const seen=new Set();(D.retraits_epargne||[]).forEach(r=>{const k=[r.date,r.montant,r.ref||''].join('|');if(seen.has(k))return;seen.add(k);add('Épargne salariale',r.date,-((+r.brut>0?+r.brut:+r.montant)||0))});
+  const im=D.immo||{},acq=im.date_achat||(D.prets||[]).map(p=>p.date_debut).filter(Boolean).sort()[0];
+  if(acq)add('Immobilier',acq,+im.prix>0?(+im.prix)+(+im.frais||0):(+im.apport||0)+(D.prets||[]).reduce((t,p)=>t+(+p.capital||0),0));
+  const MK=['PEA','CTO','Crypto','Épargne salariale','Immobilier'],rows=[];
+  endItems.forEach(([n,ic,v1],i)=>{const v0=(st0[i]&&st0[i][2])||0;if(Math.abs(v0)<.5&&Math.abs(v1)<.5)return;
+    let gain,pct,mk=MK.includes(n);
+    if(mk){const L=F[n]||[];let c=0,w=0;L.forEach(([dt,v])=>{c+=v;w+=v*Math.max(0,Math.min(1,(T1-new Date(dt+'T12:00:00').getTime())/sp))});gain=v1-v0-c;const den=v0+w;pct=den>1?gain/den*100:null}
+    else{gain=v1-v0;pct=v0>1?gain/v0*100:null}
+    rows.push({n,ic,v0,v1,gain,pct,mk})});
+  const t0=st0.reduce((t,x)=>t+x[2],0),t1=endItems.reduce((t,x)=>t+x[2],0);
+  let r=0,d=0;const REV=['Salaire','Prime / Remboursement','Virement reçu'];
+  (D.depenses||[]).forEach(o=>{const dt=String(o.date||'').slice(0,10);if(!(dt>s0&&dt<=e0))return;const rev=o.sens?o.sens==='Revenu':REV.includes(o.categorie);rev?r+=(+o.montant||0):d+=(+o.montant||0)});
+  return{rows,tot:{v0:t0,v1:t1,gain:t1-t0,pct:t0>1?(t1-t0)/t0*100:null},r,d}}
+function drawPerfAct(pts,A,D,cf,net_,past,ao,curItems){
+  const el=$('#evp');if(!el)return;if(!pts||pts.length<2){el.innerHTML='';return}
+  const tdI=past?ao:todayI(),p0=pts[0][0],p1=pts[pts.length-1][0],dm1=x=>{const q=new Date(x+'T12:00:00');q.setDate(q.getDate()-1);return q.toISOString().slice(0,10)},
+    me=m=>m+'-'+String(new Date(+m.slice(0,4),+m.slice(5,7),0).getDate()).padStart(2,'0');
+  let s0=p0.length===7?me(p0):(EVR==='ytd'&&p0.length===10?p0:dm1(p0.slice(0,10)));
+  let e0=p1.length===7?(p1>=tdI.slice(0,7)?tdI:me(p1)):p1.slice(0,10);if(e0>tdI)e0=tdI;if(s0>=e0)s0=dm1(e0);
+  const endIt=e0>=tdI?curItems:stateAt(e0,A,D,cf,net_).items,R=perfAct(A,D,cf,net_,s0,e0,endIt),
+    fd=x=>new Date(x+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'}),
+    sg=v=>v<0?'−':'+',pc=v=>v==null||!isFinite(v)?'':sg(v)+Math.abs(v).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' %',
+    mx=Math.max(1,...R.rows.map(x=>Math.abs(x.gain))),
+    line=x=>{const c=x.gain>=0?'up':'dn',w=Math.min(100,Math.abs(x.gain)/mx*100);
+      return`<div class="pfr"><div class="pfh"><span>${x.ic} ${esc(x.n)}</span><span class="pfv">${eur2(x.v1)}</span></div><div class="pfh"><div class="pfb"><i class="${c}" style="width:${w.toFixed(1)}%"></i></div><b class="${c}">${sg(x.gain)}${eur2(Math.abs(x.gain))}${x.pct==null?'':' · '+pc(x.pct)}</b></div></div>`};
+  const T=R.tot,tc=T.gain>=0?'up':'dn',sd=R.r-R.d;
+  el.innerHTML=`<div class="hd"><div><h2>📊 Performance par actif</h2><div class="sub">Du ${fd(s0)} au ${fd(e0)} · même période que le graphique</div></div></div>
+    ${R.rows.length?R.rows.map(line).join(''):'<div class="sub" style="margin-top:6px">Pas encore de données sur cette période.</div>'}
+    <div class="pfr pft"><div class="pfh"><span>Patrimoine total</span><span class="pfv">${eur2(T.v1)}</span></div><div class="pfh"><span class="sub">Variation du patrimoine</span><b class="${tc}">${sg(T.gain)}${eur2(Math.abs(T.gain))}${T.pct==null?'':' · '+pc(T.pct)}</b></div></div>
+    <div class="pfr"><div class="pfh"><span>💸 Dépenses sur la période</span><b class="dn">−${eur2(R.d)}</b></div><div class="pfh"><span class="sub">Revenus ${eur2(R.r)}</span><span class="sub">Solde <b class="${sd>=0?'up':'dn'}">${sg(sd)}${eur2(Math.abs(sd))}</b></span></div></div>
+    <div class="sub" style="margin-top:8px;font-size:.72rem">PEA, CTO, crypto, épargne salariale, immobilier : performance hors versements et retraits (méthode de Dietz). Comptes bancaires et livrets : variation du solde.</div>`}
 const cmpT=(v,st)=>Math.abs(v)<1e4?Math.round(v).toLocaleString('fr-FR')+' €':Math.abs(v)>=1e6&&st>=1e4?cmp(v):(v/1000).toLocaleString('fr-FR',{minimumFractionDigits:st>=1000?0:st>=100?1:st>=10?2:3,maximumFractionDigits:st>=1000?0:st>=100?1:st>=10?2:3})+' k€';
 const cmp=v=>Math.abs(v)>=1e6?(v/1e6).toLocaleString('fr-FR',{maximumFractionDigits:2})+' M€':Math.round(v/1000).toLocaleString('fr-FR')+' k€';
 /* Performance des actifs sur la période (méthode de Dietz modifiée) : placements (PEA, CTO, crypto, épargne salariale) + immobilier, hors versements, liquidités exclues */
@@ -492,7 +535,7 @@ function drawEvo(all,pf,ff){
   const cSpan=Math.max(0,Math.round((new Date(cB+'T12:00:00')-new Date(cA+'T12:00:00'))/DAYMS)),pEnd=EVR!=='perso'||cB>=tdI,
   rc=EVR==='perso'?`<div class="evc"><label>Du <input type="date" id="evca" value="${cA}" max="${tdI}"></label><label>au <input type="date" id="evcb" value="${cB}" max="${tdI}"></label></div>`:'',
   bind=()=>{el.onclick=e=>{const b=e.target.closest('[data-r]');if(b){EVR=b.dataset.r;LS.s('hub_evr',EVR);drawEvo(all,pf,ff)}};el.onchange=e=>{const t=e.target;if(t.id==='evca'||t.id==='evcb'){const a=$('#evca').value,b=$('#evcb').value;if(a&&b){LS.s('hub_evc',{a,b});drawEvo(all,pf,ff)}}}};
-  let pts=pts0;{let fp=null;if(ff){if(EVR==='1h')fp=ff.h(refNow().getTime()-36e5,refNow().getTime(),3e5);else if(EVR==='1j')fp=ff.h(mid0(0),refNow().getTime());else if(EVR==='7j')fp=ff.h(mid0(7),refNow().getTime());else if(EVR==='ytd')fp=ff.d((+cy-1)+'-12-31',tdI);else if(EVR==='perso')fp=cSpan<=3?ff.h(new Date(cA+'T00:00:00').getTime(),cB>=tdI?refNow().getTime():new Date(cB+'T23:59:00').getTime()):ff.d(cA,cB,1);else{const FS={'1m':[ago(30),1],'6m':[ago(182),3],'1a':[ago(365),5]}[EVR];fp=FS?ff(FS[0],FS[1]):null}}if(fp&&fp.length>1)pts=fp}
+  let pts=pts0;{let fp=null;if(ff){if(EVR==='1h')fp=ff.h(refNow().getTime()-36e5,refNow().getTime(),3e5);else if(EVR==='1j')fp=ff.h(mid0(0),refNow().getTime());else if(EVR==='7j')fp=ff.h(mid0(7),refNow().getTime());else if(EVR==='ytd')fp=ff.d((+cy-1)+'-12-31',tdI);else if(EVR==='perso')fp=cSpan<=3?ff.h(new Date(cA+'T00:00:00').getTime(),cB>=tdI?refNow().getTime():new Date(cB+'T23:59:00').getTime()):ff.d(cA,cB,1);else{const FS={'1m':[ago(30),1],'6m':[ago(182),3],'1a':[ago(365),5]}[EVR];fp=FS?ff(FS[0],FS[1]):null}}if(fp&&fp.length>1)pts=fp}try{EVPH&&EVPH(pts)}catch(e){}
   const shortY=['1m','1h','1j','7j','ytd'].includes(EVR)||(EVR==='perso'&&cSpan<=200),plab=d=>d.length>10?(EVR==='1h'?d.slice(11,16):EVR==='1j'?d.slice(11,13)+' h':(+d.slice(8,10))+' '+MOIS[+d.slice(5,7)-1]+' '+d.slice(11,13)+' h'):d.length>=10?(+d.slice(8,10))+' '+MOIS[+d.slice(5,7)-1]+(shortY?'':' '+d.slice(2,4)):mlab(d);
   const tl=(d,i)=>{if(d.length>10){const mn=d.slice(14,16);return (+d.slice(8,10))+' '+MOIS[+d.slice(5,7)-1]+' · '+d.slice(11,13)+(mn==='00'?' h':':'+mn)}return(i===pts.length-1&&d>=tdI&&!ASOF)?'Aujourd’hui':plab(d)};
   if(pts.length<2){el.innerHTML=`<div class="hd"><h2>📈 Évolution du patrimoine</h2></div><div class="sub" style="margin-top:6px">Pas encore assez de données : ouvre le PEA et les CTO une fois (cours en ligne), l’historique se construit ensuite tout seul.</div>${rg}${rc}`;bind();return}
@@ -653,11 +696,11 @@ fb=(()=>{const NC=NCOL,R=[];
    FCHIP=chip.replace(/<span class="l"[\s\S]*$/,'');}
   /* instantané du jour (points réels du graphique) */
   const SG=structSig(A,D);
-  if(!past&&p&&ct&&brut>0){const td=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10),sn=LS.g('hub_snap')||{},o=sn[td],b=Math.round(brut),n=Math.round(net);
+  if(SNAP_OK&&!past&&p&&ct&&brut>0){const td=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10),sn=LS.g('hub_snap')||{},o=sn[td],b=Math.round(brut),n=Math.round(net);
     if(!o||o.b!==b||o.n!==n||o.s!==SG){sn[td]={b,n,s:SG};const ks=Object.keys(sn).sort();while(ks.length>900)delete sn[ks.shift()];LS.s('hub_snap',sn)}}
-  {const ni=Date.now(),si=LS.g('hub_snapi')||[],l=si[si.length-1],b=Math.round(brut*100)/100,n=Math.round(net*100)/100;if(!past&&brut>0&&(!l||ni-l[0]>=20*6e4||((l[1]!==b||l[2]!==n||l[3]!==SG)&&ni-l[0]>=3*6e4))){si.push([ni,b,n,SG]);const cut=ni-30*864e5;while(si.length&&(si[0][0]<cut||si.length>1500))si.shift();LS.s('hub_snapi',si)}}
+  {const ni=Date.now(),si=LS.g('hub_snapi')||[],l=si[si.length-1],b=Math.round(brut*100)/100,n=Math.round(net*100)/100;if(SNAP_OK&&!past&&brut>0&&(!l||ni-l[0]>=20*6e4||((l[1]!==b||l[2]!==n||l[3]!==SG)&&ni-l[0]>=3*6e4))){si.push([ni,b,n,SG]);const cut=ni-30*864e5;while(si.length&&(si[0][0]<cut||si.length>1500))si.shift();LS.s('hub_snapi',si)}}
   const ST=past?stateAt(ao,A,D,cf,net_):null,now_=past?ST.total:net_?net:brut;
-  const EP=evoPoints(net_,A,D,cf,now_);const ff=(f,st)=>evoFine(net_,A,D,cf,now_,f,st);ff.h=(a,b,u)=>evoHours(net_,A,D,cf,now_,a,b,u);ff.d=(f,t,m)=>evoDays(net_,A,D,cf,now_,f,t,m);drawEvo(EP,m=>perfActifs(A,D,cf,m),ff);drawTab(EP);
+  EVPH=pp=>drawPerfAct(pp,A,D,cf,net_,past,ao,past?ST.items:[['PEA','📈',p?p.total:0],['CTO','🏦',ct?ct.total:0],['Crypto','₿',cr?cr.total:0],['Épargne salariale','🎁',de.cur],['Comptes bancaires','🏧',sb],['Livrets','🐖',sl],['Immobilier','🏡',net_?immoNet:immoBrut]]);const EP=evoPoints(net_,A,D,cf,now_);const ff=(f,st)=>evoFine(net_,A,D,cf,now_,f,st);ff.h=(a,b,u)=>evoHours(net_,A,D,cf,now_,a,b,u);ff.d=(f,t,m)=>evoDays(net_,A,D,cf,now_,f,t,m);drawEvo(EP,m=>perfActifs(A,D,cf,m),ff);drawTab(EP);
   let items=[['PEA','📈',p?p.total:0],['CTO','🏦',ct?ct.total:0],['Crypto','₿',cr?cr.total:0],['Épargne salariale','🎁',de.cur],['Comptes bancaires','🏧',sb],['Livrets','🐖',sl],['Immobilier','🏡',net_?immoNet:immoBrut,net_&&iv>0?'Bien estimé à '+eur(iv):'']];
   const asb=$('#asb');
   if(past){const dl=frLong(ao);items=ST.items;
