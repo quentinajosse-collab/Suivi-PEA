@@ -540,7 +540,9 @@ function mkTx(){const N=[];S.raw.forEach((o,i)=>{const n=norm(o,i);if(n.type&&!i
       if(m>0){cto=r2(cto+m);pk=r2(pk-m);virt.set(x,V(n,CRY?'RETRAIT':'APPORT',m,t))}}});
   const out=[];N.forEach(x=>{const w=virt.get(x);if(w)out.push(w);if(x.c===CRY)out.push(x.n)});
   return out}
-function rebuild(){S.tx=mkTx();R=compute(S.tx,S.prices);if(!ALL)try{localStorage.setItem(CRY?'hub_crypto':'hub_'+ACC,JSON.stringify({total:R.total,valeur:R.valeur,cash:R.cash,apports:R.apports,apportsB:R.apportsB,gain:R.gain,day:R.day,acc:ACC,cry:CRY?0:(S.raw.some(isCry)?1:0),t:Date.now()}))}catch(e){}}
+/* Bourse ouverte ? (d'après les cours du script Google : état du marché ou plage de séance) */
+function mktOpen(P,at){if(!at||Date.now()-at>20*6e4)return null;const n=Date.now()/1e3;let known=false,open=false;for(const k in P){const q=P[k];if(!q||q.p==null)continue;if(q.ms){known=true;if(q.ms==='REGULAR')open=true}else if(q.ps&&q.pe){known=true;if(n>=q.ps&&n<=q.pe)open=true}}return known?open:null}
+function rebuild(){S.tx=mkTx();R=compute(S.tx,S.prices);if(!ALL)try{localStorage.setItem(CRY?'hub_crypto':'hub_'+ACC,JSON.stringify({total:R.total,valeur:R.valeur,cash:R.cash,apports:R.apports,apportsB:R.apportsB,gain:R.gain,day:R.day,acc:ACC,cry:CRY?0:(S.raw.some(isCry)?1:0),mo:CRY?true:mktOpen(S.prices,LS.g(AX+'_pricesAt')),t:Date.now()}))}catch(e){}}
 const rawOf=id=>{let raw=LS.g(id+'_raw');if(!raw){const t=LS.g(id+'_csv');raw=t?parseCSV(t).map(toRaw):[]}return raw};
 function load(){S.raw=ALL?CTOS.flatMap(c=>rawOf(c.id).map(r=>Object.defineProperty(r,'_acc',{value:c.id,configurable:true}))):rawOf(ACC);rebuild()}
 const st=m=>{$('#st').textContent=m||''};

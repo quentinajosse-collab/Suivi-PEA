@@ -510,7 +510,9 @@ let S={raw:[],synced:false,editing:null,tx:[],prices:LS.g('prices')||{},url:LS.g
 const COLS=['Nom','Type','Rompu','Ticker','Quantité','TTF (€)','Date_Heure','Date_Rompus','Arrondi_Courtier','Commission (€)','Frais Totaux (€)','Prix Unitaire (€)','Remboursement_Capital','Retenue_Source_Etrangere'];
 const TXT=['Nom','Type','Ticker','Date_Heure','Date_Rompus'];
 function toRaw(o){const r={};COLS.forEach(k=>r[k]=TXT.includes(k)?(o[k]||null):(parseFloat(o[k])||0));if(!r.Date_Rompus)r.Date_Rompus=r.Date_Heure;return r}
-function rebuild(){S.tx=S.raw.map(norm).filter(x=>x.type&&!isNaN(x.d));R=compute(S.tx,S.prices);try{localStorage.setItem('hub_pea',JSON.stringify({total:R.total,valeur:R.valeur,cash:R.cash,apports:R.apports,apportsB:R.apportsB,gain:R.gain,day:R.day,t:Date.now()}))}catch(e){}}
+/* Bourse ouverte ? (d'après les cours du script Google : état du marché ou plage de séance) */
+function mktOpen(P,at){if(!at||Date.now()-at>20*6e4)return null;const n=Date.now()/1e3;let known=false,open=false;for(const k in P){const q=P[k];if(!q||q.p==null)continue;if(q.ms){known=true;if(q.ms==='REGULAR')open=true}else if(q.ps&&q.pe){known=true;if(n>=q.ps&&n<=q.pe)open=true}}return known?open:null}
+function rebuild(){S.tx=S.raw.map(norm).filter(x=>x.type&&!isNaN(x.d));R=compute(S.tx,S.prices);try{localStorage.setItem('hub_pea',JSON.stringify({total:R.total,valeur:R.valeur,cash:R.cash,apports:R.apports,apportsB:R.apportsB,gain:R.gain,day:R.day,mo:mktOpen(S.prices,LS.g('pricesAt')),t:Date.now()}))}catch(e){}}
 function load(){let raw=LS.g('raw');if(!raw){const t=LS.g('csv');raw=t?parseCSV(t).map(toRaw):[]}S.raw=raw;rebuild()}
 const st=m=>{$('#st').textContent=m||''};
 /* ---------- Supabase (API REST, connexion par code e-mail) ---------- */

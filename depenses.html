@@ -3435,7 +3435,7 @@ async function epPrix(force){try{localStorage.setItem("ep_live",JSON.stringify(e
  const url=LS_ep("url"),tks=[...new Set((D.mouvements_epargne||[]).map(m=>m.ticker).filter(Boolean))];if(!url||!tks.length||epBusy)return;
  const C=LS_ep("ep_px")||{};if(!force&&tks.every(t=>C[t]&&Date.now()-C[t].t<3e5))return;epBusy=true;
  try{const j=await(await fetch(url+(url.includes("?")?"&":"?")+"t="+encodeURIComponent(tks.join(",")))).json();let n=0;
-  tks.forEach(t=>{if(j&&j[t]&&j[t].p>0){C[t]={p:+j[t].p,pc:+j[t].pc>0?+j[t].pc:0,t:Date.now()};n++}});
+  tks.forEach(t=>{if(j&&j[t]&&j[t].p>0){C[t]={p:+j[t].p,pc:+j[t].pc>0?+j[t].pc:0,ms:j[t].ms||null,ps:+j[t].ps||0,pe:+j[t].pe||0,t:Date.now()};n++}});
   if(n){localStorage.setItem("ep_px",JSON.stringify(C));localStorage.setItem("ep_live",JSON.stringify(epLive()));render()}}catch(e){}finally{epBusy=false}}
 function posEp(DD){
  const DX=DD||D,so=(a,b)=>a.date.localeCompare(b.date)||(a.sens===b.sens?0:a.sens==="achat"?-1:1),M0=[...(DX.mouvements_epargne||[])].sort(so),

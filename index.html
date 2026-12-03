@@ -205,7 +205,7 @@ body.demo-on #demo{background:color-mix(in srgb,#7c3aed 16%,transparent);color:#
 #repf .ov2-rows.c2 .ov2-row:nth-child(n+3){border-top:1px solid rgba(100,116,139,.18)}
 #repf .ri.on{background:color-mix(in srgb,var(--acc) 8%,var(--card))}
 #repf .ri:hover{background:color-mix(in srgb,var(--acc) 6%,var(--card))}
-.pfr{padding:9px 0;border-top:1px solid var(--line)}.pfr:first-of-type{border-top:0}.pfh{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:.92rem}.pfh+.pfh{margin-top:5px}.pfv{font-weight:700}.pfb{flex:1;height:7px;border-radius:99px;background:var(--line);overflow:hidden}.pfb i{display:block;height:100%;border-radius:99px}.pfb i.up{background:var(--up)}.pfb i.dn{background:var(--dn)}.pft{border-top:2px solid var(--line)}
+.pfs{margin:8px 0 6px;font-size:.7rem;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}.pfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(94px,1fr));gap:6px;margin-bottom:2px}.pf{display:flex;flex-direction:column;gap:1px;padding:6px 9px;border-radius:12px;border-left:3px solid var(--mut);background:rgba(100,116,139,.09);min-width:0}.pf.up{border-color:var(--up);background:rgba(22,163,74,.10)}.pf.dn{border-color:var(--dn);background:rgba(220,38,38,.09)}.pf .pn{font-size:.66rem;color:var(--mut);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pf b{font-size:.95rem;font-weight:800;line-height:1.2}.pf.up b{color:var(--up)}.pf.dn b{color:var(--dn)}.pf small{font-size:.66rem;color:var(--mut);min-height:.9em}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap">
@@ -228,7 +228,6 @@ html body h1,html body header h1,html body header.pg h1#ttl,html body main>h1,ht
     <div class="hero"><div class="hh"><span class="hl"><i></i><span id="hl">Patrimoine brut</span></span></div><div class="n" id="tot">–</div><div class="hf"><div class="tr" id="trend" hidden></div><small id="totsub"></small></div></div>
     <div class="cd" id="asb" hidden></div>
     <div class="cd" id="evo"></div>
-    <div class="cd" id="evp"></div>
     <div class="cd" id="tab"></div>
     <div class="cd" id="rep"></div>
     <div class="cd" id="repf"></div>
@@ -477,7 +476,11 @@ let EVR='1a';
 let EVPH=null,SNAP_OK=false;
 /* Aucun instantané n'est enregistré dans les 25 premières secondes : les modules (PEA, CTO, crypto…) chargent encore leurs cours et publient leurs totaux l'un après l'autre, ce qui créait des sauts haut / bas dans l'historique */
 setTimeout(()=>{SNAP_OK=true;try{if(cur==='home')renderHome()}catch(e){}},25000);
-function perfAct(A,D,cf,net_,s0,e0,endItems){
+/* Bourse ouverte ou fermée : lu dans les cours du script Google (état du marché / plage de séance) publiés par les modules ; null = inconnu (aucun gel) */
+function mktState(k){const now=Date.now()/1e3,FR=20*6e4,ev=q=>q.ms?q.ms==='REGULAR':(q.ps&&q.pe?now>=q.ps&&now<=q.pe:null);let known=false,open=false;
+  if(k==='ES'){const P=LS.g('ep_px')||{};for(const t in P){const q=P[t];if(!q||!q.t||Date.now()-q.t>FR)continue;const r=ev(q);if(r===null)continue;known=true;if(r)open=true}return known?open:null}
+  (k==='PEA'?['hub_pea']:accs().filter(a=>a.type==='CTO').map(a=>'hub_'+a.id)).forEach(x=>{const o=LS.g(x);if(!o||o.mo==null||!o.t||Date.now()-o.t>FR)return;known=true;if(o.mo)open=true});return known?open:null}
+function perfAct(A,D,cf,net_,s0,e0,endItems,fz){
   const T0=new Date(s0+'T12:00:00').getTime(),T1=new Date(e0+'T12:00:00').getTime(),sp=Math.max(T1-T0,864e5),
     st0=stateAt(s0,A,D,cf,net_).items,F={};
   const add=(k,dt,v)=>{dt=String(dt||'').slice(0,10);if(dt>s0&&dt<=e0&&v)(F[k]=F[k]||[]).push([dt,v])};
@@ -487,12 +490,13 @@ function perfAct(A,D,cf,net_,s0,e0,endItems){
   const im=D.immo||{},acq=im.date_achat||(D.prets||[]).map(p=>p.date_debut).filter(Boolean).sort()[0];
   if(acq)add('Immobilier',acq,+im.prix>0?(+im.prix)+(+im.frais||0):(+im.apport||0)+(D.prets||[]).reduce((t,p)=>t+(+p.capital||0),0));
   const MK=['PEA','CTO','Crypto','Épargne salariale','Immobilier'],rows=[];
-  endItems.forEach(([n,ic,v1],i)=>{const v0=(st0[i]&&st0[i][2])||0;if(Math.abs(v0)<.5&&Math.abs(v1)<.5)return;
+  endItems.forEach(([n,ic,v1],i)=>{if(n==='Comptes bancaires')return;const v0=(st0[i]&&st0[i][2])||0;if(Math.abs(v0)<.5&&Math.abs(v1)<.5)return;
     let gain,pct,mk=MK.includes(n);
+    if(mk&&fz&&fz[n]===false){rows.push({n,ic,v0:v1,v1,gain:0,pct:0,mk,closed:true});return}
     if(mk){const L=F[n]||[];let c=0,w=0;L.forEach(([dt,v])=>{c+=v;w+=v*Math.max(0,Math.min(1,(T1-new Date(dt+'T12:00:00').getTime())/sp))});gain=v1-v0-c;const den=v0+w;pct=den>1?gain/den*100:null}
     else{gain=v1-v0;pct=v0>1?gain/v0*100:null}
     rows.push({n,ic,v0,v1,gain,pct,mk})});
-  const t0=st0.reduce((t,x)=>t+x[2],0),t1=endItems.reduce((t,x)=>t+x[2],0);
+  const t0=0,t1=0;
   let r=0,d=0;const REV=['Salaire','Prime / Remboursement','Virement reçu'];
   (D.depenses||[]).forEach(o=>{const dt=String(o.date||'').slice(0,10);if(!(dt>s0&&dt<=e0))return;const rev=o.sens?o.sens==='Revenu':REV.includes(o.categorie);rev?r+=(+o.montant||0):d+=(+o.montant||0)});
   return{rows,tot:{v0:t0,v1:t1,gain:t1-t0,pct:t0>1?(t1-t0)/t0*100:null},r,d}}
@@ -502,18 +506,16 @@ function drawPerfAct(pts,A,D,cf,net_,past,ao,curItems){
     me=m=>m+'-'+String(new Date(+m.slice(0,4),+m.slice(5,7),0).getDate()).padStart(2,'0');
   let s0=p0.length===7?me(p0):(EVR==='ytd'&&p0.length===10?p0:dm1(p0.slice(0,10)));
   let e0=p1.length===7?(p1>=tdI.slice(0,7)?tdI:me(p1)):p1.slice(0,10);if(e0>tdI)e0=tdI;if(s0>=e0)s0=dm1(e0);
-  const endIt=e0>=tdI?curItems:stateAt(e0,A,D,cf,net_).items,R=perfAct(A,D,cf,net_,s0,e0,endIt),
-    fd=x=>new Date(x+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'}),
-    sg=v=>v<0?'−':'+',pc=v=>v==null||!isFinite(v)?'':sg(v)+Math.abs(v).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' %',
-    mx=Math.max(1,...R.rows.map(x=>Math.abs(x.gain))),
-    line=x=>{const c=x.gain>=0?'up':'dn',w=Math.min(100,Math.abs(x.gain)/mx*100);
-      return`<div class="pfr"><div class="pfh"><span>${x.ic} ${esc(x.n)}</span><span class="pfv">${eur2(x.v1)}</span></div><div class="pfh"><div class="pfb"><i class="${c}" style="width:${w.toFixed(1)}%"></i></div><b class="${c}">${sg(x.gain)}${eur2(Math.abs(x.gain))}${x.pct==null?'':' · '+pc(x.pct)}</b></div></div>`};
-  const T=R.tot,tc=T.gain>=0?'up':'dn',sd=R.r-R.d;
-  el.innerHTML=`<div class="hd"><div><h2>📊 Performance par actif</h2><div class="sub">Du ${fd(s0)} au ${fd(e0)} · même période que le graphique</div></div></div>
-    ${R.rows.length?R.rows.map(line).join(''):'<div class="sub" style="margin-top:6px">Pas encore de données sur cette période.</div>'}
-    <div class="pfr pft"><div class="pfh"><span>Patrimoine total</span><span class="pfv">${eur2(T.v1)}</span></div><div class="pfh"><span class="sub">Variation du patrimoine</span><b class="${tc}">${sg(T.gain)}${eur2(Math.abs(T.gain))}${T.pct==null?'':' · '+pc(T.pct)}</b></div></div>
-    <div class="pfr"><div class="pfh"><span>💸 Dépenses sur la période</span><b class="dn">−${eur2(R.d)}</b></div><div class="pfh"><span class="sub">Revenus ${eur2(R.r)}</span><span class="sub">Solde <b class="${sd>=0?'up':'dn'}">${sg(sd)}${eur2(Math.abs(sd))}</b></span></div></div>
-    <div class="sub" style="margin-top:8px;font-size:.72rem">PEA, CTO, crypto, épargne salariale, immobilier : performance hors versements et retraits (méthode de Dietz). Comptes bancaires et livrets : variation du solde.</div>`}
+  /* sur 1 h : si la bourse est fermée, les actifs boursiers ne bougent pas (pas de variation fictive) */
+  const fz=EVR==='1h'&&!past?{PEA:mktState('PEA'),CTO:mktState('CTO'),'Épargne salariale':mktState('ES')}:null,
+    endIt=e0>=tdI?curItems:stateAt(e0,A,D,cf,net_).items,R=perfAct(A,D,cf,net_,s0,e0,endIt,fz),
+    fd=x=>new Date(x+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'}),
+    sg=v=>v<0?'−':'+',pc=v=>sg(v)+Math.abs(v).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' %',
+    eu=v=>sg(v)+Math.abs(v).toLocaleString('fr-FR',{maximumFractionDigits:Math.abs(v)<100?2:0})+' €',
+    tile=x=>{const c=x.gain>0.004?'up':x.gain<-0.004?'dn':'fl';return`<div class="pf ${c}"><span class="pn">${x.ic} ${esc(x.n==='Épargne salariale'?'Ép. salariale':x.n)}</span><b>${x.pct==null?eu(x.gain):pc(x.pct)}</b><small>${x.closed?'Bourse fermée':x.pct==null?'':eu(x.gain)}</small></div>`};
+  const tl=R.rows.map(tile);
+  if(R.d>0)tl.push(`<div class="pf fl"><span class="pn">💸 Dépenses</span><b class="dn">−${eu(R.d).slice(1)}</b><small>Revenus ${eu(R.r).slice(1)}</small></div>`);
+  el.innerHTML=tl.length?`<div class="pfs">Performance par actif · ${fd(s0)} → ${fd(e0)}</div><div class="pfg">${tl.join('')}</div>`:''}
 const cmpT=(v,st)=>Math.abs(v)<1e4?Math.round(v).toLocaleString('fr-FR')+' €':Math.abs(v)>=1e6&&st>=1e4?cmp(v):(v/1000).toLocaleString('fr-FR',{minimumFractionDigits:st>=1000?0:st>=100?1:st>=10?2:3,maximumFractionDigits:st>=1000?0:st>=100?1:st>=10?2:3})+' k€';
 const cmp=v=>Math.abs(v)>=1e6?(v/1e6).toLocaleString('fr-FR',{maximumFractionDigits:2})+' M€':Math.round(v/1000).toLocaleString('fr-FR')+' k€';
 /* Performance des actifs sur la période (méthode de Dietz modifiée) : placements (PEA, CTO, crypto, épargne salariale) + immobilier, hors versements, liquidités exclues */
@@ -535,7 +537,7 @@ function drawEvo(all,pf,ff){
   const cSpan=Math.max(0,Math.round((new Date(cB+'T12:00:00')-new Date(cA+'T12:00:00'))/DAYMS)),pEnd=EVR!=='perso'||cB>=tdI,
   rc=EVR==='perso'?`<div class="evc"><label>Du <input type="date" id="evca" value="${cA}" max="${tdI}"></label><label>au <input type="date" id="evcb" value="${cB}" max="${tdI}"></label></div>`:'',
   bind=()=>{el.onclick=e=>{const b=e.target.closest('[data-r]');if(b){EVR=b.dataset.r;LS.s('hub_evr',EVR);drawEvo(all,pf,ff)}};el.onchange=e=>{const t=e.target;if(t.id==='evca'||t.id==='evcb'){const a=$('#evca').value,b=$('#evcb').value;if(a&&b){LS.s('hub_evc',{a,b});drawEvo(all,pf,ff)}}}};
-  let pts=pts0;{let fp=null;if(ff){if(EVR==='1h')fp=ff.h(refNow().getTime()-36e5,refNow().getTime(),3e5);else if(EVR==='1j')fp=ff.h(mid0(0),refNow().getTime());else if(EVR==='7j')fp=ff.h(mid0(7),refNow().getTime());else if(EVR==='ytd')fp=ff.d((+cy-1)+'-12-31',tdI);else if(EVR==='perso')fp=cSpan<=3?ff.h(new Date(cA+'T00:00:00').getTime(),cB>=tdI?refNow().getTime():new Date(cB+'T23:59:00').getTime()):ff.d(cA,cB,1);else{const FS={'1m':[ago(30),1],'6m':[ago(182),3],'1a':[ago(365),5]}[EVR];fp=FS?ff(FS[0],FS[1]):null}}if(fp&&fp.length>1)pts=fp}try{EVPH&&EVPH(pts)}catch(e){}
+  let pts=pts0;{let fp=null;if(ff){if(EVR==='1h')fp=ff.h(refNow().getTime()-36e5,refNow().getTime(),3e5);else if(EVR==='1j')fp=ff.h(mid0(0),refNow().getTime());else if(EVR==='7j')fp=ff.h(mid0(7),refNow().getTime());else if(EVR==='ytd')fp=ff.d((+cy-1)+'-12-31',tdI);else if(EVR==='perso')fp=cSpan<=3?ff.h(new Date(cA+'T00:00:00').getTime(),cB>=tdI?refNow().getTime():new Date(cB+'T23:59:00').getTime()):ff.d(cA,cB,1);else{const FS={'1m':[ago(30),1],'6m':[ago(182),3],'1a':[ago(365),5]}[EVR];fp=FS?ff(FS[0],FS[1]):null}}if(fp&&fp.length>1)pts=fp}
   const shortY=['1m','1h','1j','7j','ytd'].includes(EVR)||(EVR==='perso'&&cSpan<=200),plab=d=>d.length>10?(EVR==='1h'?d.slice(11,16):EVR==='1j'?d.slice(11,13)+' h':(+d.slice(8,10))+' '+MOIS[+d.slice(5,7)-1]+' '+d.slice(11,13)+' h'):d.length>=10?(+d.slice(8,10))+' '+MOIS[+d.slice(5,7)-1]+(shortY?'':' '+d.slice(2,4)):mlab(d);
   const tl=(d,i)=>{if(d.length>10){const mn=d.slice(14,16);return (+d.slice(8,10))+' '+MOIS[+d.slice(5,7)-1]+' · '+d.slice(11,13)+(mn==='00'?' h':':'+mn)}return(i===pts.length-1&&d>=tdI&&!ASOF)?'Aujourd’hui':plab(d)};
   if(pts.length<2){el.innerHTML=`<div class="hd"><h2>📈 Évolution du patrimoine</h2></div><div class="sub" style="margin-top:6px">Pas encore assez de données : ouvre le PEA et les CTO une fois (cours en ligne), l’historique se construit ensuite tout seul.</div>${rg}${rc}`;bind();return}
@@ -548,8 +550,8 @@ function drawEvo(all,pf,ff){
     <div id="evt" aria-live="polite"></div>
     <svg id="evs" viewBox="0 0 ${W} ${H}" role="img" aria-label="Évolution du patrimoine"><defs><linearGradient id="evg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:${col};stop-opacity:.34"/><stop offset="1" style="stop-color:${col};stop-opacity:0"/></linearGradient></defs>${gl}${xl}
     <path d="${d}L${X(pts.length-1).toFixed(1)} ${H-pb}L${pl} ${H-pb}Z" fill="url(#evg)"/><path d="${d}" fill="none" stroke="${col}" stroke-width="7" opacity=".14" stroke-linejoin="round" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X(pts.length-1).toFixed(1)}" cy="${Y(vs[vs.length-1]).toFixed(1)}" r="9" fill="${col}" opacity=".18"/><circle cx="${X(pts.length-1).toFixed(1)}" cy="${Y(vs[vs.length-1]).toFixed(1)}" r="4.2" fill="${col}" stroke="var(--card)" stroke-width="2"/>
-    <line id="evl" y1="${pt}" y2="${H-pb}" stroke="var(--mut)" stroke-dasharray="3 3" style="display:none"/><circle id="evc" r="4.5" fill="${col}" stroke="var(--card)" stroke-width="2" style="display:none"/></svg>${rg}${rc}`;
-  bind();
+    <line id="evl" y1="${pt}" y2="${H-pb}" stroke="var(--mut)" stroke-dasharray="3 3" style="display:none"/><circle id="evc" r="4.5" fill="${col}" stroke="var(--card)" stroke-width="2" style="display:none"/></svg><div id="evp"></div>${rg}${rc}`;
+  bind();try{EVPH&&EVPH(pts)}catch(e){}
   const sv=$('#evs'),tp=$('#evt'),ln=$('#evl'),ci=$('#evc'),read=i=>{
     const vd=pts[i][1]-pts[0][1],vq=pts[0][1]>0?vd/pts[0][1]*100:null,vc=vd>=0?'var(--up)':'var(--dn)';
     tp.innerHTML=`<span class="evd">${tl(pts[i][0],i)}</span> <b>${eur2(pts[i][1])}</b>`+(i>0?` <span style="color:${vc};font-weight:700">${vd<0?'−':'+'}${eur2(Math.abs(vd))}${vq==null||!isFinite(vq)?'':' ('+(vq<0?'−':'+')+Math.abs(vq).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' %)'}</span>`:'');};
