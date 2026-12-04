@@ -511,6 +511,16 @@ function perfAct(A,D,cf,net_,s0,e0,endItems,fz){
   endItems.forEach(([n,ic,v1],i)=>{if(n==='Comptes bancaires')return;const v0=(st0[i]&&st0[i][2])||0;if(Math.abs(v0)<.5&&Math.abs(v1)<.5)return;
     let gain,pct,mk=MK.includes(n);
     if(mk&&fz&&fz[n]===false){rows.push({n,ic,v0:v1,v1,gain:0,pct:0,mk,closed:true});return}
+    /* PEA, CTO, crypto, immobilier : non possédé au début de la période (valeur nulle à cette date) → 0 € et 0 %, on ne compte ni l'achat ni le premier apport */
+    if(['PEA','CTO','Crypto','Immobilier'].includes(n)&&Math.abs(v0)<1){rows.push({n,ic,v0,v1,gain:0,pct:0,mk});return}
+    /* Livrets : performance = intérêts reçus (crédités sur la période + variation des intérêts en cours), sans tenir compte des versements / retraits ; % = intérêts ÷ solde moyen de la période */
+    if(n==='Livrets'){const yD=d=>d.slice(5)<='01-15'?(+d.slice(0,4)-1)+'-12-31':d;let g=0,bw=0;
+      A.filter(a=>a.type==='Livret').forEach(a=>{
+        (D.livrets_lignes||[]).forEach(l=>{if(l.acc===a.id&&l.type==='cred'&&l.date){const e=yD(String(l.date).slice(0,10));if(e>s0&&e<=e0)g+=+l.v||0}});
+        try{g+=livAcc(D,a,e0).acc-livAcc(D,a,s0).acc}catch(_){}
+        const ds=[...new Set(livMv(a,D).map(x=>String(x[0]).slice(0,10)).filter(d=>d>s0&&d<e0))].sort(),pt=[s0,...ds,e0];
+        for(let i=0;i<pt.length-1;i++)bw+=livBal(a,D,pt[i])*(new Date(pt[i+1]+'T12:00:00')-new Date(pt[i]+'T12:00:00'))/sp});
+      rows.push({n,ic,v0,v1,gain:g,pct:bw>1?g/bw*100:null,mk:false});return}
     if(mk){const SK={PEA:['hub_pea_hist'],CTO:A.filter(a=>a.type==='CTO').map(a=>'hub_'+a.id+'_hist'),Crypto:['hub_crypto_hist']}[n],tw=SK?twrAsset(SK,s0,e0,v1):null;
       if(tw&&tw.pct!=null){gain=tw.gain;pct=tw.pct}
       else{/* pas de série (épargne salariale, immobilier…) : Dietz modifié, mais la période démarre au 1er apport si le compte était vide au début (pas d'extrapolation) */
