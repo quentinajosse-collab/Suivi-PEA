@@ -487,6 +487,17 @@ function mktTradedToday(k){const FR=20*6e4,sod=new Date().setHours(0,0,0,0)/1e3;
 /* Actifs boursiers « figés » : bourse fermée ET pas encore ouverte aujourd'hui (leur valeur est celle de la dernière clôture) */
 let LIVEV={};
 const FRZ=()=>{const o={};if(ASOF)return o;[['PEA','PEA'],['CTO','CTO'],['Épargne salariale','ES']].forEach(([n,k])=>{if(mktState(k)===false&&mktTradedToday(k)===false&&LIVEV[n]!=null)o[n]=1});return o};
+/* Performance sans extrapolation (rendement pondéré par le temps, chaîné) : la série du compte [date, valeur, apports cumulés] est découpée à chaque date de série ; une sous-période sans capital (compte pas encore créé, tout vendu et retiré) ne compte pas, et un apport récent n'est jamais « étalé » sur toute la période. Ainsi 7 j, 1 m, 6 m… donnent le même résultat si le capital n'est là que depuis 3 jours. */
+const serRows=k=>{const m=LS.g(k)||[],d=LS.g(k+'d')||[];if(!d.length)return m;const f=d[0][0];return m.filter(x=>x[0]<f).concat(d)};
+function twrAsset(keys,s0,e0,v1){
+  const SS=keys.map(serRows).filter(q=>q&&q.length);if(!SS.length)return null;
+  const val=d=>SS.reduce((t,q)=>{let r=null;for(const x of q){if(x[0]<=d)r=x;else break}return r?[t[0]+(+r[1]||0),t[1]+(+r[2]||0)]:t},[0,0]),
+    ds=[...new Set(SS.flatMap(q=>q.map(x=>String(x[0]).slice(0,10))))].filter(d=>d>s0&&d<e0).sort(),
+    S0=val(s0);let pv=S0[0],pc=S0[1],f=1,any=false,cEnd=pc;
+  ds.concat([e0]).forEach(d=>{const last=d===e0,x=last?[v1,val(e0)[1]]:val(d),fl=x[1]-pc;
+    if(pv>=1&&Math.abs(fl)<=20*pv){const r=(x[0]-fl)/pv;if(r>0){f*=r;any=true}}
+    pv=x[0];pc=x[1];cEnd=x[1]});
+  return{pct:any?(f-1)*100:null,gain:v1-S0[0]-(cEnd-S0[1])}}
 function perfAct(A,D,cf,net_,s0,e0,endItems,fz){
   const T0=new Date(s0+'T12:00:00').getTime(),T1=new Date(e0+'T12:00:00').getTime(),sp=Math.max(T1-T0,864e5),
     st0=stateAt(s0,A,D,cf,net_).items,F={};
@@ -500,7 +511,12 @@ function perfAct(A,D,cf,net_,s0,e0,endItems,fz){
   endItems.forEach(([n,ic,v1],i)=>{if(n==='Comptes bancaires')return;const v0=(st0[i]&&st0[i][2])||0;if(Math.abs(v0)<.5&&Math.abs(v1)<.5)return;
     let gain,pct,mk=MK.includes(n);
     if(mk&&fz&&fz[n]===false){rows.push({n,ic,v0:v1,v1,gain:0,pct:0,mk,closed:true});return}
-    if(mk){const L=F[n]||[];let c=0,w=0;L.forEach(([dt,v])=>{c+=v;w+=v*Math.max(0,Math.min(1,(T1-new Date(dt+'T12:00:00').getTime())/sp))});gain=v1-v0-c;const den=v0+w;pct=den>1?gain/den*100:null}
+    if(mk){const SK={PEA:['hub_pea_hist'],CTO:A.filter(a=>a.type==='CTO').map(a=>'hub_'+a.id+'_hist'),Crypto:['hub_crypto_hist']}[n],tw=SK?twrAsset(SK,s0,e0,v1):null;
+      if(tw&&tw.pct!=null){gain=tw.gain;pct=tw.pct}
+      else{/* pas de série (épargne salariale, immobilier…) : Dietz modifié, mais la période démarre au 1er apport si le compte était vide au début (pas d'extrapolation) */
+        const L=F[n]||[];let c=0,w=0,spn=sp;
+        if(Math.abs(v0)<1&&L.length){const t=Math.min(...L.map(x=>new Date(x[0]+'T12:00:00').getTime()))-864e5;if(t>T0)spn=Math.max(T1-t,864e5)}
+        L.forEach(([dt,v])=>{c+=v;w+=v*Math.max(0,Math.min(1,(T1-new Date(dt+'T12:00:00').getTime())/spn))});gain=v1-v0-c;const den=v0+w;pct=den>1?gain/den*100:null}}
     else{gain=v1-v0;pct=v0>1?gain/v0*100:null}
     rows.push({n,ic,v0,v1,gain,pct,mk})});
   const t0=0,t1=0;
