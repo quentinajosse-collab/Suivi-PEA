@@ -3502,12 +3502,18 @@ const LS_ep=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return n
 /* écart (par plan) entre la valeur au cours du ticker et la valeur retenue sans cours */
 function epLive(){const o={};posEp().rows.forEach(r=>{if(!r.liveD)return;const L=Object.entries(r.pq).filter(e=>e[1]>1e-4),t=L.reduce((a,e)=>a+e[1],0);L.forEach(([k,q])=>o[k]=(o[k]||0)+r.liveD*q/t)});return o}
 let epBusy=false;
-async function epPrix(force){try{localStorage.setItem("ep_live",JSON.stringify(epLive()))}catch(e){}
+/* positions de l'épargne salariale (avec leur ticker) publiées pour la page Placements du hub + fondamentaux (secteur, pays, capitalisation) des tickers saisis */
+function epPub(){const P=posEp().A.filter(r=>r.val>0).map(r=>({n:supNm(r.nom),t:r.ticker||"",v:Math.round(r.val*100)/100})),t=JSON.stringify(P);if(t!==localStorage.getItem("ep_pos"))localStorage.setItem("ep_pos",t)}
+let epFB=false,epFT=0;
+async function epFund(){const url=LS_ep("url"),tks=[...new Set((D.mouvements_epargne||[]).map(m=>m.ticker).filter(Boolean))];if(!url||!tks.length||epFB||Date.now()-epFT<3e5)return;
+ const F=LS_ep("ep_wlf")||{},st=tks.filter(t=>!F[t]||!("sec" in F[t])||Date.now()-(F[t]._at||0)>216e5);if(!st.length)return;
+ epFB=true;epFT=Date.now();try{const j=await(await fetch(url+(url.includes("?")?"&":"?")+"f="+encodeURIComponent(st.join(",")))).json();let n=0;for(const k in j)if(j[k]&&typeof j[k]=="object"&&!j[k].error){j[k]._at=Date.now();F[k]=j[k];n++}if(n)localStorage.setItem("ep_wlf",JSON.stringify(F))}catch(e){}finally{epFB=false}}
+async function epPrix(force){try{localStorage.setItem("ep_live",JSON.stringify(epLive()));epPub();epFund()}catch(e){}
  const url=LS_ep("url"),tks=[...new Set((D.mouvements_epargne||[]).map(m=>m.ticker).filter(Boolean))];if(!url||!tks.length||epBusy)return;
  const C=LS_ep("ep_px")||{};if(!force&&tks.every(t=>C[t]&&Date.now()-C[t].t<3e5))return;epBusy=true;
  try{const j=await(await fetch(url+(url.includes("?")?"&":"?")+"t="+encodeURIComponent(tks.join(",")))).json();let n=0;
   tks.forEach(t=>{if(j&&j[t]&&j[t].p>0){C[t]={p:+j[t].p,pc:+j[t].pc>0?+j[t].pc:0,ms:j[t].ms||null,ps:+j[t].ps||0,pe:+j[t].pe||0,qt:+j[t].t||0,t:Date.now()};n++}});
-  if(n){localStorage.setItem("ep_px",JSON.stringify(C));localStorage.setItem("ep_live",JSON.stringify(epLive()));render()}}catch(e){}finally{epBusy=false}}
+  if(n){localStorage.setItem("ep_px",JSON.stringify(C));localStorage.setItem("ep_live",JSON.stringify(epLive()));try{epPub()}catch(e){}render()}}catch(e){}finally{epBusy=false}}
 function posEp(DD){
  const DX=DD||D,so=(a,b)=>a.date.localeCompare(b.date)||(a.sens===b.sens?0:a.sens==="achat"?-1:1),M0=[...(DX.mouvements_epargne||[])].sort(so),
   SN=[...(DX.releves_epargne||[])].sort((a,b)=>b.date.localeCompare(a.date)),sn=SN[0]||null,snG=g=>SN.find(x=>(x.gest||"")===g)||null,F={},ventes=[],

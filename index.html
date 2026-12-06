@@ -446,7 +446,8 @@ const fmtCap=v=>!(v>0)?'N/A':v>=1e12?pyN(v/1e12,2)+' Bn€':v>=1e9?pyN(v/1e9,1)+
 function plAllocData(){
   const A=accs(),acc={},add=(o,k)=>((o&&o.pos)||[]).forEach(p=>{if(!(p.v>0))return;const key=k+'|'+(p.t||p.n),e=acc[key]||(acc[key]={n:p.n,t:p.t||p.n,v:0,k});e.v+=p.v});
   add(LS.g('hub_pea'),'a');A.filter(a=>a.type==='CTO').forEach(a=>add(LS.g('hub_'+a.id),'a'));add(LS.g('hub_crypto'),'c');
-  const es=PLCD&&PLCD.rows.find(x=>x.id==='epargne');if(es&&es.v>.5)acc['e']={n:'Épargne salariale',t:'ES',v:es.v,k:'e'};
+  const es=PLCD&&PLCD.rows.find(x=>x.id==='epargne');
+  if(es&&es.v>.5){let rest=es.v;(LS.g('ep_pos')||[]).forEach(p=>{if(p.t&&p.v>0&&rest>0){const v=Math.min(p.v,rest);rest-=v;const key='a|'+p.t,e=acc[key]||(acc[key]={n:p.n,t:p.t,v:0,k:'a'});e.v+=v}});if(rest>.5)acc['e']={n:'Épargne salariale',t:'ES',v:rest,k:'e'}}
   const rows=Object.values(acc).sort((a,b)=>b.v-a.v);if(!rows.length)return null;
   const F={};Object.keys(localStorage).forEach(k=>{if(/(^|_)wlf$/.test(k)){const o=LS.g(k);if(o&&typeof o==='object')Object.assign(F,o)}});
   const total=rows.reduce((s,r)=>s+r.v,0),pc=p=>pyN(p,2),spc=r=>r.k==='c'?'Crypto':r.k==='e'?'Épargne salariale':null;
@@ -1014,7 +1015,7 @@ const later=(ms=1500)=>{clearTimeout(timer);timer=setTimeout(syncAll,ms)};
 addEventListener('storage',e=>{
   if(e.key===DK){M.t=Date.now();LS.s('hub_dep',M);later();if(cur==='home')renderHome()}
   if(e.key==='hub_acc'){AM={...AM,t:Date.now()};LS.s('hub_acc_m',AM);buildMods();renderNav();if(cur==='home')renderHome();later()}
-  if(/^hub_(pea|cto\d*|crypto)$/.test(e.key||'')||e.key==='ep_live')renderHome()});
+  if(/^hub_(pea|cto\d*|crypto)$/.test(e.key||'')||e.key==='ep_live'||e.key==='ep_pos'||e.key==='ep_wlf')renderHome()});
 addEventListener('online',()=>{dot('','Reconnecté');later(500)});
 addEventListener('offline',()=>dot('off','Hors connexion'));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)later(500)});
