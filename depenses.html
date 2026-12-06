@@ -706,12 +706,12 @@ async function series(tk,rg,d1,d2){
   if(!URL_())return{err:'Renseigne l’adresse du script Google dans le hub (⚙️ Réglages).'};
   const enc=encodeURIComponent,today=dstr(new Date());
   try{
-    if(INTRA[rg]){const[r,i]=INTRA[rg],u=qs('chart=1&tk='+enc(tk)+'&rg='+r+'&iv='+i),j=await cached(tk+'|'+r+'|'+i,6e4,async()=>{const rs=await fetch(u),tx=await rs.text();try{return JSON.parse(tx)}catch(_){return{_raw:tx.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,140),_http:rs.status}}});
+    if(INTRA[rg]){const c24=rg==='1j'&&isCrypto(tk),[r,i]=c24?['5d','5m']:INTRA[rg],u=qs('chart=1&tk='+enc(tk)+'&rg='+r+'&iv='+i),j=await cached(tk+'|'+r+'|'+i,6e4,async()=>{const rs=await fetch(u),tx=await rs.text();try{return JSON.parse(tx)}catch(_){return{_raw:tx.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,140),_http:rs.status}}});
       if(!j||!Array.isArray(j.t)||!j.t.length){delete MEM[tk+'|'+r+'|'+i];const lk=u;
         return{link:lk,err:j&&j._raw!=null?'Le script Google n’a pas renvoyé de JSON (HTTP '+j._http+') : « '+j._raw+' ». Vérifie le déploiement (accès « Tout le monde ») et que la dernière version est déployée.':j&&j.error?'Yahoo ne renvoie pas de données intraday pour ce titre ('+j.error+').':'Le script Google ne renvoie pas l’intraday (réponse : '+JSON.stringify(j||{}).slice(0,120)+'). Colle la version « script_google_complet.gs » puis redéploie-le (Déployer > Gérer les déploiements > crayon > Nouvelle version).'}}
       const hl=Array.isArray(j.h)&&Array.isArray(j.l),hv=Array.isArray(j.v);let pts=j.t.map((t,k)=>[t*1000,j.c[k],hl&&j.h[k]!=null?j.h[k]:j.c[k],hl&&j.l[k]!=null?j.l[k]:j.c[k],hv&&j.v[k]!=null?j.v[k]:null]);const CS=new Set((j.cls||[]).map(t=>t*1000));if(!j.cls){const e=euClose(tk,pts);if(e){pts.push(e);CS.add(e[0])}}const hasCl=CS.size>0,real=pts.length?pts[pts.length-1][1]:null;if(LS.g('wl_cls')===false)pts=pts.filter(p=>!CS.has(p[0]));if(!pts.length)return{err:'Pas assez de points sur cette période.'};const last=pts[pts.length-1][0];
-      if(rg==='1h')pts=pts.filter(p=>p[0]>=last-36e5);else if(rg==='7j')pts=pts.filter(p=>p[0]>=last-7*864e5);
-      return pts.length<2?{err:'Pas assez de points sur cette période.',hasCl}:{pts,ref:rg==='1j'&&j.pc?j.pc:null,intra:rg!=='7j',hl,hasCl,real,cl:CS.has(last)?last:null}}
+      if(rg==='1h')pts=pts.filter(p=>p[0]>=last-36e5);else if(rg==='7j')pts=pts.filter(p=>p[0]>=last-7*864e5);else if(c24)pts=pts.filter(p=>p[0]>=last-864e5); /* crypto : « Jour » = les 24 dernières heures (elle ne ferme jamais) */
+      return pts.length<2?{err:'Pas assez de points sur cette période.',hasCl}:{pts,ref:rg==='1j'&&!c24&&j.pc?j.pc:null,intra:rg!=='7j',h24:c24,hl,hasCl,real,cl:CS.has(last)?last:null}}
     const from=rg==='custom'?d1:rg==='max'?'1990-01-01':dstr(new Date(Date.now()-DAYS[rg]*864e5));
     const j=await cached(tk+'|hl|'+from,18e5,async()=>(await fetch(qs('h='+enc(tk)+'&from='+from+'&hl=1'))).json()),h=j&&(j[tk]||Object.values(j)[0]);
     if(!h||!Array.isArray(h.d)||!h.d.length)return{err:'Historique indisponible pour ce titre.'};
@@ -725,6 +725,7 @@ let CUR=null,TOK=0;
 const JS=['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'],MS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
 const nfV0=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}),nfV2=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2}),fV=v=>v==null||!isFinite(v)?'–':v>=1e9?nfV2.format(v/1e9)+' Md':v>=1e6?nfV2.format(v/1e6)+' M':nfV0.format(v);
 function fTime(ts,R,rg,long){const d=new Date(ts);
+  if(R.h24)return(long?JS[d.getDay()]+' ':'')+pad(d.getHours())+':'+pad(d.getMinutes());
   if(R.intra)return pad(d.getHours())+':'+pad(d.getMinutes());
   if(rg==='7j')return long?`${JS[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth()+1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`:`${pad(d.getDate())}/${pad(d.getMonth()+1)}`;
   const span=(R.pts[R.pts.length-1][0]-R.pts[0][0])/864e5;
