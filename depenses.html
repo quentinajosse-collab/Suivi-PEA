@@ -3508,7 +3508,7 @@ let epFB=false,epFT=0;
 async function epFund(){const url=LS_ep("url"),tks=[...new Set((D.mouvements_epargne||[]).map(m=>m.ticker).filter(Boolean))];if(!url||!tks.length||epFB||Date.now()-epFT<3e5)return;
  const F=LS_ep("ep_wlf")||{},st=tks.filter(t=>!F[t]||!("sec" in F[t])||Date.now()-(F[t]._at||0)>216e5);if(!st.length)return;
  epFB=true;epFT=Date.now();try{const j=await(await fetch(url+(url.includes("?")?"&":"?")+"f="+encodeURIComponent(st.join(",")))).json();let n=0;for(const k in j)if(j[k]&&typeof j[k]=="object"&&!j[k].error){j[k]._at=Date.now();F[k]=j[k];n++}if(n)localStorage.setItem("ep_wlf",JSON.stringify(F))}catch(e){}finally{epFB=false}}
-async function epPrix(force){try{localStorage.setItem("ep_live",JSON.stringify(epLive()));epPub();epFund();epFHLoad()}catch(e){}
+async function epPrix(force){try{localStorage.setItem("ep_live",JSON.stringify(epLive()));epPub();epFund();epFHLoad();epHistPub()}catch(e){}
  const url=LS_ep("url"),tks=[...new Set((D.mouvements_epargne||[]).map(m=>m.ticker).filter(Boolean))];if(!url||!tks.length||epBusy)return;
  const C=LS_ep("ep_px")||{};if(!force&&tks.every(t=>C[t]&&Date.now()-C[t].t<3e5))return;epBusy=true;
  try{const j=await(await fetch(url+(url.includes("?")?"&":"?")+"t="+encodeURIComponent(tks.join(",")))).json();let n=0;
@@ -4071,7 +4071,16 @@ async function epFHLoad(){const url=LS_ep("url"),P=posEp(),tks=[...new Set(P.row
  try{const j=await(await fetch(url+(url.includes("?")?"&":"?")+"h="+encodeURIComponent(tks.join(","))+"&from="+from)).json(),h={};
   for(const k in j)if(j[k]&&Array.isArray(j[k].d)&&j[k].d.length)h[k]=j[k];
   if(Object.keys(h).length){EPXH.h=h;try{localStorage.setItem("ep_fh",JSON.stringify(h));localStorage.setItem("ep_fhKey",key);localStorage.setItem("ep_fhAt",String(Date.now()))}catch(e){}}}catch(e){}
- EPXH.busy=false;if(tab==="perf")render()}
+ EPXH.busy=false;epHistPub();if(tab==="perf")render()}
+/* Historique quotidien de la valeur de l'épargne salariale (cours réels des tickers) publié pour la synthèse du patrimoine du hub ; fonds sans ticker : prix interpolé entre les prix d'achat / vente des arbitrages (et les relevés) */
+function epHistPub(){try{const P=posEp();
+ if(!(P.M||[]).length){if(localStorage.getItem("ep_hist")!==null)localStorage.removeItem("ep_hist");return}
+ const X=epSerie(P);if(!X||!X.S)return;
+ const{days,AV}=X.S,inM=new Set((P.M||[]).map(m=>m.fond)),SNa=[...(P.SN||[])].sort((a,b)=>a.date.localeCompare(b.date)),cg={},ex=[];
+ /* fonds présents seulement dans les relevés (sans opération) : dernière valeur de relevé connue */
+ SNa.forEach(s=>{cg[s.gest||""]=s.zero?0:(s.sup||[]).filter(x=>!inM.has(x.nom)&&x.val>0).reduce((t,x)=>t+x.val,0);ex.push([s.date,Object.values(cg).reduce((a,b)=>a+b,0)])});
+ let j=-1,e=0;const out=days.map((d,i)=>{while(j+1<ex.length&&ex[j+1][0]<=d){j++;e=ex[j][1]}return[d,Math.round((AV[i]+e)*100)/100]});
+ const t=JSON.stringify(out);if(t!==localStorage.getItem("ep_hist"))localStorage.setItem("ep_hist",t)}catch(e){}}
 /* aligne une série d'indice sur des dates : dernier cours connu, fenêtre [a,b] */
 function epAlign(sr,a,b,dates){if(!sr)return null;const w=[];sr.d.forEach((d,i)=>{if(d>=a&&d<=b&&sr.c[i]!=null)w.push([String(d).slice(0,10),sr.c[i]])});if(!w.length)return null;
  let j=-1;return dates.map(d=>{while(j+1<w.length&&w[j+1][0]<=d)j++;return j>=0?w[j][1]:w[0][1]})}

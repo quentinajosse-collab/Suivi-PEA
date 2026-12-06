@@ -1640,7 +1640,8 @@ function simIn(){
     const pb=ach?"Prix d'achat (€)":'Prix de vente (€)';
     h+=fld(pos?`${pb} (PRU actuel : ${fPD(pos.pru)})`:pb)+`<div class="rq" data-req="prix">${sInp('prix',SM.prix,'0,0000','s_p')}</div>`;
     if(ach)h+=ckb('ttf',SM.ttf,'☑️ Éligible TTF (taxe sur les transactions financières)');
-    h+=ckb('exo',SM.exo,'🚫 Exonération des commissions courtier')}
+    h+=ckb('exo',SM.exo,'🚫 Exonération des commissions courtier');
+    if(!ach&&pos&&pos.pru>0)h+=`<button class="sbtn${SM.neu?' primary':''}" data-a="neu" style="margin-top:10px" title="Affiche le prix de vente à saisir dans l'ordre pour ne rien perdre par rapport au PRU net de la position.">⚖️ Revendre en neutre : quel prix saisir ?</button>`}
   else if(T=='Achat/Vente'){const a=SM.av,q=a.saisie=='qte';
     h+=`<div class="bx">${sStep(1,'Achat','#1d4ed8','Que voulez-vous simuler ?')}<div class="rad"><span style="color:var(--mute)">Je renseigne :</span>${[['montant','💶 Un montant à investir'],['qte',"🔢 Un nombre d'actions"]].map(([v,l])=>`<label><input type="radio" name="s_sa" value="${v}" data-s="av.saisie" ${a.saisie==v?'checked':''}>${l}</label>`).join('')}</div>
       <div class="c2"><div><label for="s_ap">Prix d'une action (€)</label>${sInp('av.prix',a.prix,'Ex : 12,50','s_ap')}</div><div>${q?`<label for="s_aq">Nombre d'actions</label>${sInp('av.qte',a.qte,'Ex : 40','s_aq')}`:`<label for="s_am">Montant à investir (€)</label>${sInp('av.montant',a.montant,'Ex : 500','s_am')}`}</div></div>
@@ -1659,9 +1660,19 @@ function simAV(){
   const detS=det.length?det.join(' + '):'aucun frais',net=q>0?tot/q:0;let h='';
   if(q>0&&p>0){const c=ach?'#1d4ed8':'#7c3aed';
     h+=sStep(2,ach?"Ordre d'achat":"Ordre de vente",c)+sTicket(ach?"À saisir dans l'ordre d'achat":"À saisir dans l'ordre de vente",fg(q),fPD(p),c);
-    h+=sDuo([[ach?'Total payé':'Total perçu',fE(tot),ach?'frais inclus':'frais déduits',true,ach?'#d97706':GRN],['Frais',fE(frais),detS,false,GRY],['Prix net / action',fPD(net),ach?'frais compris':'frais déduits',false,'#0891b2']])}
+    h+=sDuo([[ach?'Total payé':'Total perçu',fE(tot),ach?'frais inclus':'frais déduits',true,ach?'#d97706':GRN],['Frais',fE(frais),detS,false,GRY],['Prix net / action',fPD(net),ach?'frais compris':'frais déduits',false,'#0891b2']]);
+    if(pos&&pos.px>0){const dv=p-pos.px,ev=dv/pos.px*100,z=Math.abs(ev)<=.005,cv=z?GRY:(ev>0)!==ach?GRN:RED;
+      h+=sDuo([['Cours actuel',fPD(pos.px),'',false,GRY],['Écart avec le cours',(ev>.005?'+':'')+nf(2).format(ev)+' %',z?'au cours actuel':(dv>0?'+':'-')+fPD(Math.abs(dv))+' par action · '+(ev>0?'au-dessus du cours':'sous le cours'),true,cv]])}}
   h+='<hr class="sh" style="margin:14px 0">';
-  if(!nom||q<=0||p<=0)return h+ph('🧪','Renseignez une valeur, une quantité et un prix pour lancer la simulation');
+  const neutB=n0=>{if(ach||!pos||!SM.neu||!(q>0)||!(pos.sh>0)||!(pos.pru>0))return'';
+    const qn=Math.min(q,pos.sh),tx=exo?0:tc,cout=r2(qn*pos.pru);
+    if(tx>=1)return'<div class="warn">⚠️ Taux de commission de 100% invalide pour le calcul du prix de vente.</div>';
+    let pn=Math.ceil(Number((cout/(1-tx)/qn*10000).toFixed(6)))/10000;
+    for(let i=0;i<500;i++){const m=r2(qn*pn);if(r2(m-r2(m*tx))>=cout-1e-9)break;pn=Math.round((pn+.0001)*1e4)/1e4}
+    const cours=pos.px,ec=cours>0?(pn/cours-1)*100:0,ecT=(ec>.005?'+':'')+nf(2).format(ec)+' %',col=ec<=0?GRN:'#d97706';
+    return sStep(n0,'Revente neutre','#0891b2')+sTicket('À saisir pour revendre en neutre',fg(qn),fPD(pn),'#0891b2')
+      +sDuo([['PRU net',fPD(pos.pru),"coût d'achat par action",false,'#0891b2'],['Cours actuel',fPD(cours),'',false,GRY],['Écart avec le cours',ecT,ec<=0?'déjà en gain':'hausse à attendre',true,col]])};
+  if(!nom||q<=0||p<=0)return h+neutB(2)+ph('🧪','Renseignez une valeur, une quantité et un prix pour lancer la simulation');
   const qA=pos?pos.sh:0,invA=pos?pos.inv:0,pruA=pos?pos.pru:0,vpA=pos?pos.val:0,cashA=R.cash,mop=q*p;let gr=null,cashP,qP,invP,pruP,cost=0;
   if(ach){if(mop+frais>cashA)h+=`<div class="warn">⚠️ Ce montant (${fE(mop+frais)}) dépasse la poche espèces disponible (${fE(cashA)}) — la simulation suppose malgré tout que le versement est disponible.</div>`;
     cashP=cashA-mop-frais;qP=qA+q;invP=invA+mop+frais;pruP=qP>1e-4?invP/qP:0}
@@ -1669,15 +1680,7 @@ function simAV(){
     const qe=Math.min(q,qA);cost=qe*pruA;gr=mop-frais-cost;cashP=cashA+mop-frais;qP=Math.max(0,qA-q);invP=qP*pruA;pruP=pruA}
   const vtA=R.valeur+cashA,vpP=qP*p,vtP=vtA-frais,glA=vpA-invA,glP=vpP-invP,pwA=vtA>0?vpA/vtA*100:0,pwP=vtP>0?vpP/vtP*100:0;
   let n=3;
-  if(!ach&&pos&&q>0&&Math.min(q,qA)>0&&pruA>0){
-    h+=`<button class="sbtn${SM.neu?' primary':''}" data-a="neu" title="Affiche le prix de vente à saisir dans l'ordre pour ne rien perdre par rapport au PRU net de la position.">⚖️ Revendre en neutre : quel prix saisir ?</button>`;
-    if(SM.neu){const qn=Math.min(q,qA),tx=exo?0:tc,cout=r2(qn*pruA);
-      if(tx>=1)h+='<div class="warn">⚠️ Taux de commission de 100% invalide pour le calcul du prix de vente.</div>';
-      else{let pn=Math.ceil(Number((cout/(1-tx)/qn*10000).toFixed(6)))/10000;
-        for(let i=0;i<500;i++){const m=r2(qn*pn);if(r2(m-r2(m*tx))>=cout-1e-9)break;pn=Math.round((pn+.0001)*1e4)/1e4}
-        const cours=pos.px,ec=cours>0?(pn/cours-1)*100:0,ecT=(ec>.005?'+':'')+nf(2).format(ec)+' %',col=ec<=0?GRN:'#d97706';
-        h+=sStep(3,'Revente neutre','#0891b2')+sTicket('À saisir pour revendre en neutre',fg(qn),fPD(pn),'#0891b2');
-        h+=sDuo([['PRU net',fPD(pruA),"coût d'achat par action",false,'#0891b2'],['Cours actuel',fPD(cours),'',false,GRY],['Écart avec le cours',ecT,ec<=0?'déjà en gain':'hausse à attendre',true,col]]);n=4}}}
+  {const nb=neutB(3);if(nb){h+=nb;if(nb.includes('sm-step'))n=4}}
   h+=sStep(n,'Impact sur le portefeuille','#0f766e');
   if(gr!==null){const c=gr>=0?GRN:RED,gp=cost>0?gr/cost*100:0;
     h+=sDuo([['Plus-value réalisée',fE(gr),'sur cette vente',true,c],['Performance',(gp>.005?'▲':gp<-.005?'▼':'▬')+' '+(gp>=0?'+':'')+nf(2).format(gp)+' %',"sur le coût d'achat des titres vendus",false,c]])}
@@ -1780,7 +1783,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(t.type=='checkbox'){setP(p,t.checked);return simOut()}
     if(p=='type'||p=='choice'||p=='av.saisie'){setP(p,t.value);if(p=='type')SM.choice=t.value=='Achat'?NEW:'';SM.neu=false;return simIn()}});
   d.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
-    if(a=='neu'){SM.neu=!SM.neu;simOut()}
+    if(a=='neu'){SM.neu=!SM.neu;b.classList.toggle('primary',SM.neu);simOut()}
     else if(a=='avmode'){SM.av.mode=b.dataset.m;simOut();setTimeout(()=>{const i=$('#s_ge')||$('#s_pv')||$('#s_qv');},0)}
     else if(a=='transfer')simTransfer();
     else if(a=='export')simExport()});

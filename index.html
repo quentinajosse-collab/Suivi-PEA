@@ -624,7 +624,9 @@ const smooth=P=>{const n=P.length,f=v=>v.toFixed(1);if(n<3)return P.map((p,i)=>(
   t[0]=m[0];t[n-1]=m[n-2];for(let i=1;i<n-1;i++)t[i]=m[i-1]*m[i]<=0?0:(m[i-1]+m[i])/2;
   for(let i=0;i<n-1;i++){if(m[i]===0){t[i]=0;t[i+1]=0}else{const a=t[i]/m[i],b=t[i+1]/m[i],q=a*a+b*b;if(q>9){const k=3/Math.sqrt(q);t[i]=k*a*m[i];t[i+1]=k*b*m[i]}}}
   let d='M'+f(P[0][0])+' '+f(P[0][1]);for(let i=0;i<n-1;i++){const h=dx[i]/3;d+='C'+f(P[i][0]+h)+' '+f(P[i][1]+t[i]*h)+' '+f(P[i+1][0]-h)+' '+f(P[i+1][1]-t[i+1]*h)+' '+f(P[i+1][0])+' '+f(P[i+1][1])}return d};
-const epHistAt=(D,d)=>{const R=D.releves_epargne||[];if(!R.length)return null;const f={};R.forEach(r=>{if(!r.date||r.date>d)return;const k=String(r.ref||'').startsWith('NX|')?'nx':'am';if(!f[k]||r.date>=f[k].date)f[k]=r});return Object.values(f).reduce((t,r)=>t+(+r.total||0),0)},
+const epHistAt=(D,d)=>{/* fonds avec ticker : valeur quotidienne réelle publiée par le module Épargne salariale (jours passés ; aujourd'hui reste calculé avec le cours en direct) */
+  const H=LS.g('ep_hist');if(H&&H.length&&d<tdy()&&d>=H[0][0]){let v=H[0][1];for(const x of H){if(x[0]<=d)v=x[1];else break}return v}
+  const R=D.releves_epargne||[];if(!R.length)return null;const f={};R.forEach(r=>{if(!r.date||r.date>d)return;const k=String(r.ref||'').startsWith('NX|')?'nx':'am';if(!f[k]||r.date>=f[k].date)f[k]=r});return Object.values(f).reduce((t,r)=>t+(+r.total||0),0)},
   EPV=(D,d,fb)=>{const v=epHistAt(D,d);return v==null?fb():v};
 function loanAt(D,M,ao){let paid=0,cap=0,st=0;
   /* comme le calcul du jour : une fois le remboursement du mois saisi (date atteinte), la mensualité du mois compte déjà */
@@ -1015,7 +1017,7 @@ const later=(ms=1500)=>{clearTimeout(timer);timer=setTimeout(syncAll,ms)};
 addEventListener('storage',e=>{
   if(e.key===DK){M.t=Date.now();LS.s('hub_dep',M);later();if(cur==='home')renderHome()}
   if(e.key==='hub_acc'){AM={...AM,t:Date.now()};LS.s('hub_acc_m',AM);buildMods();renderNav();if(cur==='home')renderHome();later()}
-  if(/^hub_(pea|cto\d*|crypto)$/.test(e.key||'')||e.key==='ep_live'||e.key==='ep_pos'||e.key==='ep_wlf')renderHome()});
+  if(/^hub_(pea|cto\d*|crypto)$/.test(e.key||'')||e.key==='ep_live'||e.key==='ep_hist'||e.key==='ep_pos'||e.key==='ep_wlf')renderHome()});
 addEventListener('online',()=>{dot('','Reconnecté');later(500)});
 addEventListener('offline',()=>dot('off','Hors connexion'));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)later(500)});
