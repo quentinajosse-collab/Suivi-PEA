@@ -3508,7 +3508,7 @@ let epFB=false,epFT=0;
 async function epFund(){const url=LS_ep("url"),tks=[...new Set((D.mouvements_epargne||[]).map(m=>m.ticker).filter(Boolean))];if(!url||!tks.length||epFB||Date.now()-epFT<3e5)return;
  const F=LS_ep("ep_wlf")||{},st=tks.filter(t=>!F[t]||!("sec" in F[t])||Date.now()-(F[t]._at||0)>216e5);if(!st.length)return;
  epFB=true;epFT=Date.now();try{const j=await(await fetch(url+(url.includes("?")?"&":"?")+"f="+encodeURIComponent(st.join(",")))).json();let n=0;for(const k in j)if(j[k]&&typeof j[k]=="object"&&!j[k].error){j[k]._at=Date.now();F[k]=j[k];n++}if(n)localStorage.setItem("ep_wlf",JSON.stringify(F))}catch(e){}finally{epFB=false}}
-async function epPrix(force){try{localStorage.setItem("ep_live",JSON.stringify(epLive()));epPub();epFund()}catch(e){}
+async function epPrix(force){try{localStorage.setItem("ep_live",JSON.stringify(epLive()));epPub();epFund();epFHLoad()}catch(e){}
  const url=LS_ep("url"),tks=[...new Set((D.mouvements_epargne||[]).map(m=>m.ticker).filter(Boolean))];if(!url||!tks.length||epBusy)return;
  const C=LS_ep("ep_px")||{};if(!force&&tks.every(t=>C[t]&&Date.now()-C[t].t<3e5))return;epBusy=true;
  try{const j=await(await fetch(url+(url.includes("?")?"&":"?")+"t="+encodeURIComponent(tks.join(",")))).json();let n=0;
@@ -3779,15 +3779,17 @@ function epSerie(P,od){ /* od : date d'ouverture du compte (1re opération), pou
  funds.forEach(f=>{const a=ev[f].filter(m=>m.prix>0).map(m=>[m.date,m.prix,0]);
   SN.forEach(s=>{if(s.zero)return;const x=(s.sup||[]).find(y=>y.nom===f);if(x&&x.val>0){const q=qAt(f,s.date);if(q>1e-4)a.push([s.date,x.val/q,1])}});
   a.sort((u,v)=>u[0].localeCompare(v[0])||u[2]-v[2]);PTS[f]=a});
- P.rows.forEach(r=>{if(PTS[r.nom]&&r.act&&r.qte>1e-4&&r.val>0)PTS[r.nom].push([T0,r.val/r.qte,2])});
+ const TKF={};P.rows.forEach(r=>{if(r.ticker)TKF[r.nom]=r.ticker;if(PTS[r.nom]&&r.act&&r.qte>1e-4&&r.val>0)PTS[r.nom].push([T0,r.val/r.qte,2])});
  const AV=new Array(n).fill(0),BU=new Array(n).fill(0),IN=new Array(n).fill(0);
  M.forEach(m=>{const i=idx[m.date];if(i==null)return;if(m.sens==="achat"){if(!m.div)BU[i]+=m.montant}else IN[i]+=m.montant});
- funds.forEach(f=>{const pts=PTS[f],mv=ev[f];let q=0,mi=0,pi=0,px=pts.length?pts[0][1]:0;
+ funds.forEach(f=>{const pts=PTS[f],mv=ev[f],th=EPXH.h[TKF[f]],thd=th&&th.d||[],thc=th&&th.c||[];let q=0,mi=0,pi=0,ti=0,px=pts.length?pts[0][1]:0;
   for(let i=0;i<n;i++){const d=days[i];
    while(mi<mv.length&&mv[mi].date<=d){q+=mv[mi].sens==="achat"?mv[mi].qte:-mv[mi].qte;mi++}
    while(pi<pts.length&&pts[pi][0]<=d){px=pts[pi][1];pi++}
    /* pas de cours quotidiens : entre deux prix connus (opération ou relevé) le prix évolue linéairement, au lieu de rester figé puis de sauter le jour du versement suivant */
    let pxi=px;if(pi>0&&pi<pts.length){const a=pts[pi-1],b=pts[pi],ta=Date.parse(a[0]+"T00:00:00Z"),tb=Date.parse(b[0]+"T00:00:00Z");if(tb>ta)pxi=a[1]+(b[1]-a[1])*(Date.parse(d+"T00:00:00Z")-ta)/(tb-ta)}
+   /* fonds avec ticker : cours quotidien réel (dernier cours connu) à la place de l'interpolation entre relevés */
+   if(thd.length){while(ti<thd.length&&String(thd[ti]).slice(0,10)<=d)ti++;if(ti>0&&thc[ti-1]>0)pxi=thc[ti-1]}
    if(q>1e-4)AV[i]+=q*pxi}});
  const A=[];let c=0;for(let i=0;i<n;i++){c+=BU[i]-IN[i];A.push(c)}
  /* performance des seuls fonds détenus (dividendes réinvestis inclus) : rendement quotidien chaîné, achats et ventes (retraits) neutralisés, le cash n'entre pas dans la base */
@@ -4060,6 +4062,16 @@ async function epIdxLoad(from){
   for(const k in j)if(j[k]&&Array.isArray(j[k].d)&&j[k].d.length)h[k]=j[k];
   if(Object.keys(h).length){EPI.h=h;try{localStorage.setItem("hub_ep_ih",JSON.stringify(h));localStorage.setItem("hub_ep_ihKey",key);localStorage.setItem("hub_ep_ihAt",String(Date.now()))}catch(e){}}}catch(e){}
  EPI.busy=false;if(tab==="perf")render()}
+/* Historique quotidien (cours réels, non ajustés) des fonds d'épargne salariale qui ont un ticker : sert à valoriser chaque jour dans la courbe de performance */
+const EPXH={h:(()=>{try{return JSON.parse(localStorage.getItem("ep_fh")||"{}")}catch(e){return{}}})(),busy:false,key:null};
+async function epFHLoad(){const url=LS_ep("url"),P=posEp(),tks=[...new Set(P.rows.map(r=>r.ticker).filter(Boolean))].sort(),from=P.M&&P.M[0]?P.M[0].date:"";if(!url||!tks.length||!from||EPXH.busy)return;
+ const key=tks.join(",")+"|"+from;if(EPXH.key===key)return;let at=0,ck="";try{at=+localStorage.getItem("ep_fhAt")||0;ck=localStorage.getItem("ep_fhKey")||""}catch(e){}
+ if(ck===key&&Date.now()-at<216e5&&Object.keys(EPXH.h).length){EPXH.key=key;return}
+ EPXH.key=key;EPXH.busy=true;
+ try{const j=await(await fetch(url+(url.includes("?")?"&":"?")+"h="+encodeURIComponent(tks.join(","))+"&from="+from)).json(),h={};
+  for(const k in j)if(j[k]&&Array.isArray(j[k].d)&&j[k].d.length)h[k]=j[k];
+  if(Object.keys(h).length){EPXH.h=h;try{localStorage.setItem("ep_fh",JSON.stringify(h));localStorage.setItem("ep_fhKey",key);localStorage.setItem("ep_fhAt",String(Date.now()))}catch(e){}}}catch(e){}
+ EPXH.busy=false;if(tab==="perf")render()}
 /* aligne une série d'indice sur des dates : dernier cours connu, fenêtre [a,b] */
 function epAlign(sr,a,b,dates){if(!sr)return null;const w=[];sr.d.forEach((d,i)=>{if(d>=a&&d<=b&&sr.c[i]!=null)w.push([String(d).slice(0,10),sr.c[i]])});if(!w.length)return null;
  let j=-1;return dates.map(d=>{while(j+1<w.length&&w[j+1][0]<=d)j++;return j>=0?w[j][1]:w[0][1]})}
@@ -4082,7 +4094,7 @@ function vPerf(){
  let gd=d1>maxG?maxG:d1,gf=d2>maxG?maxG:d2,wn="";
  if(gd>gf){wn=warn("⚠️ La date de début est postérieure à la date de fin : les deux bornes ont été inversées.");[gd,gf]=[gf,gd]}
  const sel=ui.filter(k=>EPINDS.some(x=>x[0]===k)),url=LS_ep("url");
- setTimeout(()=>epIdxLoad(defDeb),0);
+ setTimeout(()=>{epIdxLoad(defDeb);epFHLoad()},0);
  let h=`<div><label>Période</label><select data-pf2="per">${perfPerSel(P2.per,od)}</select></div>`
   +`<div class="tgrid"><div><label>Date de début</label><input type="date" data-pf2="d1" value="${d1}" min="${minG}" max="${pMax}"></div><div><label>Date de fin</label><input type="date" data-pf2="d2" value="${d2}" min="${minG}" max="${pMax}"></div></div>`+wn;
  const sub=Dc.filter(i=>days[i]>=gd&&days[i]<=gf);const _we=d=>{const w=new Date(d+'T12:00:00').getDay();return w==0||w==6},_n0=sub.length;while(sub.length>1&&_we(days[sub[sub.length-1]]))sub.pop();if(sub.length<_n0)gf=days[sub[sub.length-1]];
