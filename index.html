@@ -277,7 +277,10 @@ body.hc #stage,body.hc.nc #stage{inset:0 0 calc(var(--bh) + var(--chh) + env(saf
     <div class="bk" id="acc"></div>
     <div id="sy"></div>
   </div></div>
-  <div id="plc"><div class="w"><div class="cd" id="plev"></div><div class="cd" id="pltab"></div><div class="cd" id="plcs"></div><div class="cd" id="plcl"></div></div></div>
+  <div id="plc"><div class="w">
+    <div class="top"><div class="ttl"><div class="ey"><i></i>Vue d’ensemble</div><h1>Placements</h1><div class="dtp" id="pldate"></div></div><div class="ctl"><div class="dpk"><label for="plasof">📅 État au</label><input type="date" id="plasof"><button id="plasoft" type="button" title="Revenir à aujourd’hui">Aujourd’hui</button></div></div></div>
+    <div class="hero"><div class="hh"><span class="hl"><i></i><span>Placements</span></span></div><div class="n" id="pltot">–</div><div class="hf"><small id="pltotsub"></small></div></div>
+    <div class="cd" id="plev"></div><div class="cd" id="pltab"></div><div class="cd" id="plcs"></div></div></div>
   <div id="soon"><div class="w"><h1 id="sn"></h1><p class="sub">Ce module n'est pas encore branché. Il apparaîtra ici avec le même fonctionnement hors connexion.</p></div></div>
 </div>
 <dialog id="dlg">
@@ -419,17 +422,14 @@ new MutationObserver(syncDot).observe(nav,{subtree:true,childList:true,attribute
 /* ---------- Page de garde « Placements » : répartition + liste des comptes (chaque ligne ouvre le compte) ---------- */
 let PLCD=null;
 function drawPlc(){
-  const el=$('#plcs'),lt=$('#plcl');
-  if(!PLCD){try{renderHome()}catch(e){}if(!PLCD){el.innerHTML='<div class="hd"><h2>📊 Placements</h2></div><div class="sub" style="margin-top:6px">Pas encore de données.</div>';lt.innerHTML=''}return}
+  const el=$('#plcs');
+  if(!PLCD){try{renderHome()}catch(e){}if(!PLCD){el.innerHTML='<div class="hd"><h2>📊 Placements</h2></div><div class="sub" style="margin-top:6px">Pas encore de données.</div>'}return}
   const R=PLCD.rows.slice().sort((a,b)=>b.v-a.v),T=R.reduce((s,x)=>s+x.v,0),NM={pea:'PEA',cto:'CTO',crypto:'Crypto',epargne:'Épargne salariale'},IC={pea:'📈',cto:'🏦',crypto:'₿',epargne:'🎁'},agg={},
     pcs=n=>n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}),sg=(n,f)=>(n<0?'−':'+')+f(Math.abs(n)),
     G=R.filter(x=>x.b>0),gn=G.reduce((s,x)=>s+x.g,0),gb=G.reduce((s,x)=>s+x.b,0);
   R.forEach(x=>agg[x.id]=(agg[x.id]||0)+x.v);
   const chip=gb>0&&!PLCD.past?`<div class="ov2" style="border:0;background:none;overflow:visible;text-align:center;margin:-4px 0 8px"><div class="ov2-chip${gn<0?' r':''}"><span class="v">${sg(gn,eur)}</span><span class="v">${sg(gn/gb*100,pcs)} %</span></div><span class="l" style="margin-top:5px">Plus-value latente</span></div>`:'';
-  drawRep(Object.keys(agg).map(k=>[NM[k],IC[k],agg[k]]),false,{id:'#plcs',title:'📊 Placements',sub:PLCD.past?'Au '+PLCD.past+' · par type de compte':'Répartition par type de compte',chip});
-  const row=x=>`<div class="acr" data-go="${x.id}${x.sub?'@'+x.sub:''}"><div class="r1"><span>${x.ic} ${esc(x.n)}</span><b>${eur2(x.v)}</b></div><div class="r2"><span class="${x.b>0&&!PLCD.past?(x.g<0?'dn':'up'):''}">${x.b>0&&!PLCD.past?sg(x.g,eur2)+' · '+sg(x.g/x.b*100,pcs)+' %':'Voir le détail'}</span><span>${pcs(x.v/T*100)} % du total</span></div></div>`;
-  lt.innerHTML='<div class="hd"><div><h2>Mes comptes</h2><div class="sub">Touche un compte pour l’ouvrir</div></div></div>'+R.map(row).join('')+'<div class="acr" data-go="watchlist"><div class="r1"><span>👁️ Watchlist</span><b>›</b></div><div class="r2"><span>Valeurs suivies</span></div></div>';
-  lt.onclick=e=>{const b=e.target.closest('[data-go]');if(b){const[i,sb]=b.dataset.go.split('@');go(i,sb,true)}}}
+  drawRep(Object.keys(agg).map(k=>[NM[k],IC[k],agg[k]]),false,{id:'#plcs',title:'📊 Placements',sub:PLCD.past?'Au '+PLCD.past+' · par type de compte':'Répartition par type de compte',chip});}
 function go(id,sub,reset){
   if(id==='salaire')id='depenses';
   if(/^cto\d+$/.test(id)&&MODS.some(m=>m.id==='cto')){sub=sub||id;id='cto'}
@@ -831,7 +831,8 @@ fb=(()=>{const NC=NCOL,R=[];
     fp=(f,st)=>plw(evoFine)(net_,A,D,cf,plNow,f,st);fp.h=(a,b,u)=>plw(evoHours)(net_,A,D,cf,plNow,a,b,u);fp.d=(f,t,m)=>plw(evoDays)(net_,A,D,cf,plNow,f,t,m);
     const PI=past?ST.items:[['PEA','📈',p?p.total:0],['CTO','🏦',ct?ct.total:0],['Crypto','₿',cr?cr.total:0],['Épargne salariale','🎁',de.cur],['Comptes bancaires','🏧',sb],['Livrets','🐖',sl],['Immobilier','🏡',net_?immoNet:immoBrut]];
     drawEvo(EPL,null,fp,{el:'#plev',p:'pl',title:'📈 Évolution des placements',ph:(pp,P)=>drawPerfAct(pp,A,D,cf,net_,past,ao,PI,P,PLN)});
-    drawTab(EPL,{el:'#pltab',tw:'pltbw',title:'🗓️ Récapitulatif des placements',nofd:true})}
+    drawTab(EPL,{el:'#pltab',tw:'pltbw',title:'🗓️ Récapitulatif des placements',nofd:true});
+    $('#pltot').innerHTML=heroNum(plNow);$('#pltotsub').textContent=past?'Placements au '+frLong(ao):'';const pa=$('#plasof');pa.value=ao;pa.max=tI;$('#pldate').textContent=$('#date').textContent}
   let items=[['PEA','📈',p?p.total:0],['CTO','🏦',ct?ct.total:0],['Crypto','₿',cr?cr.total:0],['Épargne salariale','🎁',de.cur],['Comptes bancaires','🏧',sb],['Livrets','🐖',sl],['Immobilier','🏡',net_?immoNet:immoBrut,net_&&iv>0?'Bien estimé à '+eur(iv):'']];
   const asb=$('#asb');
   if(past){const dl=frLong(ao);items=ST.items;
@@ -851,6 +852,7 @@ fb=(()=>{const NC=NCOL,R=[];
       const r=v==null?'–':eur2(v);
       return `<div class="br"><span>${TYI[a.type]} ${esc(nm(a))}</span><span>${r}</span></div>`}).join('')+'</div>'}).join('');
   $('#asof').onchange=e=>{const v=e.target.value;if(!v||v<'1990')return; /* saisie en cours */ASOF=v<tdy()?v:null;renderHome()};$('#asoft').onclick=()=>{ASOF=null;renderHome()};
+  $('#plasof').onchange=e=>{const v=e.target.value;if(!v||v<'1990')return;ASOF=v<tdy()?v:null;renderHome()};$('#plasoft').onclick=()=>{ASOF=null;renderHome()};
   $('#sw').onclick=e=>{const b=e.target.closest('button');if(b){CF.v={...CF.v,mode:b.dataset.m};renderHome()}};
   $('#tiles').onclick=e=>{const b=e.target.closest('[data-go]');if(b){const[i,sb]=b.dataset.go.split('@');go(i,sb,true)}};
 }
