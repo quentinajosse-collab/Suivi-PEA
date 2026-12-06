@@ -2086,7 +2086,8 @@ const PAL=["#0284c7","#7c3aed","#0d9488","#f97316","#dc2626","#ca8a04","#db2777"
 const SEC={depenses:["Depenses","Depense"],recurrentes:["Recurrentes","Recurrente"],salaires:["Salaires","Salaire"],prets:["Prets","Pret"],interessement:["Interessements","Interessement"],groupes:["Groupes","Groupe"]};
 const NUM=new Set(["montant","net","brut","impot","capital","taux","duree","assurance","premiere_reelle"]);
 const VER="26.8-d",KEY="depenses_v1",FKEY="depenses_fold";
-const MOD=new URLSearchParams(location.search).get("m")||"",MODT={dep:["home","ana","rec"],immo:["cred","simbien"],epargne:["ov","pos","int","cla","sai","perf","his"],livrets:["liv","hst","lvi"],salaire:["sal","tax"],sante:["sante"]},TKEY="depenses_tab"+(MOD?"_"+MOD:""),TIDS=MODT[MOD]||["home","ana","rec","cred","simbien","sal","tax","int","ov","pos","cpt","ret","sante","data"];
+const MOD0=new URLSearchParams(location.search).get("m")||"",MOD=MOD0==="salaire"?"dep":MOD0,MODT={dep:["home","ana","sal","rec","tax"],immo:["cred","simbien"],epargne:["ov","pos","int","cla","sai","perf","his"],livrets:["liv","hst","lvi"],salaire:["sal","tax"],sante:["sante"]},TKEY="depenses_tab"+(MOD?"_"+MOD:""),TIDS=MODT[MOD]||["home","ana","rec","cred","simbien","sal","tax","int","ov","pos","cpt","ret","sante","data"];
+if(MOD0==="salaire")try{sessionStorage.setItem(TKEY,"sal")}catch(e){}
 let D=load(),tab=loadTab(),per="m:"+TODAY().slice(0,7),cust={a:"",b:""},gran="jour",q="",sens="Dépense";
 let FOLD=(()=>{try{return JSON.parse(localStorage.getItem(FKEY))||{}}catch(e){return{}}})();
 function load(){try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.depenses)return r}catch(e){}return{version:1,depenses:[],recurrentes:[],salaires:[],prets:[]}}
@@ -2851,6 +2852,58 @@ function vEndet(){
  <label>Mensualités de crédits en cours (€ / mois)</label><input type="number" step="0.01" min="0" inputmode="decimal" data-d="fisc.endet_cred" value="${E.endet_cred>0?E.endet_cred:""}" placeholder="${Math.round(cr.tot)+(cr.L.length?" ("+cr.L.length+" crédit"+(cr.L.length>1?"s":"")+" de l'appli)":"")}">
  <label>Nouvelle mensualité à ajouter (€ / mois, assurance comprise)</label><input type="number" step="0.01" min="0" inputmode="decimal" data-d="fisc.endet_new" value="${E.endet_new>0?E.endet_new:""}" placeholder="0">
  ${net>0?`<div class="kpis k3 tendk" style="margin-top:12px">${k("Taux actuel",pce2(t0),t0>ENDMAX?"rouge":"vert")}${k("Avec la nouvelle mensualité",pce2(t1),t1>ENDMAX?"rouge":"vert")}${k("Marge avant "+ENDMAX+" %",eur(mx),mx<0?"rouge":"bleu")}</div>`:'<div class="d" style="margin-top:8px">Renseigne ton salaire net avant impôts, ou ajoute des salaires dans Suivi Salaire.</div>'}`,"background:transparent;box-shadow:none;border:1px solid rgba(49,51,63,.2);border-radius:.5rem")}
+/* ---------- Export de la simulation de bien en image (même mise en page que la simulation d'ordre du PEA) ---------- */
+let SBREC=[];
+const hexRGB=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+const sbClean=t=>String(t).replace(/[\u202f\u00a0]/g,' ').replace(/[\u{1F000}-\u{1FFFF}\u2600-\u27BF\uFE0F\u200d]/gu,'').trim();
+function sbPNG(rec,titre){
+  const W=1000,M=40,GAP=20,INNER=W-2*M,ink='rgb(15,23,42)',grey='rgb(100,116,139)',FF='Manrope,Inter,system-ui,sans-serif';
+  const mix=(c,a)=>{const[r,g,b]=hexRGB(c);return`rgb(${Math.floor(255-(255-r)*a)},${Math.floor(255-(255-g)*a)},${Math.floor(255-(255-b)*a)})`};
+  const fnt=(s,b)=>`${b?800:500} ${s}px ${FF}`;
+  const rr=(x,y,w,h,r,fill,stroke,lw)=>{ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
+    if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}};
+  const tx=(t,x,y,f,col,al='left',bl='top')=>{ctx.font=f;ctx.fillStyle=col;ctx.textAlign=al;ctx.textBaseline=bl;ctx.fillText(t,x,y)};
+  const tw=(t,f)=>{ctx.font=f;return ctx.measureText(t).width};
+  const wrap=(t,f,mw)=>{const L=[];let c='';sbClean(t).split(/\s+/).forEach(w=>{const tr=(c+' '+w).trim();if(tw(tr,f)<=mw||!c)c=tr;else{L.push(c);c=w}});if(c)L.push(c);return L.length?L:['']};
+  const fit=(t,s,mw,b=true)=>{t=sbClean(t);while(s>16&&tw(t,fnt(s,b))>mw)s-=2;return fnt(s,b)};
+  let ctx=document.createElement('canvas').getContext('2d');
+  const draw=()=>{let y=M,cur='#2563eb';
+    tx(titre,M,y,fnt(42,true),ink);y+=56;tx('Simulation du '+new Date().toLocaleDateString('fr-FR'),M,y,fnt(22,false),grey);y+=50;
+    for(const it of rec){const k=it[0];
+      if(k=='step'){const[,num,ttl,col]=it;cur=col;const tint=mix(col,.13);y+=8;const h=72;
+        rr(M,y,INNER,h,18,tint);rr(M,y,36,h,18,col);ctx.fillStyle=tint;ctx.fillRect(M+10,y,30,h);
+        const cx=M+56,cy=y+h/2;ctx.beginPath();ctx.arc(cx,cy,25,0,7);ctx.fillStyle=col;ctx.fill();tx(String(num),cx,cy,fnt(28,true),'#fff','center','middle');
+        tx(sbClean(ttl),cx+46,cy,fnt(36,true),ink,'left','middle');y+=h+16}
+      else if(k=='inputs'){const col=cur,rows=[];for(let i=0;i<it[1].length;i+=2)rows.push(it[1].slice(i,i+2));const ch=92;
+        for(const row of rows){const cw=row.length==1?INNER:(INNER-GAP)/2;
+          row.forEach(([lab,val],ci)=>{const x0=M+ci*(cw+GAP);rr(x0,y,cw,ch,16,mix(col,.07),mix(col,.3),2);rr(x0,y,30,ch,16,col);ctx.fillStyle=mix(col,.07);ctx.fillRect(x0+10,y,24,ch);
+            tx(sbClean(lab).toUpperCase(),x0+30,y+16,fnt(17,true),grey);tx(sbClean(val),x0+30,y+44,fit(val,32,cw-60),ink)});y+=ch+14}y+=6}
+      else if(k=='ticket'){const[,ttl,qte,prix,col]=it,h=60+24+22+64+26;
+        rr(M,y,INNER,h,24,mix(col,.07),col,4);rr(M,y,INNER,60,24,col);ctx.fillStyle=col;ctx.fillRect(M,y+36,INNER,24);
+        tx(sbClean(ttl).toUpperCase(),W/2,y+30,fnt(23,true),'#fff','center','middle');
+        const c1=INNER*.38;[['Quantité',qte,M+c1/2,c1-30],['Prix limite / action',prix,M+c1+(INNER-c1)/2,INNER-c1-30]].forEach(([lab,val,cx,mw])=>{
+          tx(lab.toUpperCase(),cx,y+96,fnt(19,true),grey,'center','middle');tx(sbClean(val),cx,y+152,fit(val,60,mw),col,'center','middle')});y+=h+GAP}
+      else if(k=='cards'){const items=it[1],n=items.length,cw=(INNER-GAP*(n-1))/n,vs=n<=2?46:34,lf=fnt(n>2?17:18,true),sf=fnt(17,false);
+        const ll=items.map(i=>wrap(i[0].toUpperCase(),lf,cw-24)),sl=items.map(i=>i[2]?wrap(i[2],sf,cw-24):[]);
+        const nl=Math.max(...ll.map(x=>x.length)),ns=Math.max(...sl.map(x=>x.length)),h=18+nl*23+8+vs+14+(ns?ns*22+8:0)+14;
+        items.forEach(([lab,val,sub,col],i)=>{const x0=M+i*(cw+GAP);rr(x0,y,cw,h,18,mix(col,.08),mix(col,.35),2);rr(x0+2,y,cw-4,8,4,col);
+          let yy=y+22;ll[i].forEach(l=>{tx(l,x0+cw/2,yy,lf,grey,'center','top');yy+=23});
+          yy=y+18+nl*23+8;tx(sbClean(val),x0+cw/2,yy+vs/2,fit(val,vs,cw-24),col,'center','middle');yy+=vs+14;
+          sl[i].forEach(l=>{tx(l,x0+cw/2,yy,sf,grey,'center','top');yy+=22})});y+=h+GAP}
+      else if(k=='strip'){const[,lab,val,col]=it,h=84;rr(M,y,INNER,h,18,mix(col,.08),mix(col,.4),2);
+        tx(sbClean(lab).toUpperCase(),M+28,y+h/2,fnt(22,true),col,'left','middle');tx(sbClean(val),W-M-28,y+h/2,fit(val,42,INNER*.5),col,'right','middle');y+=h+GAP}}
+    return y+M-GAP};
+  const H=Math.ceil(draw())+10;const cv=document.createElement('canvas');cv.width=W;cv.height=H;ctx=cv.getContext('2d');
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);draw();return cv}
+async function sbExport(){
+  if(!SBREC||!SBREC.length)return;
+  const cv=sbPNG(SBREC,"Simulation de bien immobilier"),name='simulation_bien_'+new Date().toISOString().slice(0,10).replace(/-/g,'')+'.png';
+  const bl=await new Promise(r=>cv.toBlob(r,'image/png'));
+  try{const f=new File([bl],name,{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Simulation de bien immobilier'});return}}
+  catch(e){if(e&&e.name=='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=name;document.body.appendChild(a);a.click();a.remove()}
+document.addEventListener("click",e=>{if(e.target&&e.target.closest&&e.target.closest("#sbExp"))sbExport()});
 /* ---------- Simulateur de bien immobilier (onglet Immobilier) : mêmes infos que la vue d'un bien, avant achat ---------- */
 function vSimBien(){
  const S=D.simbien||{},T=TODAY(),num=v=>+v>0?+v:0,
@@ -2893,15 +2946,27 @@ function vSimBien(){
   <h4>📅 Échéances</h4><div class="ov2-rows c2">${imRow("Mensualité (hors ass.)",eur2(s.m))}${imRow("Avec assurance",eur2(mens))}${imRow("Durée",n+" mois")}${imRow("Fin du prêt",esc(mlabel(s.S[n-1].d.slice(0,7))))}</div></div>`):"";
  const lo=(loy>0||chg>0||tax>0)?imEx("sb-loc","💶 Rentabilité locative"+(part<100?" (ma part)":""),`<div class="ov2"><div class="ov2-rows c2">${imRow("Loyers par an",eur(la))}${imRow("Charges par an",eur(ca))}${imRow("Revenu net avant crédit",eur(net),null,net<0?"r":"g")}${imRow("Cash-flow mensuel",eur(cf),null,cf<0?"r":"g")}${mens>0?imRow("Mensualités de crédit",eur(mens)):""}</div>
   <h4>🧾 Du brut au net</h4><div class="ov2-rows c2">${val>0?imRow("Rendement brut",pcxI(la/val*100))+imRow("Net de charges",pcxI(net/val*100)):""}${fx?imRow("Fiscalité par an",eur(fx.impot),null,"r")+imRow("Régime",fx.nom+" · "+pcxI(fx.taux))+(val>0?imRow("Rendement net d'impôts",pcxI((net-fx.impot)/val*100),null,net<fx.impot?"r":"g"):"")+imRow("Cash-flow mensuel net d'impôts",eur(cf-fx.impot/12),null,cf<fx.impot/12?"r":"g"):""}</div></div>`):"";
- /* taux d'endettement : seulement pour un emprunt en nom propre */
- let en="";
+ /* taux d'endettement : seulement pour un emprunt en nom propre ET si un salaire est renseigné (saisi ici, estimé de l'année ou tiré de Suivi Salaire) */
+ let en="",ED=null;
  if(mode==="sci")en=imEx("sb-end","📊 Taux d'endettement",'<div class="d" style="margin:6px 14px 10px;white-space:normal">Emprunt via une SCI : le taux d\'endettement personnel n\'est pas calculé.</div>');
  else{const nt=S.net>0?+S.net:ne.moy,l70=loc&&S.l70?0.7*loy:0,rev=nt+l70,cr=credEnCours(),t0=rev>0?cr.tot/rev*100:null,t1=rev>0?(cr.tot+mens)/rev*100:null,mx=rev*ENDMAX/100-cr.tot-mens;
-  en=imEx("sb-end","📊 Taux d'endettement",rev>0?`<div class="ov2"><div class="ov2-rows c2">${imRow("Net avant impôts par mois",eur(nt),S.net>0?"saisi":ne.est?"estimé ÷ 12":ne.mois+" derniers mois")}${l70>0?imRow("70 % des loyers",eur(l70)):""}${imRow("Mensualités en cours",eur(cr.tot),cr.L.length?cr.L.length+" crédit"+(cr.L.length>1?"s":""):null)}${imRow("Nouvelle mensualité",eur(mens))}${imRow("Taux actuel",pce2(t0))}${imRow("Taux avec ce bien",pce2(t1),null,t1>ENDMAX?"r":"g")}${imRow("Marge avant "+ENDMAX+" %",eur(mx),null,mx<0?"r":"g")}</div></div>`
-   :'<div class="d" style="margin:6px 14px 10px;white-space:normal">Renseigne ton salaire net avant impôts, ou ajoute des salaires dans Suivi Salaire.</div>')}
- return form+ov+cred+lo+en}
+  if(rev>0){ED={t0,t1,mx};en=imEx("sb-end","📊 Taux d'endettement",`<div class="ov2"><div class="ov2-rows c2">${imRow("Net avant impôts par mois",eur(nt),S.net>0?"saisi":ne.est?"estimé ÷ 12":ne.mois+" derniers mois")}${l70>0?imRow("70 % des loyers",eur(l70)):""}${imRow("Mensualités en cours",eur(cr.tot),cr.L.length?cr.L.length+" crédit"+(cr.L.length>1?"s":""):null)}${imRow("Nouvelle mensualité",eur(mens))}${imRow("Taux actuel",pce2(t0))}${imRow("Taux avec ce bien",pce2(t1),null,t1>ENDMAX?"r":"g")}${imRow("Marge avant "+ENDMAX+" %",eur(mx),null,mx<0?"r":"g")}</div></div>`)}}
+ /* contenu de l'export en image (mêmes blocs que la simulation d'ordre du PEA) */
+ {const GR="#16a34a",RD="#dc2626",R=[],nm=n;let st=1;
+  R.push(["step",st++,"Le bien","#2563eb"]);
+  R.push(["inputs",[["Type de bien",type]].concat(S.nom?[["Nom du bien",S.nom]]:[],[["Prix du bien",eur(prix)],["Frais d'acquisition",frais>0?eur(frais)+(fr>0?" ("+pcxI(fr)+")":""):"aucun"],["Apport personnel",eur(app)],["Durée du crédit",ans+" ans"],["Taux du crédit",pcxI(tx)],["Assurance emprunteur",eur2(ass)+" / mois"]],part<100?[["Détention",pcxI(part)]]:[])]);
+  R.push(["step",st++,"Financement","#0d9488"]);
+  R.push(["cards",[["Coût total"+(part<100?" (ma part)":""),eur(cost),frais>0?"frais inclus":"","#0f766e"],["Montant emprunté",eur(cap),"","#0d9488"],["Valeur − restant dû",eur(val-cap),"","#0284c7"]]]);
+  if(s)R.push(["cards",[["Mensualité avec assurance",eur2(mens),"hors assurance : "+eur2(s.m),"#d97706"],["Intérêts du crédit",eur(ti),"","#f97316"],["Coût total du crédit",eur(ti+ass*nm),"","#475569"]]]);
+  if(lo){R.push(["step",st++,"Rentabilité locative","#7c3aed"]);
+   R.push(["cards",[["Loyers par an",eur(la),"","#7c3aed"],["Charges par an",eur(ca),"","#64748b"],["Cash-flow mensuel",eur(cf),"",cf<0?RD:GR]]]);
+   if(val>0)R.push(["cards",[["Rendement brut",pcxI(la/val*100),"","#7c3aed"],["Net de charges",pcxI(net/val*100),"",net<0?RD:GR]].concat(fx?[["Net d'impôts",pcxI((net-fx.impot)/val*100),"",net<fx.impot?RD:GR]]:[])])}
+  if(ED){R.push(["step",st++,"Taux d'endettement","#be185d"]);
+   R.push(["cards",[["Taux actuel",pce2(ED.t0),"",ED.t0>ENDMAX?RD:GR],["Avec ce bien",pce2(ED.t1),"",ED.t1>ENDMAX?RD:GR],["Marge avant "+ENDMAX+" %",eur(ED.mx),"",ED.mx<0?RD:"#0284c7"]]])}
+  SBREC=R}
+ return form+ov+cred+lo+en+'<button type="button" class="sec" id="sbExp" style="width:100%;margin-top:12px">📤 Exporter en image</button>'}
 /* Ordre des onglets : … Suivi Salaire · Prime · Simulateur d'impôts · Santé (tout à droite) · Données */
-const TABS=[["home","🏠","Vue d'ensemble",vHome],["ana","📊","Analyse",vAna],["rec","🧮","Simulation de dépenses",vRec],["cred","🏦","Suivi Crédit",vCred],["simbien","🧮","Simulateur de bien",vSimBien],["sal","💼","Suivi Salaire",vSal],["ov","🏠","Vue d'ensemble",vOv],["pos","📊","Positions",vPos],["int","📜","Versements & retraits",vMvt],["cla","🏆","Classements",vCla],["sai","🗓️","Saisonnalité",vSai],["perf","📈","Performances & Indices",vPerf],["his","📅","Historique",vHis],["ehs","🧾","Historique",vEhs],["tax","🧮","Simulateurs",()=>vSimSal()+vTax()],["sante","🩺","Santé",vSante],["data","🔄","Données",vData],["liv","🐖","Tableau de bord",vLiv],["hst","📜","Historique",vHst],["lvi","📝","Taux & intérêts",vLvi]];
+const TABS=[["home","🏠","Vue d'ensemble",vHome],["ana","📊","Analyse",vAna],["rec","🧮","Simulation de dépenses",vRec],["cred","🏦","Suivi Crédit",vCred],["simbien","🧮","Simulateur de bien",vSimBien],["sal","💼","Suivi Salaire",vSal],["ov","🏠","Vue d'ensemble",vOv],["pos","📊","Positions",vPos],["int","📜","Versements & retraits",vMvt],["cla","🏆","Classements",vCla],["sai","🗓️","Saisonnalité",vSai],["perf","📈","Performances & Indices",vPerf],["his","📅","Historique",vHis],["ehs","🧾","Historique",vEhs],["tax","🧮","Simulation de salaire",()=>vSimSal()+vTax()],["sante","🩺","Santé",vSante],["data","🔄","Données",vData],["liv","🐖","Tableau de bord",vLiv],["hst","📜","Historique",vHst],["lvi","📝","Taux & intérêts",vLvi]];
 /* Limite chaque liste et chaque tableau à 5 lignes visibles, le reste défile */
 function fitLists(){
  document.querySelectorAll(".lst").forEach(l=>{l.style.maxHeight="";if(!l.offsetParent)return;const k=l.children[5];if(k)l.style.maxHeight=(k.offsetTop+1)+"px"});
@@ -2958,7 +3023,7 @@ function render(){hideTip();ecQ.length=0;const t=TABS.find(x=>x[0]===tab);
    else{const D0=D;D=epView(UI.epc,UI.epp);EPF=UI.epp==="all"?"":UI.epp;try{html=t[3]()}finally{D=D0;EPF=""}}
    html=epSel(cs)+html}else html=t[3]();
   $("#app").innerHTML=html;
- const nv=$("#nav"),sl=nv.scrollLeft;nv.style.display=TIDS.length>1?"":"none";nv.innerHTML=TABS.filter(x=>TIDS.includes(x[0])&&!(MOD==="dep"&&x[0]==="data")).map(x=>`<button data-t="${x[0]}" class="${x[0]===tab?"on":""}">${x[1]} ${x[2]}</button>`).join("");
+ const nv=$("#nav"),sl=nv.scrollLeft;nv.style.display=TIDS.length>1?"":"none";nv.innerHTML=(MODT[MOD]?TIDS.map(id=>TABS.find(x=>x[0]===id)).filter(Boolean):TABS.filter(x=>TIDS.includes(x[0])&&!(MOD==="dep"&&x[0]==="data"))).map(x=>`<button data-t="${x[0]}" class="${x[0]===tab?"on":""}">${x[1]} ${x[2]}</button>`).join("");
  $("#topbar").innerHTML="";
  const on=nv.querySelector(".on");if(on)nv.scrollLeft=on.offsetLeft-(nv.clientWidth-on.offsetWidth)/2;else nv.scrollLeft=sl;
  $("#sub").textContent="";bind();sortTables();barSet();document.querySelectorAll(".sc[data-end]").forEach(e=>{e.scrollLeft=e.scrollWidth});fitLists();ecRun()}
@@ -4426,7 +4491,7 @@ $("#frmL").onsubmit=e=>{const v=parseFloat($("#lV").value);if(!(v>=0)){e.prevent
 addEventListener("message",e=>{if(e.source===parent&&e.data&&e.data.hubHome){tab=TIDS[0];saveTab();render();scrollTo(0,0)}});
 addEventListener("storage",e=>{if(e.key==="hub_acc")render()});
 /* Sections de l'appli unifiée : ?m=dep | salaire | immo | epargne | sante */
-{const TT={dep:["💸","Dépenses"],salaire:["💼","Salaire"],immo:["🏡","Immobilier"],epargne:["🎁","Épargne salariale"],livrets:["🐖","Épargne"],sante:["🩺","Santé"]}[MOD];if(TT){document.querySelector("header h1").textContent=TT[0]+" "+TT[1];if(!document.querySelector("header .ey"))document.querySelector("header").insertAdjacentHTML("afterbegin",'<div class="ey"><i></i>Mon patrimoine</div>');document.title=TT[1];document.body.classList.add("m-"+MOD)}
+{const TT={dep:["💸","Budget"],immo:["🏡","Immobilier"],epargne:["🎁","Épargne salariale"],livrets:["🐖","Épargne"],sante:["🩺","Santé"]}[MOD];if(TT){document.querySelector("header h1").textContent=TT[0]+" "+TT[1];if(!document.querySelector("header .ey"))document.querySelector("header").insertAdjacentHTML("afterbegin",'<div class="ey"><i></i>Mon patrimoine</div>');document.title=TT[1];document.body.classList.add("m-"+MOD)}
  /* Dépenses : « Exports / Imports » en haut, comme PEA / CTO */
  if(MOD==="dep"){document.querySelector("header").insertAdjacentHTML("beforeend",`<div class="hrow"><details class="pop" id="expop"><summary>📦 Exports / Imports</summary><div class="pp">
  <p><b>📤 Exports</b></p><button type="button" class="sec" id="bX">📤 Exporter les données (XML)</button><button type="button" class="sec" id="bExPdf">🧾 Exporter les données (PDF)</button><button type="button" class="sec" id="bC">📄 Exporter les données (CSV)</button><button type="button" class="sec" id="bJ">📦 Tout exporter pour le PC (JSON)</button>
