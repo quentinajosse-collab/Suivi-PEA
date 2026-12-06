@@ -253,6 +253,22 @@ body.hc #stage,body.hc.nc #stage{inset:0 0 calc(var(--bh) + var(--chh) + env(saf
 #mo button:active{background:#eef2f7}
 #mo button span{margin-left:auto;font-size:12px;color:var(--mut)}
 #mo .sy{padding:10px 6px 2px;font-size:12px;color:var(--mut);border-top:1px solid var(--line);margin-top:4px}
+#alloc{--fg:#1e293b;font-family:Manrope,Inter,system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--fg);padding:4px 2px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#alloc .al-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px;align-items:start}
+#alloc .al-cell{min-width:0}
+#alloc .al-ttl{text-align:center;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.6;margin-bottom:2px}
+#alloc svg{width:100%;max-width:196px;height:auto;display:block;margin:0 auto;-webkit-tap-highlight-color:transparent}
+#alloc .slice{cursor:pointer;transition:opacity .18s ease,transform .18s ease}#alloc .slice.dim{opacity:.28}
+#alloc .al-leg{margin-top:4px}
+#alloc .al-row{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:8px;cursor:pointer;transition:opacity .18s ease,background .18s ease;-webkit-tap-highlight-color:transparent}
+#alloc .al-row.sel{background:rgba(127,127,127,.14)}#alloc .al-row.dim{opacity:.4}
+#alloc .dot{width:10px;height:10px;border-radius:3px;flex:0 0 10px}
+#alloc .nm{flex:1;min-width:0;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#alloc .al-pc{font-weight:700;font-variant-numeric:tabular-nums;font-size:12px;opacity:.85}
+#alloc text{font-family:inherit;fill:var(--fg);pointer-events:none}
+#alloc .mono{font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+#plal .hd{justify-content:center;text-align:center}
+@media(max-width:760px){#alloc .al-grid{gap:14px 6px}#alloc .al-ttl{font-size:10px;margin-bottom:0}#alloc .al-leg{margin-top:0}#alloc .nm{font-size:11px}#alloc .al-pc{font-size:10.5px}#alloc .al-row{padding:1px 3px;gap:5px}#alloc .dot{width:8px;height:8px;flex:0 0 8px;border-radius:2px}}
 .acr{display:block;padding:12px 4px;border-top:1px solid var(--line);cursor:pointer}.acr:first-of-type{border-top:0}.acr:active{background:rgba(100,116,139,.08)}
 .acr .r1{display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:.95rem}.acr .r2{display:flex;justify-content:space-between;gap:10px;margin-top:3px;font-size:12px;color:var(--mut)}
 #plcl .hd{margin-bottom:6px}
@@ -280,7 +296,7 @@ body.hc #stage,body.hc.nc #stage{inset:0 0 calc(var(--bh) + var(--chh) + env(saf
   <div id="plc"><div class="w">
     <div class="top"><div class="ttl"><div class="ey"><i></i>Vue d’ensemble</div><h1>Placements</h1><div class="dtp" id="pldate"></div></div><div class="ctl"><div class="dpk"><label for="plasof">📅 État au</label><input type="date" id="plasof"><button id="plasoft" type="button" title="Revenir à aujourd’hui">Aujourd’hui</button></div></div></div>
     <div class="hero"><div class="hh"><span class="hl"><i></i><span>Placements</span></span></div><div class="n" id="pltot">–</div><div class="hf"><small id="pltotsub"></small></div></div>
-    <div class="cd" id="plev"></div><div class="cd" id="pltab"></div><div class="cd" id="plcs"></div></div></div>
+    <div class="cd" id="plev"></div><div class="cd" id="pltab"></div><div class="cd" id="plcs"></div><div class="cd" id="plal" style="display:none"></div></div></div>
   <div id="soon"><div class="w"><h1 id="sn"></h1><p class="sub">Ce module n'est pas encore branché. Il apparaîtra ici avec le même fonctionnement hors connexion.</p></div></div>
 </div>
 <dialog id="dlg">
@@ -419,6 +435,85 @@ mo.onclick=e=>{const b=e.target.closest('[data-a]');if(!b&&!e.target.classList.c
   const a=b.dataset.a;if(a==='sante')go('sante',undefined,true);else if(a==='gear')openCfg();else if(a==='demo'){const d=$('#demo');if(d)d.click()}};
 const syncDot=()=>{const d=$('#dot'),x=$('#bdot');if(x&&d)x.className=d.className};
 new MutationObserver(syncDot).observe(nav,{subtree:true,childList:true,attributes:true});syncDot();
+/* ---------- Placements : camemberts (par action / capitalisation / secteur / pays), toutes enveloppes confondues (même rendu que PEA / CTO) ---------- */
+const ALC=['#8fb0ff','#f2c5e8','#c8d9ff','#c8b8f5','#f2b6ae','#dda899','#f4d9b0','#c5dfc5','#6fb3ad'];
+const allocColor=i=>i<ALC.length?ALC[i]:`hsl(${(i*47)%360}, 45%, 72%)`;
+const CAPB=[['Grandes (> 10 Md€)',10e9,null],['Moyennes (2–10 Md€)',2e9,10e9],['Petites (300 M€–2 Md€)',300e6,2e9],['Très petites (< 300 M€)',0,300e6]];
+const ETFQ=['ETF','MUTUALFUND','INDEX'];
+const pyN=(v,d)=>v.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const capBucket=(mc,qt)=>{if(ETFQ.includes(qt))return'ETF / fonds';if(!(mc>0))return'Capitalisation inconnue';for(const[l,lo,hi]of CAPB)if(mc>=lo&&(hi==null||mc<hi))return l;return'Capitalisation inconnue'};
+const fmtCap=v=>!(v>0)?'N/A':v>=1e12?pyN(v/1e12,2)+' Bn€':v>=1e9?pyN(v/1e9,1)+' Md€':pyN(v/1e6,0)+' M€';
+function plAllocData(){
+  const A=accs(),acc={},add=(o,k)=>((o&&o.pos)||[]).forEach(p=>{if(!(p.v>0))return;const key=k+'|'+(p.t||p.n),e=acc[key]||(acc[key]={n:p.n,t:p.t||p.n,v:0,k});e.v+=p.v});
+  add(LS.g('hub_pea'),'a');A.filter(a=>a.type==='CTO').forEach(a=>add(LS.g('hub_'+a.id),'a'));add(LS.g('hub_crypto'),'c');
+  const es=PLCD&&PLCD.rows.find(x=>x.id==='epargne');if(es&&es.v>.5)acc['e']={n:'Épargne salariale',t:'ES',v:es.v,k:'e'};
+  const rows=Object.values(acc).sort((a,b)=>b.v-a.v);if(!rows.length)return null;
+  const F={};Object.keys(localStorage).forEach(k=>{if(/(^|_)wlf$/.test(k)){const o=LS.g(k);if(o&&typeof o==='object')Object.assign(F,o)}});
+  const total=rows.reduce((s,r)=>s+r.v,0),pc=p=>pyN(p,2),spc=r=>r.k==='c'?'Crypto':r.k==='e'?'Épargne salariale':null;
+  const groupe=(cles,off,ordre)=>{const val={},mem={};cles.forEach((k,i)=>{val[k]=(val[k]||0)+rows[i].v;(mem[k]=mem[k]||[]).push(i)});
+    return(ordre||Object.keys(val).sort((a,b)=>val[b]-val[a])).filter(k=>k in val).map((k,i)=>({n:k,v:eur2(val[k]),pct:val[k]/total*100,pt:pc(val[k]/total*100),c:allocColor(i+off),m:mem[k]}))};
+  let capTot=0,nCap=0;const fd=r=>F[r.t]||{},isE=r=>ETFQ.includes(String(fd(r).qt||'').toUpperCase());
+  const caps=rows.map(r=>{if(spc(r))return spc(r);const d=fd(r),mc=d.mc,qt=String(d.qt||'').toUpperCase();if(mc&&!ETFQ.includes(qt)){capTot+=+mc;nCap++}return capBucket(mc,qt)});
+  const SECFR={'Technology':'Technologie','Financial Services':'Services financiers','Healthcare':'Santé','Consumer Cyclical':'Conso. cyclique','Consumer Defensive':'Conso. de base','Industrials':'Industrie','Basic Materials':'Matériaux de base','Energy':'Énergie','Utilities':'Services publics','Real Estate':'Immobilier','Communication Services':'Communication'},PAYSFR={'France':'France','Netherlands':'Pays-Bas','United States':'États-Unis','Germany':'Allemagne','United Kingdom':'Royaume-Uni','Switzerland':'Suisse','Italy':'Italie','Spain':'Espagne','Belgium':'Belgique','Ireland':'Irlande','Denmark':'Danemark','Sweden':'Suède','Finland':'Finlande','Norway':'Norvège','China':'Chine','Japan':'Japon','Taiwan':'Taïwan','South Korea':'Corée du Sud','Israel':'Israël','Luxembourg':'Luxembourg','Austria':'Autriche','Portugal':'Portugal','Canada':'Canada','Australia':'Australie','Hong Kong':'Hong Kong','India':'Inde','Brazil':'Brésil'},SPEC=['ETF / fonds','Secteur inconnu','Pays inconnu','Crypto','Épargne salariale'];
+  const secs=rows.map(r=>spc(r)||(isE(r)?'ETF / fonds':fd(r).sec?(SECFR[fd(r).sec]||fd(r).sec):'Secteur inconnu')),pays=rows.map(r=>spc(r)||(isE(r)?'ETF / fonds':fd(r).co?(PAYSFR[fd(r).co]||fd(r).co):'Pays inconnu'));
+  const ordL=arr=>{const v={};arr.forEach((k,i)=>v[k]=(v[k]||0)+rows[i].v);return Object.keys(v).sort((a,b)=>(SPEC.includes(a)-SPEC.includes(b))||v[b]-v[a])};
+  const nbk=arr=>new Set(arr.filter(k=>!SPEC.includes(k))).size,plur=(n,a,b)=>`${n} ${n<2?a:b}`;
+  const A_=rows.map((r,i)=>({n:r.n,v:eur2(r.v),pct:r.v/total*100,pt:pc(r.v/total*100),c:allocColor(i),m:[i],x:caps[i]}));
+  const K=groupe(caps,3,[...CAPB.map(b=>b[0]),'ETF / fonds','Capitalisation inconnue','Crypto','Épargne salariale']),iK={};K.forEach((it,i)=>iK[it.n]=i);
+  const KS=groupe(secs,1,ordL(secs)),iS={};KS.forEach((it,i)=>iS[it.n]=i);const KP=groupe(pays,5,ordL(pays)),iP={};KP.forEach((it,i)=>iP[it.n]=i);
+  return[{title:'Par action',items:A_,nouns:['action','actions'],rest:['Total placements',eur2(total),plur(A_.length,'position','positions'),''],f:rows.map((_,i)=>[[i,1]]),W:rows.map(r=>r.v/total)},
+    {title:'Par capitalisation',items:K,nouns:['tranche','tranches'],rest:['Capitalisation cumulée',nCap?fmtCap(capTot):'N/A',plur(nCap,'société','sociétés'),'(hors ETF)'],f:caps.map(c=>[[iK[c],1]])},
+    {title:'Par secteur',items:KS,nouns:['secteur','secteurs'],rest:['Secteurs représentés',String(nbk(secs)),plur(nbk(secs),'secteur','secteurs'),'(hors ETF)'],f:secs.map(c=>[[iS[c],1]])},
+    {title:'Par pays (siège social)',items:KP,nouns:['pays','pays'],rest:['Pays représentés',String(nbk(pays)),plur(nbk(pays),'pays','pays'),'(hors ETF)'],f:pays.map(c=>[[iP[c],1]])}]}
+function drawPlAlloc(){const pl=$('#plal');if(!pl)return;let D=null;if(PLCD&&!PLCD.past){try{D=plAllocData()}catch(e){}}
+  if(!D){pl.innerHTML='';pl.style.display='none';return}
+  pl.style.display='';pl.innerHTML='<div class="hd"><div><h2>🥧 Répartition des placements</h2><div class="sub">Toutes enveloppes confondues</div></div></div><div id="alloc"><div class="al-grid"></div></div>';allocInit(D)}
+function allocInit(DON){
+  const root=document.getElementById('alloc');if(!root)return;
+  const NS='http://www.w3.org/2000/svg',C=120,RAD=106,r=78;let st={t:-1,i:-1},mute=0;const grid=root.querySelector('.al-grid');
+  const layoutP=p=>{const MIN=2.2,raw=p.map(x=>x>.0001?Math.max(x*3.6,MIN):0),sum=raw.reduce((a,b)=>a+b,0)||1,k=360/sum,ang=[];let a0=0;raw.forEach(v=>{const a=v*k;ang.push([a0,a0+a]);a0+=a});return ang};
+  const f2=x=>x.toFixed(2).replace('.',','),pt=(rad,a)=>{const t=(a-90)*Math.PI/180;return[C+rad*Math.cos(t),C+rad*Math.sin(t)]};
+  const arc=(s,e)=>{const gap=(e-s)>4?.5:.15;s+=gap;e-=gap;if(e-s>=359.9)e=s+359.9;const big=(e-s)>180?1:0,p0=pt(RAD,s),p1=pt(RAD,e),p2=pt(r,e),p3=pt(r,s);
+    return'M'+p0+'A'+RAD+','+RAD+' 0 '+big+' 1 '+p1+'L'+p2+'A'+r+','+r+' 0 '+big+' 0 '+p3+'Z'};
+  const el=(n,at,par)=>{const e=document.createElementNS(NS,n);for(const k in at)e.setAttribute(k,at[k]);par.appendChild(e);return e};
+  const cut=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s,plural=(n,w)=>n+' '+(n>1?w[1]:w[0]);
+  const toggle=(t,i)=>{st=(st.t===t&&st.i===i)?{t:-1,i:-1}:{t,i};render()};
+  DON.forEach((D,t)=>{D.ang=layoutP(D.items.map(d=>d.pct));
+    const cell=document.createElement('div');cell.className='al-cell';cell.innerHTML='<div class="al-ttl"></div><svg viewBox="0 0 240 240"></svg><div class="al-leg"></div>';
+    cell.querySelector('.al-ttl').textContent=D.title;grid.appendChild(cell);
+    const svg=cell.querySelector('svg'),leg=cell.querySelector('.al-leg');
+    D.sl=D.items.map((d,i)=>{const p=el('path',{d:arc(D.ang[i][0],D.ang[i][1]),fill:d.c,'class':'slice','data-at':t,'data-ai':i},svg);
+      p.addEventListener('click',ev=>{ev.stopPropagation();if(Date.now()<mute)return;toggle(t,i)});return p});
+    D.ct=[el('text',{x:C,y:C-26,'text-anchor':'middle','font-size':12,opacity:.7},svg),el('text',{x:C,y:C-2,'text-anchor':'middle','font-size':18,'font-weight':700,'class':'mono'},svg),
+      el('text',{x:C,y:C+17,'text-anchor':'middle','font-size':12,opacity:.7},svg),el('text',{x:C,y:C+34,'text-anchor':'middle','font-size':11,opacity:.7},svg)];
+    D.rows=D.items.map((d,i)=>{const row=document.createElement('div');row.className='al-row';row.setAttribute('data-at',t);row.setAttribute('data-ai',i);
+      row.innerHTML='<span class="dot" style="background:'+d.c+'"></span><span class="nm"></span><span class="al-pc">'+d.pt+' %</span>';
+      row.querySelector('.nm').textContent=d.n;row.title=d.n+' — '+d.v;row.addEventListener('click',ev=>{ev.stopPropagation();if(Date.now()<mute)return;toggle(t,i)});leg.appendChild(row);return row})});
+  const paint=(D,isAct,on)=>{D.sl.forEach((s,j)=>{const a=on&&isAct(j);s.setAttribute('class','slice'+(on&&!a?' dim':''));
+      if(a){const m=(D.ang[j][0]+D.ang[j][1])/2*Math.PI/180;s.style.transform='translate('+(Math.sin(m)*5)+'px,'+(-Math.cos(m)*5)+'px)'}else s.style.transform=''});
+    D.rows.forEach((rw,j)=>{const a=on&&isAct(j);rw.className='al-row'+(a?' sel':'')+(on&&!a?' dim':'')})};
+  const txt=(c,a,b,d,e)=>{c[0].textContent=a;c[1].textContent=b;c[2].textContent=d;c[3].textContent=e};
+  const show=(D,d)=>txt(D.ct,cut(d.n,20),d.v,d.pt+' %',d.x?cut(d.x,22):plural(d.m.length,DON[0].nouns));
+  const setGeom=(D,pcts,base)=>{D.ang=layoutP(pcts);D.sl.forEach((sl,j)=>sl.setAttribute('d',pcts[j]>.0001?arc(D.ang[j][0],D.ang[j][1]):''));
+    D.rows.forEach((rw,j)=>{rw.style.display=pcts[j]>.0001?'':'none';rw.querySelector('.al-pc').textContent=(base?D.items[j].pt:f2(pcts[j]))+' %'})};
+  function render(){const on=st.t>=0,W=DON[0].W,sel=on?DON[st.t].items[st.i]:null,eff=[];let tot=0;
+    if(on)DON[st.t].f.forEach((fr,h)=>{let q=0;fr.forEach(p=>{if(p[0]===st.i)q=p[1]});eff[h]=W[h]*q;tot+=eff[h]});
+    DON.forEach((D,t)=>{
+      if(!on||t===st.t){setGeom(D,D.items.map(d=>d.pct),true);paint(D,j=>on&&j===st.i,on);if(!on)txt(D.ct,...D.rest);else show(D,sel);return}
+      const vals=D.items.map(()=>0);D.f.forEach((fr,h)=>{if(eff[h])fr.forEach(p=>{vals[p[0]]+=eff[h]*p[1]})});
+      setGeom(D,D.items.map(d=>d.pct),true);paint(D,j=>vals[j]>.0001,true);txt(D.ct,...D.rest)})}
+  root.addEventListener('click',()=>{if(Date.now()<mute)return;if(st.t>=0){st={t:-1,i:-1};render()}});
+  root.addEventListener('contextmenu',e=>e.preventDefault());
+  /* doigt maintenu (~0,25 s) puis glissé : la sélection suit le doigt */
+  let timer=null,scrub=false,sx=0,sy=0;
+  const hitAt=(x,y)=>{let e=document.elementFromPoint(x,y);while(e&&e!==root){const v=e.getAttribute&&e.getAttribute('data-ai');if(v!==null&&v!==undefined)return{t:+e.getAttribute('data-at'),i:+v};e=e.parentNode}return null};
+  const stopHold=()=>{if(timer){clearTimeout(timer);timer=null}if(scrub){scrub=false;mute=Date.now()+450}};
+  root.addEventListener('touchstart',e=>{stopHold();if(e.touches.length!==1)return;sx=e.touches[0].clientX;sy=e.touches[0].clientY;if(!hitAt(sx,sy))return;
+    timer=setTimeout(()=>{timer=null;scrub=true;if(navigator.vibrate){try{navigator.vibrate(8)}catch(_){}}const h=hitAt(sx,sy);if(h){st=h;render()}},250)},{passive:true});
+  root.addEventListener('touchmove',e=>{const t=e.touches[0];if(scrub){e.preventDefault();const h=hitAt(t.clientX,t.clientY);if(h&&(h.t!==st.t||h.i!==st.i)){st=h;render()}}
+    else if(timer&&(Math.abs(t.clientX-sx)>10||Math.abs(t.clientY-sy)>10)){clearTimeout(timer);timer=null}},{passive:false});
+  root.addEventListener('touchend',stopHold,{passive:true});root.addEventListener('touchcancel',stopHold,{passive:true});
+  render()}
 /* ---------- Page de garde « Placements » : répartition + liste des comptes (chaque ligne ouvre le compte) ---------- */
 let PLCD=null;
 function drawPlc(){
@@ -429,7 +524,7 @@ function drawPlc(){
     G=R.filter(x=>x.b>0),gn=G.reduce((s,x)=>s+x.g,0),gb=G.reduce((s,x)=>s+x.b,0);
   R.forEach(x=>agg[x.id]=(agg[x.id]||0)+x.v);
   const chip=gb>0&&!PLCD.past?`<div class="ov2" style="border:0;background:none;overflow:visible;text-align:center;margin:-4px 0 8px"><div class="ov2-chip${gn<0?' r':''}"><span class="v">${sg(gn,eur)}</span><span class="v">${sg(gn/gb*100,pcs)} %</span></div><span class="l" style="margin-top:5px">Plus-value latente</span></div>`:'';
-  drawRep(Object.keys(agg).map(k=>[NM[k],IC[k],agg[k]]),false,{id:'#plcs',title:'📊 Placements',sub:PLCD.past?'Au '+PLCD.past+' · par type de compte':'Répartition par type de compte',chip});}
+  drawRep(Object.keys(agg).map(k=>[NM[k],IC[k],agg[k]]),false,{id:'#plcs',title:'📊 Placements',sub:PLCD.past?'Au '+PLCD.past+' · par type de compte':'Répartition par type de compte',chip});drawPlAlloc()}
 function go(id,sub,reset){
   if(id==='salaire')id='depenses';
   if(/^cto\d+$/.test(id)&&MODS.some(m=>m.id==='cto')){sub=sub||id;id='cto'}
