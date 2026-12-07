@@ -28,22 +28,103 @@ header small{opacity:.85}
 #opsbar.three button{white-space:normal;line-height:1.15;font-size:.76rem;height:56px;padding:0 4px;text-overflow:clip}
 #opsbar.three #fabB{color:var(--bleu);border-color:var(--bleu)}
 /* Simulation d'une nouvelle opération (épargne salariale) */
-#dlgSm{width:min(96vw,520px);max-height:92vh;overflow:auto}
-.sx-ft{font-size:.78rem;font-weight:700;color:var(--mut);margin:12px 0 4px}
-.sx-rad{display:flex;gap:6px;flex-wrap:wrap}
-.sx-rad label{display:flex;align-items:center;gap:6px;margin:0;padding:8px 12px;border:1px solid var(--line);border-radius:12px;font-size:.88rem;font-weight:700;color:var(--txt);cursor:pointer}
-.sx-rad input{width:auto;margin:0;padding:0}
-.sx-g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
-.sx-g>div{border:1px solid color-mix(in srgb,var(--c) 35%,var(--line));border-radius:12px;padding:8px 10px;background:color-mix(in srgb,var(--c) 10%,var(--card));text-align:center}
-.sx-g .k{font-size:.68rem;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
-.sx-g .v{font-size:1rem;font-weight:800;color:var(--c);margin-top:2px}
-.sx-t{font-weight:800;margin:14px 0 6px;font-size:.9rem}
-.sx-r{border:1px solid var(--line);border-left:4px solid var(--c,#94a3b8);border-radius:12px;padding:8px 10px;margin:6px 0}
-.sx-r .top{display:flex;justify-content:space-between;gap:8px;font-size:.78rem;color:var(--mut);font-weight:700}
-.sx-r .top b{color:var(--c)}
-.sx-r .vals{display:flex;align-items:center;gap:8px;margin-top:4px;font-weight:800;font-size:.92rem}
-.sx-r .vals small{display:block;font-size:.62rem;color:var(--mut);font-weight:600;text-transform:uppercase}
-.sx-r .vals i{font-style:normal;color:var(--mut)}
+#dlgSm .info{background:#e8f1fb;color:#1f4d7a;border-radius:8px;padding:12px 14px;font-size:14px}
+.pea-duo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 4px}
+.pea-duo-item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}
+.pea-duo-item .k{font-size:.66rem;color:var(--mute);text-transform:uppercase;font-weight:700;letter-spacing:.04em}
+.pea-duo-item .v{font-size:1.3rem;font-weight:800;color:var(--ink);line-height:1.25}
+.pea-duo-item .s{font-size:.68rem;color:var(--mute)}
+.pea-duo-item.hl{background:#f0f9ff;border-color:#7dd3fc}
+.pea-duo-item.hl .v{font-size:1.6rem;color:#0284c7}
+.pea-duo.tri{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.pea-duo.tri .pea-duo-item{padding:8px 4px;min-width:0}
+.pea-duo.tri .pea-duo-item .k{font-size:min(.62rem,2.4vw);letter-spacing:0;line-height:1.2}
+.pea-duo.tri .pea-duo-item .v{font-size:min(1.1rem,4.2vw);white-space:nowrap}
+#dlgSm{max-width:520px;width:calc(100% - 16px);max-height:92vh;overflow:auto;padding:16px}
+#dlgSm .ft{font-size:.72rem;font-weight:700;color:var(--mute);text-transform:uppercase;margin:10px 0 4px}
+#dlgSm .c2{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+#dlgSm .c3{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem}
+#dlgSm .c3 .sbtn{font-size:.78rem;padding:8px 3px}
+#dlgSm .rad{display:flex;flex-wrap:wrap;gap:.3rem 1rem;align-items:center}
+#dlgSm hr.sh{border:0;border-top:1px solid var(--line);margin:10px 0}
+#dlgSm .sbtn{width:100%;margin:8px 0;padding:9px 12px;border-radius:8px;font-size:14px}
+#dlgSm .sbtn.primary{background:var(--acc);color:#fff;border-color:var(--acc)}
+#dlgSm .sbtn.exb{background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;border:0;font-weight:800;font-size:.95rem;border-radius:12px;padding:11px 14px;box-shadow:0 2px 8px rgba(37,99,235,.3)}
+#dlgSm .warn{background:rgba(255,227,18,.14);color:#7a5b00;border-radius:8px;padding:12px 14px;font-size:14px;margin:8px 0}
+#dlgSm .err{background:rgba(255,43,43,.1);color:#9b2c2c;border-radius:8px;padding:12px 14px;font-size:14px;margin:8px 0}
+#dlgSm .cap{font-size:.8rem;color:var(--mute);margin:6px 0}
+#dlgSm .rq{border-radius:10px}
+#dlgSm .rq.req{border:2px solid #ef4444;padding:1px;margin-bottom:8px}
+#dlgSm .c3m{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+#dlgSm .info{background:rgba(28,131,225,.1);color:rgb(0,66,128);border-radius:.5rem;padding:1rem;font-size:1rem}
+.pea-duo-item .k{background:none;border:0;border-radius:0;padding:0}
+#dlgSm{max-width:540px;max-height:92vh;max-height:92dvh;padding:0 16px 18px;border:0;border-radius:22px;background:#f8fafc;box-shadow:0 24px 70px rgba(15,23,42,.35)}
+#dlgSm::backdrop{background:rgba(15,23,42,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#dlgSm{margin:auto;width:calc(100% - 28px);max-width:540px;max-height:90vh;max-height:90dvh;border-radius:22px}
+#dlgSm{overscroll-behavior:contain}
+#dlgSm .sm-hd{position:sticky;top:0;z-index:30;display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 -16px 14px;padding:14px 16px;background:linear-gradient(135deg,#0284c7,#7c3aed);color:#fff}
+#dlgSm .sm-hd h2{margin:0;font-size:1.08rem;color:#fff;line-height:1.3}
+#dlgSm .sm-hd button{flex:none;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.2);color:#fff;font-size:1rem}
+#dlgSm label{font-size:.78rem;font-weight:600;color:#64748b;margin:10px 0 4px}
+#dlgSm .ft{margin:12px 0 5px;letter-spacing:.05em}
+#dlgSm input:not([type=radio]):not([type=checkbox]),#dlgSm select{height:44px;border-radius:12px;border:1px solid #e2e8f0;background:#fff;font-size:1rem;font-weight:600;color:#0f172a;transition:border-color .15s,box-shadow .15s}
+#dlgSm input:not([type=radio]):not([type=checkbox]):focus,#dlgSm select:focus{outline:0;border-color:#0284c7;box-shadow:0 0 0 3px rgba(2,132,199,.18)}
+#dlgSm hr.sh{border-top-color:#e2e8f0;margin:14px 0}
+#dlgSm .c2{align-items:end}
+#dlgSm .rad{gap:4px;padding:4px;background:#e9eef5;border-radius:14px}
+#dlgSm .rad>span{width:100%;padding:2px 6px;font-size:.78rem;font-weight:600}
+#dlgSm .rad label{position:relative;flex:1 1 auto;justify-content:center;margin:0;padding:8px 10px;border-radius:10px;font-size:.84rem;font-weight:700;color:#64748b;text-align:center;cursor:pointer}
+#dlgSm .rad input{position:absolute;opacity:0;pointer-events:none}
+#dlgSm .rad label:has(input:checked){background:#fff;color:#0369a1;box-shadow:0 2px 8px rgba(15,23,42,.12)}
+#dlgSm .rad label:has(input:focus-visible){outline:2px solid #0284c7}
+#dlgSm .bx{background:#fff;border-color:#e2e8f0;border-radius:16px;padding:2px 12px 14px;box-shadow:0 2px 10px rgba(15,23,42,.05)}
+#dlgSm .sbtn{border-radius:12px;padding:11px 14px;font-weight:700;border:1px solid #e2e8f0;background:#fff}
+#dlgSm .sbtn.primary{border:0;color:#fff;background:linear-gradient(135deg,#0284c7,#4f46e5);box-shadow:0 5px 14px rgba(37,99,235,.3)}
+#dlgSm .sbtn.exb{border:0;background:linear-gradient(135deg,#2563eb,#7c3aed)}
+#dlgSm .c3 .sbtn{padding:11px 4px;line-height:1.3}
+#dlgSm .warn,#dlgSm .err,#dlgSm .info{border-radius:12px}
+.sm-step{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:20px 0 10px}
+.sm-step .n{flex:none;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:9px;background:var(--c);color:#fff;font-weight:800;font-size:.88rem;box-shadow:0 4px 10px color-mix(in srgb,var(--c) 35%,transparent)}
+.sm-step .t{font-weight:800;font-size:1.04rem;color:#0f172a}
+.sm-step .s{font-size:.78rem;color:#64748b}
+.sm-step::after{content:"";flex:1;min-width:24px;height:2px;border-radius:2px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 40%,transparent),transparent)}
+.sm-tk{margin:8px 0 10px;border-radius:18px;overflow:hidden;color:#fff;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 65%,#0f172a));box-shadow:0 10px 24px color-mix(in srgb,var(--c) 30%,transparent)}
+.sm-tk .h{padding:11px 12px 0;text-align:center;font-size:min(.72rem,3vw);font-weight:800;letter-spacing:.07em;text-transform:uppercase;opacity:.9}
+.sm-tk .g{display:grid;grid-template-columns:1fr 1.6fr;padding:10px 8px 14px;text-align:center}
+.sm-tk .g>div+div{border-left:1px solid rgba(255,255,255,.28)}
+.sm-tk .tk-k{font-size:.64rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;opacity:.82}
+.sm-tk .v{margin-top:2px;font-size:min(1.75rem,7vw);font-weight:800;line-height:1.2}
+.sm-tk .note{padding:0 14px 12px;text-align:center;font-size:.75rem;opacity:.88}
+div.pea-duo div.pea-duo-item{border:1px solid #e2e8f0;border-radius:16px;background:#fff;box-shadow:0 2px 10px rgba(15,23,42,.06)}
+div.pea-duo div.pea-duo-item .v{color:#0f172a}
+div.pea-duo div.pea-duo-item.hl{border-color:#bae6fd;background:linear-gradient(180deg,#f0f9ff,#fff)}
+div.pea-duo div.pea-duo-item.hl .v{color:#0284c7}
+div.pea-duo div.pea-duo-item.col{border-color:color-mix(in srgb,var(--c) 28%,#e2e8f0);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 9%,#fff),#fff)}
+div.pea-duo div.pea-duo-item.col .v{color:var(--c)}
+div.pea-duo div.pea-duo-item.tint{background:color-mix(in srgb,var(--c) 10%,#fff)}
+.sm-ba{border:1px solid #e2e8f0;border-radius:16px;background:#fff;overflow:hidden;box-shadow:0 2px 10px rgba(15,23,42,.06)}
+.sm-ba .r{padding:11px 14px}
+.sm-ba .r+.r{border-top:1px solid #eef2f7}
+.sm-ba .top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px}
+.sm-ba .l{font-size:.7rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#64748b}
+.sm-ba .d{padding:2px 10px;border-radius:99px;font-size:.75rem;font-weight:800;color:var(--c);background:color-mix(in srgb,var(--c) 12%,#fff)}
+.sm-ba .vals{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:10px;margin-top:6px}
+.sm-ba .vals i{font-style:normal;color:#cbd5e1;font-weight:800}
+.sm-ba small{display:block;font-size:.6rem;font-weight:700;text-transform:uppercase;color:#94a3b8}
+.sm-ba .av{font-size:.92rem;font-weight:600;color:#64748b}
+.sm-ba .to{text-align:right}
+.sm-ba .ap{font-size:1.18rem;font-weight:800;color:#0f172a}
+.sm-ph{padding:24px 18px;border:1.5px dashed #cbd5e1;border-radius:16px;background:#fff;text-align:center;color:#64748b;font-size:.88rem;font-weight:600}
+.sm-ph .i{font-size:1.6rem;margin-bottom:6px}
+@media(max-width:640px){.pea-duo-item .v{font-size:1.15rem}.pea-duo-item.hl .v{font-size:1.4rem}}
+#dlgSm{--mute:var(--mut);--ink:var(--txt);--acc:#0284c7;overflow:auto}
+#dlgSm .sm-cap{font-size:.8rem;color:#64748b;margin:6px 0}
+#dlgSm .pea-duo-item.hl{display:block;gap:0;margin-top:0;font-size:inherit;color:inherit;align-items:normal}
+#dlgSm .sm-t{font-weight:800;color:#0f172a;font-size:.9rem;margin:12px 0 6px}
+#dlgSm .info{background:#e8f1fb;color:#1f4d7a;border-radius:12px;padding:12px 14px;font-size:14px;margin-top:12px}
+#dlgSm .sbtn{display:block;cursor:pointer;color:#0f172a;text-align:center}
+#dlgSm .sbtn.primary{color:#fff}
+#dlgSm .sm-hd button{cursor:pointer}
 
 main{padding:0 14px;margin-top:-38px;max-width:760px;margin-left:auto;margin-right:auto}
 .card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 4px 18px rgba(15,23,42,.08);border:1px solid var(--line)}
@@ -2003,7 +2084,7 @@ if(new URLSearchParams(location.search).get("m")==="watchlist"){const src=docume
 <dialog id="dlgOe"><form method="dialog" id="frmOe">
  <div class="row" style="justify-content:space-between;margin:0 0 6px"><h3 id="oeTitle" style="margin:0">📝 Nouvelle opération</h3><button type="button" class="sec" id="oeX" style="padding:6px 12px" aria-label="Fermer">✕</button></div>
  <div class="d" id="oeCap" style="margin:0 0 8px">Sélectionne un type d'opération pour afficher le formulaire correspondant.</div>
- <select id="oeType"><option value="" selected disabled hidden>Choisis un type d'opération…</option><option value="achat">🛒 Achat</option><option value="vente">📤 Vente</option><option value="div">💶 Dividende réinvesti</option><option value="retrait">➖ Retrait</option></select>
+ <select id="oeType"><option value="" selected disabled hidden>Choisis un type d'opération…</option><option value="versement">💰 Versement</option><option value="achat">🛒 Achat</option><option value="vente">📤 Vente</option><option value="div">💶 Dividende réinvesti</option><option value="retrait">➖ Retrait</option></select>
  <div id="oeBody" class="hide">
   <div id="oeFW"><label>Fonds</label><select id="oeSel" required></select></div>
   <div id="oeNomW" class="hide"><label>Nom du nouveau fonds</label><input id="oeNom" type="text" list="mvFonds" autocomplete="off"></div>
@@ -2021,7 +2102,7 @@ if(new URLSearchParams(location.search).get("m")==="watchlist"){const src=docume
  <div class="row" style="margin-top:14px"><button type="button" class="sec" id="oeCancel" style="flex:1">Annuler</button><button type="submit" id="oeOk" class="hide" style="flex:2">💾 Enregistrer l'opération</button></div>
 </form></dialog>
 <dialog id="dlgSm">
- <div class="row" style="justify-content:space-between;margin:0 0 6px"><h3 style="margin:0">🧪 Simulation nouvelle opération</h3><button type="button" class="sec" id="smX" style="padding:6px 12px" aria-label="Fermer">✕</button></div>
+ <div class="sm-hd"><h2>🧪 Simulation nouvelle opération</h2><button type="button" id="smX" aria-label="Fermer">✕</button></div>
  <div id="smIn"></div><div id="smOut"></div>
 </dialog>
 
@@ -3173,7 +3254,7 @@ function fillGrp(cur){const L=grpNames();$("#fGrpW").classList.toggle("hide",!L.
 function barSet(){const B=$("#opsbar"),a=$("#fabA"),b=$("#fabB"),c2=$("#fabC"),hid=["sante","tax","sal","simsal","simbien"].includes(tab);B.style.display=hid?"none":"";if(hid)return;
  let A,C=null,E=null;
  if(tab==="liv"||tab==="lvi"||tab==="hst")A=["➕ Nouvelle ligne",()=>openLv(-1)];
- else if(["int","pos","ov","cla","sai","perf","his","ehs"].includes(tab)){A=["➕ Nouveau versement",()=>openInt(-1)];C=["📝 Nouvelle opération",()=>openOpEp()];E=["🧪 Simulation nouvelle opération",()=>openSimEp()]}
+ else if(["int","pos","ov","cla","sai","perf","his","ehs"].includes(tab)){A=["📝 Nouvelle opération",()=>openOpEp()];C=["🧪 Simulation nouvelle opération",()=>openSimEp()]}
  else if(tab==="cred")A=["🏠 Nouveau bien",()=>openBien(-1)];
  else if(tab==="rec")A=["🔁 Nouvelle récurrence",()=>openRec(-1)];
  else{A=["➕ Nouvelle opération",()=>newOp()];C=["🧳 Nouveau groupe",()=>newGrp()]}
@@ -4240,7 +4321,7 @@ function oeSync(pre){const sel=$("#oeSel"),isNew=sel.value==="__new",r=isNew?nul
  $("#oePx").value=px===""?"":Math.round(px*10000)/10000;
  $("#oeQte").value=pre&&pre.qte>0?pre.qte:"";$("#oeMt").value=pre&&pre.qte>0&&px>0?(Math.round(pre.qte*px*100)/100).toFixed(2):"";
  $("#oeHint").textContent=oeK==="vente"&&r?"Parts détenues : "+pQ(r.qte)+" · prix actuel "+(r.cours>0?pPx(r.cours):"inconnu"):""}
-$("#oeType").onchange=e=>oeSet(e.target.value);
+$("#oeType").onchange=e=>{if(e.target.value==="versement"){dlgOe.close();openInt(-1);return}oeSet(e.target.value)};
 $("#oeSel").onchange=()=>oeSync();
 ["#oeQte","#oePx"].forEach(s=>$(s).oninput=()=>{const q=parseFloat($("#oeQte").value),p=parseFloat($("#oePx").value);if(q>0&&p>0)$("#oeMt").value=(Math.round(q*p*100)/100).toFixed(2)});
 $("#oeX").onclick=$("#oeCancel").onclick=()=>dlgOe.close();
@@ -4256,74 +4337,97 @@ $("#frmOe").onsubmit=e=>{const k=oeK,bad=m=>{e.preventDefault();$("#oeErr").text
  D.mouvements_epargne=D.mouvements_epargne||[];D.mouvements_epargne.push(o);save();render();epPrix(true)};
 
 /* ---------- Simulation d'une nouvelle opération (achat / vente / arbitrage), comme PEA et CTO ---------- */
-const SMNEW="➕ Nouvelle valeur…",SME={type:"Achat",f1:SMNEW,f2:SMNEW,sa:"montant",mt:"",qt:"",px:"",px2:"",nn:"",nn2:"",empty:false},
+const SMNEW="➕ Nouvelle valeur…",SME={type:"Achat",f1:SMNEW,f2:SMNEW,sa:"montant",mt:"",qt:"",px:"",px2:"",nn:"",nn2:"",empty:false,neu:false,go:null},
  pn=v=>{const x=parseFloat(String(v==null?"":v).replace(/\s/g,"").replace(",","."));return isFinite(x)?x:NaN},
  smRow=(P,n)=>P.rows.find(r=>r.nom===n)||null,
  smFmt=v=>v>0?String(Math.round(v*10000)/10000).replace(".",","):"";
 function smDefs(){const P=posEp(),r1=smRow(P,SME.f1),r2=smRow(P,SME.f2);SME.px=r1?smFmt(r1.cours):"";SME.px2=r2?smFmt(r2.cours):""}
-function openSimEp(){const{all}=oeData();SME.type="Achat";SME.f1=all.length?all[0]:SMNEW;SME.f2=SMNEW;SME.sa="montant";SME.mt="";SME.qt="";SME.nn="";SME.nn2="";smDefs();smBuild();smOut();$("#dlgSm").showModal()}
-function smBuild(){const{P,all,held}=oeData(),T=SME.type,sh=n=>supNm(n)+(smRow(P,n)&&smRow(P,n).plan==="PEG"?" · PEG":""),
-  op=(v,l,c)=>`<option value="${esc(v)}"${v===c?" selected":""}>${esc(l)}</option>`;
- let h=`<div class="sx-ft" style="margin-top:0">Type d'opération</div><div class="sx-rad">${["Achat","Vente","Arbitrage"].map(t=>`<label><input type="radio" name="smT" value="${t}" data-sm="type"${T===t?" checked":""}>${t}</label>`).join("")}</div>`;
- const src=T==="Achat"?[SMNEW,...all]:held;SME.empty=false;
- if(!src.length){SME.empty=true;$("#smIn").innerHTML=h+`<div class="ovnote" style="margin-top:12px">Aucune position en portefeuille pour lancer cette simulation.</div>`;return}
+function openSimEp(){const{all}=oeData();SME.type="Achat";SME.f1=all.length?all[0]:SMNEW;SME.f2=SMNEW;SME.sa="montant";SME.mt="";SME.qt="";SME.nn="";SME.nn2="";SME.neu=false;smDefs();smBuild();smOut();$("#dlgSm").showModal()}
+const SG="#16a34a",SR="#dc2626",SY="#64748b";
+/* briques d'affichage : mêmes que la simulation PEA / CTO */
+function xStep(n,t,c,sub=""){return`<div class="sm-step" style="--c:${c}"><span class="n">${n}</span><span class="t">${t}</span>${sub?`<span class="s">${sub}</span>`:""}</div>`}
+function xTicket(t,q,p,c){return`<div class="sm-tk" style="--c:${c}"><div class="h">📝 ${t}</div><div class="g"><div><div class="tk-k">Parts</div><div class="v">${q}</div></div><div><div class="tk-k">Prix limite / part</div><div class="v">${p}</div></div></div></div>`}
+function xDuo(items){return`<div class="pea-duo${items.length==3?" tri":""}">`+items.map(([k,v,s,hl,col])=>`<div class="pea-duo-item${hl?" hl":""}${col?" col":""}"${col?` style="--c:${col}"`:""}><div class="k">${k}</div><div class="v">${v}</div>${s?`<div class="s">${s}</div>`:""}</div>`).join("")+"</div>"}
+function xBA(items){return'<div class="sm-ba">'+items.map(([l,av,ap,dl,c])=>{const a=/^#/.test(c)?c:"#94a3b8";return`<div class="r" style="--c:${a}"><div class="top"><span class="l">${l}</span><span class="d">${dl}</span></div><div class="vals"><div><small>Avant</small><span class="av">${av}</span></div><i>→</i><div class="to"><small>Après</small><span class="ap">${ap}</span></div></div></div>`}).join("")+"</div>"}
+const xPh=(ic,t)=>`<div class="sm-ph"><div class="i">${ic}</div><div>${t}</div></div>`,xT=t=>`<div class="sm-t">${esc(supNm(t))}</div>`;
+/* écart entre le prix saisi et le cours actuel (achat : sous le cours = favorable ; vente : au-dessus = favorable) */
+function xEc(p,cours,ach){if(!(cours>0))return"";const dv=p-cours,ev=dv/cours*100,z=Math.abs(ev)<=.005,c=z?SY:(ev>0)!==ach?SG:SR;
+ return xDuo([["Cours actuel",pPx(cours),"",false,SY],["Écart avec le cours",(ev>.005?"+":"")+fN(ev)+" %",z?"au cours actuel":(dv>0?"+":"-")+pPx(Math.abs(dv))+" par part · "+(ev>0?"au-dessus du cours":"sous le cours"),true,c]])}
+function smBuild(){const{P,all,held}=oeData(),T=SME.type,ach=T==="Achat",sh=n=>supNm(n)+(smRow(P,n)&&smRow(P,n).plan==="PEG"?" · PEG":""),
+  op=(v,l,c)=>`<option value="${esc(v)}"${v===c?" selected":""}>${esc(l)}</option>`,
+  inp=(k,v,ph)=>`<div class="rq" data-req="${k}"><input type="text" inputmode="decimal" data-sm="${k}" autocomplete="off" value="${esc(v)}" placeholder="${ph}"></div>`;
+ let h=`<div class="ft" style="margin-top:0">Type d'opération</div><div class="rad">${["Achat","Vente","Arbitrage"].map(t=>`<label><input type="radio" name="smT" value="${t}" data-sm="type"${T===t?" checked":""}>${t}</label>`).join("")}</div>`;
+ const src=ach?[SMNEW,...all]:held;SME.empty=false;
+ if(!src.length){SME.empty=true;$("#smIn").innerHTML=h+`<div class="info">Aucune position en portefeuille pour lancer cette simulation.</div>`;return}
  if(!src.includes(SME.f1))SME.f1=src[0];
  h+=`<label>${T==="Arbitrage"?"Fonds vendu":"Valeur concernée"}</label><select data-sm="f1">${src.map(n=>op(n,n===SMNEW?SMNEW:sh(n),SME.f1)).join("")}</select>`;
  if(SME.f1===SMNEW)h+=`<label>Nom de la valeur</label><input type="text" data-sm="nn" autocomplete="off" value="${esc(SME.nn)}" placeholder="Nom du fonds">`;
- const r1=smRow(P,SME.f1);
- if(T!=="Achat"&&r1)h+=`<div class="d">Parts détenues : ${pQ(r1.qte)} · valeur ${oGE(r1.val)}</div>`;
- h+=`<label>Prix par part (€)${T==="Arbitrage"?" — fonds vendu":""}</label><input type="text" inputmode="decimal" data-sm="px" autocomplete="off" value="${esc(SME.px)}" placeholder="0,0000">`;
+ const r1=smRow(P,SME.f1),pru=r1&&r1.qte>1e-4&&r1.cout>0?r1.cout/r1.qte:0;
+ h+=xStep(1,ach?"Achat":"Vente",ach?"#1d4ed8":"#7c3aed",T==="Arbitrage"?"Fonds cédé":"");
+ if(!ach&&r1)h+=`<div class="sm-cap">Parts détenues : ${pQ(r1.qte)} · valeur ${oGE(r1.val)}</div>`;
+ h+=`<div class="ft">Saisie par</div><div class="rad">${[["montant","💶 Un montant (€)"],["parts","🔢 Un nombre de parts"]].map(x=>`<label><input type="radio" name="smS" value="${x[0]}" data-sm="sa"${SME.sa===x[0]?" checked":""}>${x[1]}</label>`).join("")}</div>`;
+ h+=SME.sa==="montant"?`<div class="ft">Montant (€)</div>`+inp("mt",SME.mt,"0,00"):`<div class="ft">${!ach&&r1?`Nombre de parts (détenues : ${pQ(r1.qte)})`:"Nombre de parts"}</div>`+inp("qt",SME.qt,"0");
+ h+=`<div class="ft">${T==="Achat"?"Prix d'achat par part (€)":"Prix de vente par part (€)"}${pru>0?` — PRU actuel : ${pPx(pru)}`:""}</div>`+inp("px",SME.px,"0,0000");
+ if(T==="Vente"&&pru>0)h+=`<button type="button" class="sbtn${SME.neu?" primary":""}" data-a="neu" style="margin-top:10px" title="Affiche le prix de vente à saisir dans l'ordre pour ne rien perdre par rapport au PRU net de la position.">⚖️ Revendre en neutre : quel prix saisir ?</button>`;
  if(T==="Arbitrage"){const dst=[SMNEW,...all.filter(n=>n!==SME.f1)];if(!dst.includes(SME.f2))SME.f2=dst[0];
-  h+=`<label>Fonds acheté</label><select data-sm="f2">${dst.map(n=>op(n,n===SMNEW?SMNEW:sh(n),SME.f2)).join("")}</select>`;
+  h+=xStep(2,"Achat","#1d4ed8","Fonds acquis")+`<label>Fonds acheté</label><select data-sm="f2">${dst.map(n=>op(n,n===SMNEW?SMNEW:sh(n),SME.f2)).join("")}</select>`;
   if(SME.f2===SMNEW)h+=`<label>Nom de la valeur achetée</label><input type="text" data-sm="nn2" autocomplete="off" value="${esc(SME.nn2)}" placeholder="Nom du fonds">`;
-  h+=`<label>Prix par part (€) — fonds acheté</label><input type="text" inputmode="decimal" data-sm="px2" autocomplete="off" value="${esc(SME.px2)}" placeholder="0,0000">`}
- h+=`<div class="sx-ft">Saisie par</div><div class="sx-rad">${[["montant","Montant (€)"],["parts","Nombre de parts"]].map(x=>`<label><input type="radio" name="smS" value="${x[0]}" data-sm="sa"${SME.sa===x[0]?" checked":""}>${x[1]}</label>`).join("")}</div>`;
- h+=SME.sa==="montant"?`<label>Montant (€)</label><input type="text" inputmode="decimal" data-sm="mt" autocomplete="off" value="${esc(SME.mt)}" placeholder="0,00">`:`<label>Nombre de parts</label><input type="text" inputmode="decimal" data-sm="qt" autocomplete="off" value="${esc(SME.qt)}" placeholder="0">`;
+  h+=`<div class="ft">Prix d'achat par part (€)</div>`+inp("px2",SME.px2,"0,0000")}
  $("#smIn").innerHTML=h}
-function smOut(){const el=$("#smOut");if(SME.empty){el.innerHTML="";return}
- const P=posEp(),T=SME.type,isN=SME.f1===SMNEW,nm1=isN?(SME.nn.trim()||"Nouvelle valeur"):SME.f1,r1=isN?null:smRow(P,SME.f1),p=pn(SME.px);
- let q,m;if(SME.sa==="montant"){m=pn(SME.mt);q=p>0?m/p:NaN}else{q=pn(SME.qt);m=q*p}
- const ph=t=>`<div class="ovnote" style="margin-top:14px;text-align:center">🧪 ${t}</div>`;
- if(!(p>0)||!(q>0)||!(m>0))return el.innerHTML=ph("Renseigne un prix et un montant (ou un nombre de parts) pour lancer la simulation");
- const tot=P.tot,pc=v=>fN(v)+" %",dE=d=>d>.005?["▲ +"+fN(d)+" €","#16a34a"]:d<-.005?["▼ "+fN(d)+" €","#dc2626"]:["▬ 0,00 €","#64748b"],
-  dQ=d=>d>1e-6?["▲ +"+pQ(d),"#16a34a"]:d<-1e-6?["▼ -"+pQ(-d),"#dc2626"]:["▬ 0","#64748b"],dP=d=>d>.005?["▲ +"+fN(d)+" pt","#16a34a"]:d<-.005?["▼ "+fN(d)+" pt","#dc2626"]:["▬ 0,00 pt","#64748b"],
-  BA=items=>items.map(([l,a,b,d,c])=>`<div class="sx-r" style="--c:${c}"><div class="top"><span>${l}</span><b>${d}</b></div><div class="vals"><div><small>Avant</small>${a}</div><i>→</i><div><small>Après</small>${b}</div></div></div>`).join(""),
-  GR=items=>`<div class="sx-g">${items.map(([k,v,c])=>`<div style="--c:${c}"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("")}</div>`;
- /* effet d'un achat de dq parts à un prix px sur un fonds (ligne r, ou nouvelle valeur) */
+function smOut0(){const el=$("#smOut");SME.go=null;if(SME.empty){el.innerHTML="";return}
+ const P=posEp(),T=SME.type,isN=SME.f1===SMNEW,nm1=isN?(SME.nn.trim()||"Nouvelle valeur"):SME.f1,r1=isN?null:smRow(P,SME.f1);let p=pn(SME.px),q,m;if(SME.sa==="montant"){m=pn(SME.mt);q=p>0?m/p:NaN}else{q=pn(SME.qt);m=q*p}
+ const pru0=r1&&r1.qte>1e-4&&r1.cout>0?r1.cout/r1.qte:0,HR='<hr class="sh">';
+ /* revente neutre : remplace l'ordre de vente (prix = PRU net arrondi au 1/10000 supérieur) */
+ let nzn=false;if(T==="Vente"&&SME.neu&&r1&&pru0>0){const pnn=Math.ceil(Number((pru0*1e4).toFixed(6)))/1e4,qq=SME.sa==="montant"?pn(SME.mt)/pnn:pn(SME.qt);if(qq>0){q=Math.min(qq,r1.qte);p=pnn;m=q*p;nzn=true}}
+ const neutBlk=n0=>{const cours=r1.cours>0?r1.cours:0,ec=cours>0?(p/cours-1)*100:0,ecT=(ec>.005?"+":"")+fN(ec)+" %",col=ec<=0?SG:"#d97706";
+  return xStep(n0,"Revente neutre","#0891b2")+xTicket("À saisir pour revendre en neutre",pQ(q),pPx(p),"#0891b2")+xDuo([["PRU net",pPx(pru0),"coût d'achat par part",false,"#0891b2"],["Cours actuel",cours>0?pPx(cours):"–","",false,SY],["Écart avec le cours",ecT,ec<=0?"déjà en gain":"hausse à attendre",true,col]])};
+ if(!(p>0)||!(q>0)||!(m>0))return el.innerHTML=HR+xPh("🧪","Renseignez un prix et un montant (ou un nombre de parts) pour lancer la simulation");
+ const gE=v=>Math.abs(v)<.005?"0,00 €":(v>0?"+":"")+fN(v)+" €",tot=P.tot,pc=v=>fN(v)+" %",dE=d=>d>.005?["▲ +"+fN(d)+" €",SG]:d<-.005?["▼ "+fN(d)+" €",SR]:["▬ 0,00 €",SY],
+  dQ=d=>d>1e-6?["▲ +"+pQ(d),SG]:d<-1e-6?["▼ -"+pQ(-d),SR]:["▬ 0",SY],dP=d=>d>.005?["▲ +"+fN(d)+" pt",SG]:d<-.005?["▼ "+fN(d)+" pt",SR]:["▬ 0,00 pt",SY];
  const buy=(r,name,dq,px,dm,totBefore,totAfter)=>{const q0=r?Math.max(r.qte,0):0,c0=r?Math.max(r.cout,0):0,v0=r?r.val:0,vp=r&&r.qte>1e-4&&r.val>0?r.val/r.qte:px,q1=q0+dq,c1=c0+dm,v1=q1*vp,pru0=q0>1e-4?c0/q0:NaN,pru1=q1>0?c1/q1:NaN,w0=totBefore>0?v0/totBefore*100:0,w1=totAfter>0?v1/totAfter*100:0,
    it=[["Parts détenues",pQ(q0),pQ(q1),...dQ(q1-q0)],["Valeur de la position",oGE(v0),oGE(v1),...dE(v1-v0)],["Poids dans l'épargne salariale",pc(w0),pc(w1),...dP(w1-w0)]];
-  if(q0>1e-4&&r&&r.ok)it.splice(1,0,["PRU net",pPx(pru0),pPx(pru1),...dE(pru1-pru0).map((x,i)=>i?x:x.replace(/ €$/," €"))]);
-  else it.splice(1,0,["PRU net","—",pPx(pru1),"nouveau","#64748b"]);
-  return`<div class="sx-t">${esc(supNm(name))}</div>`+BA(it)};
+  if(q0>1e-4&&r&&r.ok)it.splice(1,0,["PRU net",pPx(pru0),pPx(pru1),...dE(pru1-pru0)]);
+  else it.splice(1,0,["PRU net","—",pPx(pru1),"nouveau",SY]);
+  return xT(name)+xBA(it)};
  const sell=(r,dq,px,dm,totBefore,totAfter)=>{const q0=r.qte,c0=r.cout,v0=r.val,vp=q0>1e-4&&v0>0?v0/q0:px,pru=q0>1e-4?c0/q0:0,q1=q0-dq,v1=q1*vp,g=dm-dq*pru,cr=dq*pru,w0=totBefore>0?v0/totBefore*100:0,w1=totAfter>0?v1/totAfter*100:0,
    it=[["Parts détenues",pQ(q0),pQ(q1),...dQ(q1-q0)],["Valeur de la position",oGE(v0),oGE(v1),...dE(v1-v0)],["Poids dans l'épargne salariale",pc(w0),pc(w1),...dP(w1-w0)]];
-  if(r.ok){const l0=v0-c0,l1=q1*(vp-pru);it.push(["Gain latent",pEA(l0),pEA(l1),...dE(l1-l0)]);it.push(["Gain réalisé cumulé",pEA(r.real),pEA(r.real+g),...dE(g)])}
-  return{g,cr,html:`<div class="sx-t">${esc(supNm(r.nom))}</div>`+BA(it)}};
- let h="",go=null;
+  if(r.ok){const l0=v0-c0,l1=q1*(vp-pru);it.push(["Gain latent",gE(l0),gE(l1),...dE(l1-l0)]);it.push(["Gain réalisé cumulé",gE(r.real),gE(r.real+g),...dE(g)])}
+  return{g,cr,html:xT(r.nom)+xBA(it)}};
+ const pvDuo=(s,r,mt,q0)=>{const gp=s.cr>0?s.g/s.cr*100:NaN,c=s.g>=0?SG:SR;return r.ok?xDuo([["Plus-value réalisée",(s.g>=0?"+":"")+fN(s.g)+" €","sur cette vente",true,c],["Performance",isFinite(gp)?(gp>.005?"▲":gp<-.005?"▼":"▬")+" "+(gp>=0?"+":"")+fN(gp)+" %":"N/A","sur le coût d'achat des titres vendus",false,c]]):xDuo([["Montant récupéré",oGE(mt),"",true,"#0284c7"],["Parts vendues",pQ(q0),"",false,"#7c3aed"]])};
+ let h=HR,go=null;
  if(T==="Achat"){const dv=q*(r1&&r1.qte>1e-4&&r1.val>0?r1.val/r1.qte:p);
-  h+=GR([["Montant investi",oGE(m),"#0284c7"],["Parts achetées",pQ(q),"#7c3aed"]])+buy(r1,nm1,q,p,m,tot,tot+dv);
+  h+=xStep(2,"Ordre d'achat","#1d4ed8")+xTicket("À saisir dans l'ordre d'achat",pQ(q),pPx(p),"#1d4ed8")+xDuo([["Total payé",oGE(m),"aucun frais",true,"#d97706"],["Prix par part",pPx(p),"",false,"#0891b2"]])+xEc(p,r1?r1.cours:0,true)
+   +xStep(3,"Impact sur l'épargne salariale","#0f766e")+buy(r1,nm1,q,p,m,tot,tot+dv);
   go={kind:"achat",fond:isN?SME.nn.trim():SME.f1,qte:Math.round(q*1e4)/1e4,prix:p}}
- else if(!r1)return el.innerHTML=ph("Choisis un fonds détenu en portefeuille");
- else{if(q>r1.qte+1e-6)return el.innerHTML=`<div class="ovnote" style="margin-top:14px">⚠️ Cette vente (${pQ(q)} parts) dépasse les parts détenues (${pQ(r1.qte)}).</div>`;
+ else if(!r1)return el.innerHTML=xPh("🧪","Choisissez un fonds détenu en portefeuille");
+ else{if(q>r1.qte+1e-6)return el.innerHTML=`<div class="err">⚠️ Cette vente (${pQ(q)} parts) dépasse les parts détenues (${pQ(r1.qte)}).</div>`;
   const vp=r1.qte>1e-4&&r1.val>0?r1.val/r1.qte:p,dv=q*vp;
-  if(T==="Vente"){const s=sell(r1,q,p,m,tot,tot-dv),gp=s.cr>0?s.g/s.cr*100:NaN;
-   h+=(r1.ok?GR([["Montant récupéré",oGE(m),"#0284c7"],["Plus-value actée",pEA(s.g)+(isFinite(gp)?" ("+pPf(gp).replace(/^[▲▼▬]\s?/,"")+")":""),s.g>=0?"#16a34a":"#dc2626"]]):GR([["Montant récupéré",oGE(m),"#0284c7"],["Parts vendues",pQ(q),"#7c3aed"]]))+s.html;
-   if(!r1.ok)h+=`<div class="ovnote" style="margin-top:10px">ℹ Historique incomplet pour ce fonds : la plus-value actée n'est pas calculée.</div>`;
+  if(T==="Vente"){const s=sell(r1,q,p,m,tot,tot-dv),n=3;
+   h+=(nzn?neutBlk(2):xStep(2,"Ordre de vente","#7c3aed")+xTicket("À saisir dans l'ordre de vente",pQ(q),pPx(p),"#7c3aed")+xDuo([["Total perçu",oGE(m),"aucun frais",true,SG],["Prix par part",pPx(p),"",false,"#0891b2"]])+xEc(p,r1.cours,false))
+    +xStep(n,"Impact sur l'épargne salariale","#0f766e")+pvDuo(s,r1,m,q)+s.html;
+   if(!r1.ok)h+=`<div class="info">ℹ Historique incomplet pour ce fonds : la plus-value actée n'est pas calculée.</div>`;
    go={kind:"vente",fond:r1.nom,qte:Math.round(q*1e4)/1e4,prix:p}}
   else{const isN2=SME.f2===SMNEW,r2=isN2?null:smRow(P,SME.f2),nm2=isN2?(SME.nn2.trim()||"Nouvelle valeur"):SME.f2,p2=pn(SME.px2);
-   if(!(p2>0))return el.innerHTML=ph("Renseigne le prix par part du fonds acheté");
-   const q2=m/p2,vp2=r2&&r2.qte>1e-4&&r2.val>0?r2.val/r2.qte:p2,dv2=q2*vp2,s=sell(r1,q,p,m,tot,tot-dv+dv2),gp=s.cr>0?s.g/s.cr*100:NaN;
-   h+=GR([["Montant arbitré",oGE(m),"#0284c7"],r1.ok?["Plus-value actée",pEA(s.g)+(isFinite(gp)?" ("+pPf(gp).replace(/^[▲▼▬]\s?/,"")+")":""),s.g>=0?"#16a34a":"#dc2626"]:["Parts achetées",pQ(q2),"#7c3aed"]])+`<div class="sx-t" style="color:#dc2626">📤 Vente</div>`+s.html+`<div class="sx-t" style="color:#16a34a">🛒 Achat de ${pQ(q2)} parts</div>`+buy(r2,nm2,q2,p2,m,tot,tot-dv+dv2).replace(/^<div class="sx-t">.*?<\/div>/,`<div class="sx-t">${esc(supNm(nm2))}</div>`)}}
- if(go)h+=`<hr style="border:0;border-top:1px solid var(--line);margin:14px 0"><div class="d">La simulation te semble cohérente ? Transfère-la vers une vraie opération : fonds, parts et prix seront déjà remplis.</div><button type="button" id="smGo" style="width:100%;margin-top:8px">📝 Transférer vers une vraie opération</button>`;
- el.innerHTML=h;const b=$("#smGo");if(b)b.onclick=()=>{$("#dlgSm").close();openOpEp(go)}}
+   if(!(p2>0))return el.innerHTML=HR+xPh("🧪","Renseignez le prix par part du fonds acheté");
+   const q2=m/p2,vp2=r2&&r2.qte>1e-4&&r2.val>0?r2.val/r2.qte:p2,dv2=q2*vp2,s=sell(r1,q,p,m,tot,tot-dv+dv2);
+   h+=xStep(3,"Ordre de vente","#7c3aed")+xTicket("À saisir dans l'ordre de vente",pQ(q),pPx(p),"#7c3aed")+xEc(p,r1.cours,false)
+    +xStep(4,"Ordre d'achat","#1d4ed8")+xTicket("À saisir dans l'ordre d'achat",pQ(q2),pPx(p2),"#1d4ed8")+xEc(p2,r2?r2.cours:0,true)
+    +xStep(5,"Impact sur l'épargne salariale","#0f766e")+pvDuo(s,r1,m,q)+`<div class="sm-cap" style="margin-top:10px">📤 Vente</div>`+s.html+`<div class="sm-cap" style="margin-top:10px">🛒 Achat de ${pQ(q2)} parts</div>`+buy(r2,nm2,q2,p2,m,tot,tot-dv+dv2);
+   go={kind:"vente",fond:r1.nom,qte:Math.round(q*1e4)/1e4,prix:p}}}
+ if(go)h+=`<hr class="sh"><div class="sm-cap">La simulation vous semble cohérente ? Transférez-la vers une vraie opération de ${go.kind==="achat"?"achat":"vente"} : fonds, parts et prix seront déjà renseignés, il ne restera qu'à saisir la date.</div><button type="button" class="sbtn primary" data-a="transfer">➡️ Transférer vers une vraie opération de ${go.kind==="achat"?"achat":"vente"}</button>`;
+ SME.go=go;el.innerHTML=h}
+function smOut(){smOut0();document.querySelectorAll("#dlgSm [data-req]").forEach(w=>{const i=w.querySelector("input");w.classList.toggle("req",!i.value.trim())})}
 $("#smX").onclick=()=>$("#dlgSm").close();
 $("#dlgSm").addEventListener("input",e=>{const k=e.target.dataset&&e.target.dataset.sm;if(!k||e.target.type==="radio"||e.target.tagName==="SELECT")return;SME[k]=e.target.value;smOut()});
 $("#dlgSm").addEventListener("change",e=>{const k=e.target.dataset&&e.target.dataset.sm;if(!k||!(e.target.type==="radio"||e.target.tagName==="SELECT"))return;
  const old=SME.type;SME[k]=e.target.value;
- if(k==="type"&&old!==SME.type){SME.mt="";SME.qt="";SME.f1=SME.type==="Achat"?(oeData().all[0]||SMNEW):(oeData().held[0]||SMNEW);SME.f2=SMNEW;smDefs()}
- if(k==="f1"){SME.f2=SMNEW;smDefs()}
+ if(k==="type"&&old!==SME.type){SME.mt="";SME.qt="";SME.neu=false;SME.f1=SME.type==="Achat"?(oeData().all[0]||SMNEW):(oeData().held[0]||SMNEW);SME.f2=SMNEW;smDefs()}
+ if(k==="f1"){SME.f2=SMNEW;SME.neu=false;smDefs()}
  if(k==="f2"){const r2=smRow(posEp(),SME.f2);SME.px2=r2?smFmt(r2.cours):""}
  smBuild();smOut()});
+$("#dlgSm").addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)return;
+ if(b.dataset.a==="neu"){SME.neu=!SME.neu;b.classList.toggle("primary",SME.neu);smOut()}
+ else if(b.dataset.a==="transfer"&&SME.go){const g=SME.go;$("#dlgSm").close();openOpEp(g)}});
 const dlgW=$("#dlgW");let wIdx=-1;
 function openRet(i=-1){wIdx=i;$("#frmW").reset();const r=i>=0?D.retraits_epargne[i]:null;$("#wCour").innerHTML=courOpts(r&&r.courtier);
  const emps=[...new Set([...(D.interessement||[]),...(D.retraits_epargne||[])].map(x=>x.employeur).filter(Boolean))];

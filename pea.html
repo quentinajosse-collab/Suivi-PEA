@@ -1652,27 +1652,28 @@ function simIn(){
   $('#sTop').innerHTML=h;SM._ck='';$('#sC').innerHTML='';simOut()}
 
 /* --- Achat / Vente simple --- */
+/* Revente neutre : quantité (plafonnée aux titres détenus) et prix limite (arrondi au 1/10000 supérieur) pour ne rien perdre par rapport au PRU net, frais de vente couverts */
+function simNeu(pos,q,exo,tc){if(!pos||!(q>0)||!(pos.sh>0)||!(pos.pru>0))return null;const qn=Math.min(q,pos.sh),tx=exo?0:tc,cout=r2(qn*pos.pru);if(tx>=1)return{warn:true};
+  let pn=Math.ceil(Number((cout/(1-tx)/qn*10000).toFixed(6)))/10000;for(let i=0;i<500;i++){const m=r2(qn*pn);if(r2(m-r2(m*tx))>=cout-1e-9)break;pn=Math.round((pn+.0001)*1e4)/1e4}return{qn,pn}}
+function simQP(){let q=n2(SM.qte),p=n2(SM.prix);if(SM.type=='Vente'&&SM.neu){const z=simNeu(simPos(),q,SM.exo,SM.rc/100);if(z&&!z.warn){q=z.qn;p=z.pn}}return[q,p]}
 function simAV(){
   const T=SM.type,ach=T=='Achat',pos=simPos(),nom=pos?pos.nom:(ach?'Nouvelle valeur':'');
-  const q=n2(SM.qte),p=n2(SM.prix),tc=SM.rc/100,mb=r2(q*p),exo=SM.exo,elig=ach&&SM.ttf;
+  let q=n2(SM.qte),p=n2(SM.prix);const tc=SM.rc/100,exo=SM.exo,elig=ach&&SM.ttf,nz=!ach&&SM.neu?simNeu(pos,q,exo,tc):null,nzOk=!!(nz&&!nz.warn);if(nzOk){q=nz.qn;p=nz.pn}
+  const mb=r2(q*p);
   const com=exo?0:r2(mb*tc),ttf=elig?r2(mb*SM.rt/100):0,frais=r2(com+ttf),tot=ach?r2(mb+frais):r2(mb-frais);
   const det=[];if(com>0)det.push('commission '+fE(com));else if(exo)det.push('commission exonérée');if(ttf>0)det.push('TTF '+fE(ttf));
   const detS=det.length?det.join(' + '):'aucun frais',net=q>0?tot/q:0;let h='';
-  if(q>0&&p>0){const c=ach?'#1d4ed8':'#7c3aed';
+  if(nz&&nz.warn)h+='<div class="warn">⚠️ Taux de commission de 100% invalide pour le calcul du prix de vente.</div>';
+  if(nzOk&&q>0&&p>0){const cours=pos.px,ec=cours>0?(p/cours-1)*100:0,ecT=(ec>.005?'+':'')+nf(2).format(ec)+' %',col=ec<=0?GRN:'#d97706';
+    h+=sStep(2,'Revente neutre','#0891b2')+sTicket('À saisir pour revendre en neutre',fg(q),fPD(p),'#0891b2')
+      +sDuo([['PRU net',fPD(pos.pru),"coût d'achat par action",false,'#0891b2'],['Cours actuel',fPD(cours),'',false,GRY],['Écart avec le cours',ecT,ec<=0?'déjà en gain':'hausse à attendre',true,col]])}
+  else if(q>0&&p>0){const c=ach?'#1d4ed8':'#7c3aed';
     h+=sStep(2,ach?"Ordre d'achat":"Ordre de vente",c)+sTicket(ach?"À saisir dans l'ordre d'achat":"À saisir dans l'ordre de vente",fg(q),fPD(p),c);
     h+=sDuo([[ach?'Total payé':'Total perçu',fE(tot),ach?'frais inclus':'frais déduits',true,ach?'#d97706':GRN],['Frais',fE(frais),detS,false,GRY],['Prix net / action',fPD(net),ach?'frais compris':'frais déduits',false,'#0891b2']]);
     if(pos&&pos.px>0){const dv=p-pos.px,ev=dv/pos.px*100,z=Math.abs(ev)<=.005,cv=z?GRY:(ev>0)!==ach?GRN:RED;
       h+=sDuo([['Cours actuel',fPD(pos.px),'',false,GRY],['Écart avec le cours',(ev>.005?'+':'')+nf(2).format(ev)+' %',z?'au cours actuel':(dv>0?'+':'-')+fPD(Math.abs(dv))+' par action · '+(ev>0?'au-dessus du cours':'sous le cours'),true,cv]])}}
   h+='<hr class="sh" style="margin:14px 0">';
-  const neutB=n0=>{if(ach||!pos||!SM.neu||!(q>0)||!(pos.sh>0)||!(pos.pru>0))return'';
-    const qn=Math.min(q,pos.sh),tx=exo?0:tc,cout=r2(qn*pos.pru);
-    if(tx>=1)return'<div class="warn">⚠️ Taux de commission de 100% invalide pour le calcul du prix de vente.</div>';
-    let pn=Math.ceil(Number((cout/(1-tx)/qn*10000).toFixed(6)))/10000;
-    for(let i=0;i<500;i++){const m=r2(qn*pn);if(r2(m-r2(m*tx))>=cout-1e-9)break;pn=Math.round((pn+.0001)*1e4)/1e4}
-    const cours=pos.px,ec=cours>0?(pn/cours-1)*100:0,ecT=(ec>.005?'+':'')+nf(2).format(ec)+' %',col=ec<=0?GRN:'#d97706';
-    return sStep(n0,'Revente neutre','#0891b2')+sTicket('À saisir pour revendre en neutre',fg(qn),fPD(pn),'#0891b2')
-      +sDuo([['PRU net',fPD(pos.pru),"coût d'achat par action",false,'#0891b2'],['Cours actuel',fPD(cours),'',false,GRY],['Écart avec le cours',ecT,ec<=0?'déjà en gain':'hausse à attendre',true,col]])};
-  if(!nom||q<=0||p<=0)return h+neutB(2)+ph('🧪','Renseignez une valeur, une quantité et un prix pour lancer la simulation');
+  if(!nom||q<=0||p<=0)return h+ph('🧪','Renseignez une valeur, une quantité et un prix pour lancer la simulation');
   const qA=pos?pos.sh:0,invA=pos?pos.inv:0,pruA=pos?pos.pru:0,vpA=pos?pos.val:0,cashA=R.cash,mop=q*p;let gr=null,cashP,qP,invP,pruP,cost=0;
   if(ach){if(mop+frais>cashA)h+=`<div class="warn">⚠️ Ce montant (${fE(mop+frais)}) dépasse la poche espèces disponible (${fE(cashA)}) — la simulation suppose malgré tout que le versement est disponible.</div>`;
     cashP=cashA-mop-frais;qP=qA+q;invP=invA+mop+frais;pruP=qP>1e-4?invP/qP:0}
@@ -1680,7 +1681,6 @@ function simAV(){
     const qe=Math.min(q,qA);cost=qe*pruA;gr=mop-frais-cost;cashP=cashA+mop-frais;qP=Math.max(0,qA-q);invP=qP*pruA;pruP=pruA}
   const vtA=R.valeur+cashA,vpP=qP*p,vtP=vtA-frais,glA=vpA-invA,glP=vpP-invP,pwA=vtA>0?vpA/vtA*100:0,pwP=vtP>0?vpP/vtP*100:0;
   let n=3;
-  {const nb=neutB(3);if(nb){h+=nb;if(nb.includes('sm-step'))n=4}}
   h+=sStep(n,'Impact sur le portefeuille','#0f766e');
   if(gr!==null){const c=gr>=0?GRN:RED,gp=cost>0?gr/cost*100:0;
     h+=sDuo([['Plus-value réalisée',fE(gr),'sur cette vente',true,c],['Performance',(gp>.005?'▲':gp<-.005?'▼':'▬')+' '+(gp>=0?'+':'')+nf(2).format(gp)+' %',"sur le coût d'achat des titres vendus",false,c]])}
@@ -1793,7 +1793,7 @@ async function simOpen(){
   if(connected()&&!S.cfgOk)await cfgLoad();
   SM.rc=n2(cg('frais_courtier_pct',0.5));SM.rt=n2(cg('taux_ttf_pct',0.4));SM.neu=false;simIn();$('#sim').showModal()}
 function simTransfer(){
-  const ach=SM.type=='Achat',pos=simPos(),q=n2(SM.qte),p=n2(SM.prix),mb=r2(q*p),com=SM.exo?0:r2(mb*SM.rc/100),ttf=ach&&SM.ttf?r2(mb*SM.rt/100):0;
+  const ach=SM.type=='Achat',pos=simPos(),[q,p]=simQP(),mb=r2(q*p),com=SM.exo?0:r2(mb*SM.rc/100),ttf=ach&&SM.ttf?r2(mb*SM.rt/100):0;
   $('#sim').close();openOp(null);
   $('#o_type').value=ach?'ACHAT':'VENTE';opSelFill('x','');fields();
   const valid=ach?S.raw.some(x=>pos&&x.Nom==pos.nom):!!pos;
