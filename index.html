@@ -221,7 +221,10 @@ body.demo-on #demo{background:color-mix(in srgb,#7c3aed 16%,transparent);color:#
 .pf.off .pk{background:transparent}
 .pf.off{opacity:.45;filter:grayscale(.7)}
 .pf:focus-visible{outline:2px solid var(--acc,#0284c7);outline-offset:1px}
-.pfh{margin-top:5px;text-align:center;font-size:.62rem;color:var(--mut);opacity:.8}.pf{display:flex;flex-direction:column;gap:1px;padding:6px 9px;border-radius:12px;border-left:3px solid var(--mut);background:rgba(100,116,139,.09);min-width:0}.pf.up{border-color:var(--up);background:rgba(22,163,74,.10)}.pf.dn{border-color:var(--dn);background:rgba(220,38,38,.09)}.pf .pn{font-size:.66rem;color:var(--mut);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pf b{font-size:.95rem;font-weight:800;line-height:1.2}.pf.up b{color:var(--up)}.pf.dn b{color:var(--dn)}.pf small{font-size:.66rem;color:var(--mut);min-height:.9em}
+.pfh{margin-top:6px;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:.62rem;color:var(--mut)}
+.pfh span{opacity:.8}
+.pfa{font:inherit;font-weight:700;font-size:.66rem;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--mut);cursor:pointer}
+.pfa:hover{color:var(--ink,#0f172a)}.pf{display:flex;flex-direction:column;gap:1px;padding:6px 9px;border-radius:12px;border-left:3px solid var(--mut);background:rgba(100,116,139,.09);min-width:0}.pf.up{border-color:var(--up);background:rgba(22,163,74,.10)}.pf.dn{border-color:var(--dn);background:rgba(220,38,38,.09)}.pf .pn{font-size:.66rem;color:var(--mut);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pf b{font-size:.95rem;font-weight:800;line-height:1.2}.pf.up b{color:var(--up)}.pf.dn b{color:var(--dn)}.pf small{font-size:.66rem;color:var(--mut);min-height:.9em}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap">
@@ -744,9 +747,10 @@ function drawPerfAct(pts,A,D,cf,net_,past,ao,curItems,P,keep){
   const byN={};R.rows.forEach(x=>byN[x.n]=x);const bkI=endIt.find(x=>x[0]==='Comptes bancaires'),
     seq=endIt.map(x=>x[0]).map(n=>byN[n]||(n==='Comptes bancaires'&&!keep&&bkI&&Math.abs(bkI[2])>.5?{n,ic:bkI[1],bal:bkI[2]}:null)).filter(x=>x&&(!keep||keep.includes(x.n))),tl=seq.map(tile),
     nc=tl.length<=3?tl.length:tl.length===4?2:3;
-  el.innerHTML=tl.length?`<div class="pfs">Performance par actif · ${fd(s0)} → ${fd(e0)}</div><div class="pfg" style="--n:${nc}">${tl.join('')}</div><div class="pfh">Coche une tuile pour afficher ou masquer ce compte dans la courbe</div>`:'';
-  if(tl.length){const nms=seq.map(x=>x.n),tg=n=>{const S=HS_;if(S.has(n))S.delete(n);else{if(!nms.some(k=>k!==n&&!S.has(k)))return;S.add(n)}LS.s(HK,[...S]);renderHome()};
-    el.onclick=e=>{const t=e.target.closest('[data-hid]');if(t)tg(t.dataset.hid)};
+  el.innerHTML=tl.length?`<div class="pfs">Performance par actif · ${fd(s0)} → ${fd(e0)}</div><div class="pfg" style="--n:${nc}">${tl.join('')}</div><div class="pfh"><button type="button" class="pfa" data-all="1">${seq.some(x=>HS_.has(x.n))?'Tout afficher':'Tout masquer'}</button><span>Coche une tuile pour afficher ou masquer ce compte dans la courbe</span></div>`:'';
+  if(tl.length){const nms=seq.map(x=>x.n),tg=n=>{const S=HS_;if(S.has(n))S.delete(n);else S.add(n);LS.s(HK,[...S]);renderHome()},
+      all=()=>{const S=HS_;if(nms.some(k=>S.has(k)))nms.forEach(k=>S.delete(k));else nms.forEach(k=>S.add(k));LS.s(HK,[...S]);renderHome()};
+    el.onclick=e=>{if(e.target.closest('[data-all]')){all();return}const t=e.target.closest('[data-hid]');if(t)tg(t.dataset.hid)};
     el.onkeydown=e=>{if(e.key!==' '&&e.key!=='Enter')return;const t=e.target.closest('[data-hid]');if(t){e.preventDefault();tg(t.dataset.hid)}}}}
 const cmpT=(v,st)=>Math.abs(v)<1e4?Math.round(v).toLocaleString('fr-FR')+' €':Math.abs(v)>=1e6&&st>=1e4?cmp(v):(v/1000).toLocaleString('fr-FR',{minimumFractionDigits:st>=1000?0:st>=100?1:st>=10?2:3,maximumFractionDigits:st>=1000?0:st>=100?1:st>=10?2:3})+' k€';
 const cmp=v=>Math.abs(v)>=1e6?(v/1e6).toLocaleString('fr-FR',{maximumFractionDigits:2})+' M€':Math.round(v/1000).toLocaleString('fr-FR')+' k€';
@@ -944,7 +948,7 @@ fb=(()=>{const NC=NCOL,R=[];
     PLCD={rows:R,past:past?frLong(ao):''};if(cur==='plc')drawPlc()}
   LIVEV={PEA:p?p.total:0,CTO:ct?ct.total:0,'Épargne salariale':de.cur};const PIH=past?ST.items:[['PEA','📈',p?p.total:0],['CTO','🏦',ct?ct.total:0],['Crypto','₿',cr?cr.total:0],['Épargne salariale','🎁',de.cur],['Comptes bancaires','🏧',sb],['Livrets','🐖',sl],['Immobilier','🏡',net_?immoNet:immoBrut]],nowH=now_-hidSum(PIH,HIDH);EVPH=pp=>drawPerfAct(pp,A,D,cf,net_,past,ao,PIH);const EP=evoPoints(net_,A,D,cf,nowH);const ff=(f,st)=>evoFine(net_,A,D,cf,nowH,f,st);ff.h=(a,b,u)=>evoHours(net_,A,D,cf,nowH,a,b,u);ff.d=(f,t,m)=>evoDays(net_,A,D,cf,nowH,f,t,m);drawEvo(EP,HIDH.size?null:m=>perfActifs(A,D,cf,m),ff);drawTab(HIDH.size?noHid(()=>evoPoints(net_,A,D,cf,now_)):EP);
   {const PI=past?ST.items:[['PEA','📈',p?p.total:0],['CTO','🏦',ct?ct.total:0],['Crypto','₿',cr?cr.total:0],['Épargne salariale','🎁',de.cur],['Comptes bancaires','🏧',sb],['Livrets','🐖',sl],['Immobilier','🏡',net_?immoNet:immoBrut]],plNow=past?ST.items.filter(x=>PLN.includes(x[0])).reduce((t,x)=>t+x[2],0):plS,plNowH=plNow-hidSum(PI,HIDP,PLN),EPL=plw(evoPoints)(net_,A,D,cf,plNowH),
-    fp=(f,st)=>plw(evoFine)(net_,A,D,cf,plNowH,f,st);fp.h=(a,b,u)=>plw(evoHours)(net_,A,D,cf,plNowH,f,t,m);fp.d=(f,t,m)=>plw(evoDays)(net_,A,D,cf,plNowH,f,t,m);
+    fp=(f,st)=>plw(evoFine)(net_,A,D,cf,plNowH,f,st);fp.h=(a,b,u)=>plw(evoHours)(net_,A,D,cf,plNowH,a,b,u);fp.d=(f,t,m)=>plw(evoDays)(net_,A,D,cf,plNowH,f,t,m);
     drawEvo(EPL,null,fp,{el:'#plev',p:'pl',title:'📈 Évolution des placements',ph:(pp,P)=>drawPerfAct(pp,A,D,cf,net_,past,ao,PI,P,PLN)});
     drawTab(HIDP.size?noHid(()=>plw(evoPoints)(net_,A,D,cf,plNow)):EPL,{el:'#pltab',tw:'pltbw',title:'🗓️ Récapitulatif des placements',nofd:true});
     $('#pltot').innerHTML=heroNum(plNow);$('#pltotsub').textContent=past?'Placements au '+frLong(ao):'';const pa=$('#plasof');pa.value=ao;pa.max=tI;$('#pldate').textContent=$('#date').textContent}
