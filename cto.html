@@ -187,6 +187,7 @@ button{border-radius:10px;font-weight:600;transition:all .15s ease-in-out}
 .sbox>p{margin:0}
 .ocols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
 .ocols label{display:block}
+.osg{display:flex;gap:4px;padding:4px;border-radius:999px;background:#eef2f7;margin-bottom:2px}.osg button{all:unset;cursor:pointer;flex:1;text-align:center;padding:8px 6px;border-radius:999px;font-size:.8rem;font-weight:700;color:#64748b;transition:background .2s,color .2s}.osg button.on{background:#0284c7;color:#fff;box-shadow:0 3px 8px #0284c744}
 .nin{display:flex;align-items:stretch;background:#f0f2f6;border:1px solid transparent;border-radius:8px;overflow:hidden;height:40px}
 .nin:focus-within,.din:focus-within{border-color:#ff4b4b}
 .nin input{flex:1;min-width:0;background:transparent;border:0;border-radius:0;padding:0 .75rem;font-size:1rem;color:#31333f}
@@ -543,7 +544,7 @@ function mkTx(){const N=[];S.raw.forEach((o,i)=>{const n=norm(o,i);if(n.type&&!i
 /* Bourse ouverte ? (d'après les cours du script Google : état du marché ou plage de séance) */
 function mktOpen(P,at){if(!at||Date.now()-at>20*6e4)return null;const n=Date.now()/1e3;let known=false,open=false;for(const k in P){const q=P[k];if(!q||q.p==null)continue;if(q.ms){known=true;if(q.ms==='REGULAR')open=true}else if(q.ps&&q.pe){known=true;if(n>=q.ps&&n<=q.pe)open=true}}return known?open:null}
 function mktTraded(P,at){if(!at||Date.now()-at>20*6e4)return null;const sod=new Date().setHours(0,0,0,0)/1e3;let known=false,tr=false;for(const k in P){const q=P[k];if(!q||q.p==null)continue;const t=q.t||q.ps;if(t){known=true;if(t>=sod)tr=true}}return known?tr:null}
-function rebuild(){S.tx=mkTx();R=compute(S.tx,S.prices);if(!ALL)try{localStorage.setItem(CRY?'hub_crypto':'hub_'+ACC,JSON.stringify({total:R.total,valeur:R.valeur,cash:R.cash,apports:R.apports,apportsB:R.apportsB,gain:R.gain,day:R.day,pos:R.pos.filter(p=>p.open&&p.val>0).map(p=>({n:p.nom,t:p.tk,v:Math.round(p.val*100)/100})),acc:ACC,cry:CRY?0:(S.raw.some(isCry)?1:0),mo:CRY?true:mktOpen(S.prices,LS.g(AX+'_pricesAt')),mt:CRY?true:mktTraded(S.prices,LS.g(AX+'_pricesAt')),t:Date.now()}))}catch(e){}}
+function rebuild(){S.tx=mkTx();R=compute(S.tx,S.prices);if(!ALL)try{localStorage.setItem(CRY?'hub_crypto':'hub_'+ACC,JSON.stringify({total:R.total,valeur:R.valeur,cash:R.cash,apports:R.apports,apportsB:R.apportsB,gain:R.gain,day:R.day,pos:R.pos.filter(p=>p.open&&p.val>0).map(p=>({n:p.nom,t:p.tk,v:Math.round(p.val*100)/100,q:+(+p.sh).toFixed(6),u:+(+p.pru||0).toFixed(4),x:+(+p.px||0).toFixed(6),c:+(+p.pc||0).toFixed(6),l:p.live?1:0,d:Math.round((p.live&&p.pc?p.day:0)*100)/100})),acc:ACC,cry:CRY?0:(S.raw.some(isCry)?1:0),mo:CRY?true:mktOpen(S.prices,LS.g(AX+'_pricesAt')),mt:CRY?true:mktTraded(S.prices,LS.g(AX+'_pricesAt')),t:Date.now()}))}catch(e){}}
 const rawOf=id=>{let raw=LS.g(id+'_raw');if(!raw){const t=LS.g(id+'_csv');raw=t?parseCSV(t).map(toRaw):[]}return raw};
 function load(){S.raw=ALL?CTOS.flatMap(c=>rawOf(c.id).map(r=>Object.defineProperty(r,'_acc',{value:c.id,configurable:true}))):rawOf(ACC);rebuild()}
 const st=m=>{$('#st').textContent=m||''};
@@ -1004,24 +1005,6 @@ function ovX(v){
   const pl=inv>0?pnl/inv*100:0,pa=R.soldCost>0.005?real/R.soldCost*100:null,pd=base>0?dv/base*100:null,pf=tg>0?fees/tg*100:null;
   const dan=ans>=.25?dv/ans:dv,rc=val>0?uP(dan/val*100):'N/A',rk=inv>0?uP(dan/inv*100):'N/A',dam=ans>=.25?dv/ans:null;
   function uP(x){return x.toFixed(2).replace('.',',')+' %'}
-  const T=Math.round(cg('yearly_target',10000)),fin=cg('objectif_fin',new Date().getFullYear()+'-12-31'),pfo=Number(cg('objectif_perf',7)),v0=tot;
-  const days=Math.floor((new Date(fin+'T00:00:00')-new Date(dstr(new Date())+'T00:00:00'))/864e5),prog=Math.max(0,Math.min(T>0?v0/T*100:0,100));
-  let body='';
-  const oc=(l,x,col,big)=>`<div class="ocard" style="background:${col}14;border:1px solid ${col}55"><div class="ol" style="font-size:min(${big?'.74rem':'.68rem'},${big?'2.9vw':'2.6vw'})">${l}</div><div class="ov" style="font-size:min(${big?'1.3rem':'1.1rem'},${big?'5vw':'4vw'});color:${col}">${x}</div></div>`;
-  if(!(T>0))body='<div class="info">Renseignez une valeur visée supérieure à 0.</div>';
-  else if(!(days>=15))body='<div class="info">La date de fin est trop proche (ou dépassée) pour calculer un apport mensuel.</div>';
-  else{const n=days/30.4375,rm=Math.pow(1+pfo/100,1/12)-1,g=Math.pow(1+rm,n),sans=v0*g,mq=T-sans,pmt=mq<=0?0:Math.abs(rm)<1e-9?mq/n:mq*rm/(g-1);
-    let col,ban,grad;
-    if(pmt<=0){col='#15803d';ban='🎉 Objectif atteint sans nouvel apport';grad='linear-gradient(90deg, #15803d, #22c55e)'}
-    else{const ef=pmt/T*100;
-      if(ef<=.5){col='#16a34a';ban='🌊 Effort léger';grad='linear-gradient(90deg, #16a34a, #4ade80)'}
-      else if(ef<=1.5){col='#4d7c0f';ban='🚀 Effort raisonnable';grad='linear-gradient(90deg, #65a30d, #a3e635)'}
-      else if(ef<=3){col='#d97706';ban='⚡ Effort soutenu';grad='linear-gradient(90deg, #f59e0b, #fbbf24)'}
-      else{col='#dc2626';ban='🔥 Effort important';grad='linear-gradient(90deg, #dc2626, #f87171)'}}
-    const pb=`<div style="background:#e2e8f0;border-radius:999px;height:34px;overflow:hidden;position:relative;box-shadow:inset 0 2px 5px rgba(0,0,0,.10)"><div style="width:${prog}%;height:100%;background:${grad};border-radius:999px;transition:width .6s ease-in-out;position:relative;box-shadow:0 0 14px ${col}66"><div style="position:absolute;inset:0;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.40) 0%,rgba(255,255,255,.05) 45%,rgba(255,255,255,0) 60%)"></div></div><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 8px;text-align:center;font-size:.88rem;font-weight:800;color:#0f172a;text-shadow:0 1px 3px rgba(255,255,255,.75)">${nf(1).format(prog)} % de l'objectif</div></div>`;
-    body=pb+`<div style="display:grid;gap:6px;margin-top:8px;grid-template-columns:repeat(2,minmax(0,1fr))">${oc('Apport mensuel nécessaire',oGE(pmt),col,1)}${oc("Niveau d'effort",ban,col,1)}</div>`
-      +`<div style="display:grid;gap:6px;margin-top:8px;grid-template-columns:repeat(3,minmax(0,1fr))">${oc('Actuel',oGE(v0),'#0284c7')}${oc('Total à verser',oGE(pmt*n),'#4f46e5')}${oc('Sans nouvel apport',oGE(sans),'#64748b')}</div><div style="height:22px"></div>`}
-  const num=(id,lab,val,step,min,max)=>`<div><label>${lab}</label><div class="nin"><input type="number" inputmode="decimal" data-cfg="${id}" value="${val}" step="${step}" min="${min}"${max!=null?` max="${max}"`:''}><button type="button" data-step="-${step}" aria-label="Diminuer">−</button><button type="button" data-step="${step}" aria-label="Augmenter">+</button></div></div>`;
   const apb=S.tx.filter(t=>(CRY||!t.virt)&&t.type=='APPORT').reduce((s,t)=>s+t.q,0),cash=R.cash,sp=Math.max(0,val)+Math.max(0,cash),pv=sp>0?Math.max(0,val)/sp*100:0;
   v.innerHTML=`<details class="exp" open><summary>📊 Vue d'ensemble du Portefeuille</summary><div class="in"><div class="ov2">
     <div class="ov2-top">
@@ -1037,10 +1020,7 @@ function ovX(v){
     <div class="ov2-rows">${ovRow('Performance depuis le début',oPT(pg),oDE(tg),0,ovSign(pg))}${ovRow('Performance Annuelle Moyenne',pam!=null?oPT(pam):'N/A',gam!=null?oDE(gam):null,0,pam!=null?ovSign(pam):'')}${ovRow('Drawdown Maximum',H&&H.dd!=null?oPT(Math.min(H.dd,0)):'N/A',H&&H.cur!=null?H.cur.toFixed(2).replace('.',',')+'%':null,0,H&&H.dd<0?'r':'')}</div>
     <h4>🏷️ Plus-values, Dividendes & Frais</h4>
     <div class="ov2-rows">${ovRow('Plus-Value Latente',oGE(pnl),oDP(pl),0,ovSign(pnl))}${ovRow('Plus-Value Actée',oGE(real),pa!=null?oDP(pa):null,0,ovSign(real))}${ovRow('Dividendes Reçus',oGE(dv),pd!=null?oDP(pd):null)}${it>0?ovRow('Intérêts Reçus',oGE(it),base>0?oDP(it/base*100):null):''}${ovRow('Frais Totaux',oGE(fees),pf!=null?pf.toFixed(2).replace('.',',')+'%':null,1)}${ovRow('Rendement sur cours',rc,dam!=null?oDE(dam):null)}${ovRow('Rendement sur coût',rk,dam!=null?oDE(dam):null)}</div>
-  </div></div></details>
-  <details class="exp" open><summary>🎯 Objectif</summary><div class="in">
-    <div class="sbox"><div class="ocols">${num('yearly_target','Valeur visée (€)',T,1,0)}<div><label>Date de fin</label><div class="din"><input type="date" data-cfg="objectif_fin" value="${fin}" min="2000-01-01" max="2100-12-31"></div></div>${num('objectif_perf','Perf / an (%)',pfo.toFixed(1),.5,-50,100)}</div></div>
-    ${body}</div></details>`;
+  </div></div></details>`;
   if(!H)setTimeout(ensureHist,0);
   if(!S.cfgOk)setTimeout(cfgLoad,0)}
 
@@ -2132,6 +2112,45 @@ function chartSim(n,verses,interets){
       plugins:{legend:{display:false},tooltip:extTip(i=>`<b>${cats[i]}</b><br><span style="color:#a5b4fc;">●</span> <span style="color:#a5b4fc;">Versements cumulés : <b>${pEur(verses[i])}</b></span><br><span style="color:#6ee7b7;">●</span> <span style="color:#6ee7b7;">Intérêts cumulés : <b>${pEur(Math.max(interets[i],0))}</b></span>`)},
       scales:{x:{grid:{display:false},ticks:{autoSkip:false,maxRotation:0,minRotation:0,font:{size:10},callback:(v,i)=>tk.has(i)?cats[i]:''}},
         y:{stacked:true,beginAtZero:true,grid:{color:'#e2e8f0',borderDash:[1,3]},border:{display:false},ticks:{maxTicksLimit:5,callback:v=>siFmt(v)+' €'}}}}})}
+function objX(){
+  const tot=R.total;
+  const T=Math.round(cg('yearly_target',10000)),fin=cg('objectif_fin',new Date().getFullYear()+'-12-31'),pfo=Number(cg('objectif_perf',7)),v0=tot;
+  const days=Math.floor((new Date(fin+'T00:00:00')-new Date(dstr(new Date())+'T00:00:00'))/864e5),prog=Math.max(0,Math.min(T>0?v0/T*100:0,100));
+  let body='';
+  const oc=(l,x,col,big)=>`<div class="ocard" style="background:${col}14;border:1px solid ${col}55"><div class="ol" style="font-size:min(${big?'.74rem':'.68rem'},${big?'2.9vw':'2.6vw'})">${l}</div><div class="ov" style="font-size:min(${big?'1.3rem':'1.1rem'},${big?'5vw':'4vw'});color:${col}">${x}</div></div>`;
+  if(!(T>0))body='<div class="info">Renseignez une valeur visée supérieure à 0.</div>';
+  else if(!(days>=15))body='<div class="info">La date de fin est trop proche (ou dépassée) pour calculer un apport mensuel.</div>';
+  else{const n=days/30.4375,rm=Math.pow(1+pfo/100,1/12)-1,g=Math.pow(1+rm,n),sans=v0*g,mq=T-sans,pmt=mq<=0?0:Math.abs(rm)<1e-9?mq/n:mq*rm/(g-1);
+    let col,ban,grad;
+    if(pmt<=0){col='#15803d';ban='🎉 Objectif atteint sans nouvel apport';grad='linear-gradient(90deg, #15803d, #22c55e)'}
+    else{const ef=pmt/T*100;
+      if(ef<=.5){col='#16a34a';ban='🌊 Effort léger';grad='linear-gradient(90deg, #16a34a, #4ade80)'}
+      else if(ef<=1.5){col='#4d7c0f';ban='🚀 Effort raisonnable';grad='linear-gradient(90deg, #65a30d, #a3e635)'}
+      else if(ef<=3){col='#d97706';ban='⚡ Effort soutenu';grad='linear-gradient(90deg, #f59e0b, #fbbf24)'}
+      else{col='#dc2626';ban='🔥 Effort important';grad='linear-gradient(90deg, #dc2626, #f87171)'}}
+    const pb=`<div style="background:#e2e8f0;border-radius:999px;height:34px;overflow:hidden;position:relative;box-shadow:inset 0 2px 5px rgba(0,0,0,.10)"><div style="width:${prog}%;height:100%;background:${grad};border-radius:999px;transition:width .6s ease-in-out;position:relative;box-shadow:0 0 14px ${col}66"><div style="position:absolute;inset:0;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.40) 0%,rgba(255,255,255,.05) 45%,rgba(255,255,255,0) 60%)"></div></div><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 8px;text-align:center;font-size:.88rem;font-weight:800;color:#0f172a;text-shadow:0 1px 3px rgba(255,255,255,.75)">${nf(1).format(prog)} % de l'objectif</div></div>`;
+    body=pb+`<div style="display:grid;gap:6px;margin-top:8px;grid-template-columns:repeat(2,minmax(0,1fr))">${oc('Apport mensuel nécessaire',oGE(pmt),col,1)}${oc("Niveau d'effort",ban,col,1)}</div>`
+      +`<div style="display:grid;gap:6px;margin-top:8px;grid-template-columns:repeat(3,minmax(0,1fr))">${oc('Actuel',oGE(v0),'#0284c7')}${oc('Total à verser',oGE(pmt*n),'#4f46e5')}${oc('Sans nouvel apport',oGE(sans),'#64748b')}</div><div style="height:22px"></div>`}
+  const num=(id,lab,val,step,min,max)=>`<div><label>${lab}</label><div class="nin"><input type="number" inputmode="decimal" data-cfg="${id}" value="${val}" step="${step}" min="${min}"${max!=null?` max="${max}"`:''}><button type="button" data-step="-${step}" aria-label="Diminuer">−</button><button type="button" data-step="${step}" aria-label="Augmenter">+</button></div></div>`;
+
+  const md=cg('objectif_mode','valeur'),ap=R.apports,Ta=Math.round(cg('objectif_apport',Math.max(10000,Math.ceil((ap+1000)/1000)*1000)));
+  const dtf=`<div><label>Date de fin</label><div class="din"><input type="date" data-cfg="objectif_fin" value="${fin}" min="2000-01-01" max="2100-12-31"></div></div>`;
+  let fields;
+  if(md=='apport'){
+    const pbar=(p,grad,col,t)=>`<div style="background:#e2e8f0;border-radius:999px;height:34px;overflow:hidden;position:relative;box-shadow:inset 0 2px 5px rgba(0,0,0,.10)"><div style="width:${p}%;height:100%;background:${grad};border-radius:999px;transition:width .6s ease-in-out;position:relative;box-shadow:0 0 14px ${col}66"><div style="position:absolute;inset:0;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.40) 0%,rgba(255,255,255,.05) 45%,rgba(255,255,255,0) 60%)"></div></div><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 8px;text-align:center;font-size:.88rem;font-weight:800;color:#0f172a;text-shadow:0 1px 3px rgba(255,255,255,.75)">${t}</div></div>`;
+    const pa=Math.max(0,Math.min(Ta>0?ap/Ta*100:0,100)),rest=Ta-ap,nn=days/30.4375,G={g:'linear-gradient(90deg, #16a34a, #4ade80)',l:'linear-gradient(90deg, #65a30d, #a3e635)',o:'linear-gradient(90deg, #f59e0b, #fbbf24)',r:'linear-gradient(90deg, #dc2626, #f87171)',b:'linear-gradient(90deg, #0284c7, #38bdf8)'};
+    if(!(Ta>0))body='<div class="info">Renseignez un total d’apports supérieur à 0.</div>';
+    else if(rest<=0)body=pbar(100,G.g,'#15803d',nf(1).format(pa)+' % de l’objectif')+`<div style="display:grid;gap:6px;margin-top:8px;grid-template-columns:repeat(2,minmax(0,1fr))">${oc('Objectif',"🎉 Atteint",'#15803d',1)}${oc('Dépassement',oGE(-rest),'#15803d',1)}</div><div style="display:grid;gap:6px;margin-top:8px;grid-template-columns:repeat(2,minmax(0,1fr))">${oc('Apports actuels',oGE(ap),'#0284c7')}${oc('Apports visés',oGE(Ta),'#64748b')}</div><div style="height:22px"></div>`;
+    else if(!(days>=15))body='<div class="info">La date de fin est trop proche (ou dépassée) pour calculer un apport mensuel.</div>';
+    else{const pmt=rest/nn,moy=Math.max(0,simMoy()),r=moy>0?pmt/moy:null;
+      const [ban,col,gr]=r==null?['📆 Pas d’historique d’apports','#0284c7',G.b]:r<=1.05?['🌊 Dans ton rythme habituel','#16a34a',G.g]:r<=1.5?['🚀 Un cran au-dessus','#4d7c0f',G.l]:r<=3?['⚡ Effort soutenu','#d97706',G.o]:['🔥 Effort important','#dc2626',G.r];
+      body=pbar(pa,gr,col,nf(1).format(pa)+' % de l’objectif')+`<div style="display:grid;gap:6px;margin-top:8px;grid-template-columns:repeat(2,minmax(0,1fr))">${oc('Apport mensuel nécessaire',oGE(pmt),col,1)}${oc("Niveau d'effort",ban,col,1)}</div>`
+        +`<div style="display:grid;gap:6px;margin-top:8px;grid-template-columns:repeat(3,minmax(0,1fr))">${oc('Apports actuels',oGE(ap),'#0284c7')}${oc('Reste à verser',oGE(rest),'#4f46e5')}${oc('Rythme actuel / mois',oGE(moy),'#64748b')}</div><div style="height:22px"></div>`}
+    fields=num('objectif_apport','Apports totaux visés (€)',Ta,100,0)+dtf+'<div></div>'}
+  else fields=num('yearly_target','Valeur visée (€)',T,1,0)+dtf+num('objectif_perf','Perf / an (%)',pfo.toFixed(1),.5,-50,100);
+  const tg=`<div class="osg" role="group" aria-label="Type d'objectif"><button type="button" data-objm="valeur"${md=='apport'?'':' class="on"'}>💼 Valeur du compte</button><button type="button" data-objm="apport"${md=='apport'?' class="on"':''}>💶 Apports totaux</button></div><div class="cap" style="margin:6px 0 10px">${md=='apport'?'Objectif sur le total versé (apports − retraits), sans tenir compte des gains.':'Objectif sur la valeur du compte, avec une performance annuelle estimée.'}</div>`;
+  return exp2('obj','🎯 Objectif',`${tg}<div class="sbox"><div class="ocols">${fields}</div></div>${body}`)}
+
 function drawSim(v){
   const [an,pAnn]=simAnc(),moy=simMoy(),defPerf=pAnn>0?Math.round(pAnn*10000)/100:7.0,cPS=+cg('taux_prelevements_sociaux',18.6);
   const pf0=Math.max(0,SIM_V('d',Math.max(Math.round(R.total),0))),ap=Math.max(0,Math.round(SIM_V('ap',simApDef()))),
@@ -2175,11 +2194,11 @@ function drawSim(v){
       +colorCardsRow([colorCard('Montant demandé',pEur(mt),'#0284c7'),colorCard(`Dont capital (${pyN(capP,2)} %)`,pEur(cap),'#4f46e5'),colorCard(`Dont plus-value (${pyN(pvP,2)} %)`,pEur(pv),'#10b981')])
       +colorCardsRow([colorCard(`Prélèvements sociaux (${pyN(ps,1)} %)`,pEur(mps),'#d97706'),colorCard('Impôt sur le revenu (12,8 %)',pEur(mir),'#dc2626')])
       +'<div style="height:22px;"></div></div>'}
-  v.innerHTML=`<div class="stv"><h3>📈 Simulateur d'épargne &amp; de revenu passif</h3>${exp2('sim1','🔮 Valeur du portefeuille, valeur nette et revenu passif',e)}<h3>🧮 Simulateur de Retrait</h3>${exp2('sim2',"💸 Simulation d'un retrait",w)}</div>`;
+  v.innerHTML=`<div class="stv"><h3>🎯 Objectif</h3>${objX()}<h3>📈 Simulateur d'épargne &amp; de revenu passif</h3>${exp2('sim1','🔮 Valeur du portefeuille, valeur nette et revenu passif',e)}<h3>🧮 Simulateur de Retrait</h3>${exp2('sim2',"💸 Simulation d'un retrait",w)}</div>`;
   setTimeout(()=>chartSim(n,verses,interR),0)}
 
 /* ---------- Affichage ---------- */
-const TABS=[['ov',"📊 Vue d'ensemble & Objectif"],['pos','📌 Positions & Transactions'],['app','💰 Apports'],['cla','🏆 Classements'],['sai','🗓️ Saisonnalité'],['perf','📈 Performances & Indices'],['his','📅 Historique'],['div','💶 Dividendes'],['fra','🔍 Frais'],['sim','🧮 Simulateurs']];
+const TABS=[['ov',"📊 Vue d'ensemble"],['pos','📌 Positions & Transactions'],['app','💰 Apports'],['cla','🏆 Classements'],['sai','🗓️ Saisonnalité'],['perf','📈 Performances & Indices'],['his','📅 Historique'],['div','💶 Dividendes'],['fra','🔍 Frais'],['sim','🧮 Simulateurs & objectifs']];
 function chart(id,cfg){if(CH[id])CH[id].destroy();const el=document.getElementById(id);if(!el||!window.Chart)return;
   Chart.defaults.color='#334155';Chart.defaults.font.family='Manrope, Inter, sans-serif';
   /* comme Streamlit (spikemode « across ») : trait pointillé vertical sous le curseur sur tous les graphiques à axe des x (lignes et barres verticales) */
@@ -2361,8 +2380,9 @@ addEventListener('storage',e=>{if(e.key==='url'){S.url=LS.g('url')||'';refreshPr
   if(e.key===ACC+'_raw'&&e.newValue){try{S.raw=JSON.parse(e.newValue);rebuild();draw();refreshPrices()}catch(_){}}
   if(e.key==='sb'){const u=SB.s.uid;const nw=connected()&&u&&u!==_uid;_uid=u;if(nw)pull();else if(!connected())S.synced=false}});
 $('#reset').onclick=()=>{if(confirm('Effacer toutes les données de ce navigateur ?')){[CRY&&SHR?'':ACC+'_csv',CRY&&SHR?'':ACC+'_raw',AX+'_prices',AX+'_pricesAt',AX+'_hist',AX+'_histAt',AX+'_histKey',AX+'_cfg',AX+'_wlh',AX+'_wlf',AX+'_wlpx',AX+'_wlhAt',AX+'_ih',AX+'_ihAt',AX+'_ihKey'].forEach(k=>localStorage.removeItem(k));S.prices={};S.hist={};S.htry=null;load();draw();$('#dlg').close()}};
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-objm]');if(b)cfgSave({objectif_mode:b.dataset.objm}).then(()=>draw())});
 document.addEventListener('change',e=>{const el=e.target,c=el.dataset&&el.dataset.cfg;
-  if(c){cfgSave({[c]:el.type=='date'?el.value:c=='yearly_target'?Math.round(n2(el.value)):n2(el.value)}).then(()=>draw());return}
+  if(c){cfgSave({[c]:el.type=='date'?el.value:(c=='yearly_target'||c=='objectif_apport')?Math.round(n2(el.value)):n2(el.value)}).then(()=>draw());return}
   const k=el.dataset&&el.dataset.sim;if(!k)return;
   const x=el.type=='checkbox'?el.checked:n2(el.value);S.sim[k]=x;
   const C={ap:'apport_mensuel_projection',n:'horizon_projection_annees',pa:'perf_annuelle_projection',ps:'taux_prelevements_sociaux'};

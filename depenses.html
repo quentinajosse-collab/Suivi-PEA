@@ -3584,7 +3584,7 @@ const LS_ep=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return n
 function epLive(){const o={};posEp().rows.forEach(r=>{if(!r.liveD)return;const L=Object.entries(r.pq).filter(e=>e[1]>1e-4),t=L.reduce((a,e)=>a+e[1],0);L.forEach(([k,q])=>o[k]=(o[k]||0)+r.liveD*q/t)});return o}
 let epBusy=false;
 /* positions de l'épargne salariale (avec leur ticker) publiées pour la page Placements du hub + fondamentaux (secteur, pays, capitalisation) des tickers saisis */
-function epPub(){const P=posEp().A.filter(r=>r.val>0).map(r=>({n:supNm(r.nom),t:r.ticker||"",v:Math.round(r.val*100)/100})),t=JSON.stringify(P);if(t!==localStorage.getItem("ep_pos"))localStorage.setItem("ep_pos",t)}
+function epPub(){const P=posEp().A.filter(r=>r.val>0).map(r=>{const PXX=LS_ep("ep_px")||{},x=r.ticker&&PXX[r.ticker],lv=!!(r.useL&&x&&x.p>0&&x.pc>0&&r.qte>1e-4);return{n:supNm(r.nom),t:r.ticker||"",v:Math.round(r.val*100)/100,q:+(+r.qte||0).toFixed(6),u:r.qte>1e-4?+(r.cout/r.qte).toFixed(4):0,x:r.qte>1e-4?+((x&&x.p>0?x.p:r.val/r.qte)).toFixed(6):0,c:lv?+x.pc.toFixed(6):0,l:lv?1:0,d:lv?Math.round((x.p-x.pc)*r.qte*100)/100:0}}),t=JSON.stringify(P);if(t!==localStorage.getItem("ep_pos"))localStorage.setItem("ep_pos",t)}
 let epFB=false,epFT=0;
 async function epFund(){const url=LS_ep("url"),tks=[...new Set((D.mouvements_epargne||[]).map(m=>m.ticker).filter(Boolean))];if(!url||!tks.length||epFB||Date.now()-epFT<3e5)return;
  const F=LS_ep("ep_wlf")||{},st=tks.filter(t=>!F[t]||!("sec" in F[t])||Date.now()-(F[t]._at||0)>216e5);if(!st.length)return;

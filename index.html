@@ -201,6 +201,7 @@ body.demo-on #demo{background:color-mix(in srgb,#7c3aed 16%,transparent);color:#
 #rep .ov2x:not(.det) .m.x{display:none}
 #rep .ov2x .bars{margin:0;padding:2px 8px 10px}
 #repf .hd,#plcs .hd{justify-content:center;text-align:center}
+.ppt{margin-top:4px}.ppr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 2px;border-top:1px solid var(--line)}.ppr:first-child{border-top:0}.ppl{min-width:0}.ppl b{display:block;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ppl small{display:block;font-size:11.5px;color:var(--mut);margin-top:1px}.ppv{text-align:right;flex:none}.ppv b{display:block;font-size:14.5px;font-weight:800;font-variant-numeric:tabular-nums}.ppv span{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.ppv .up,#plpo .sub b.up{color:var(--up)}.ppv .dn,#plpo .sub b.dn{color:var(--dn)}
 #repf .tot,#plcs .tot{margin-top:10px;font-size:1.5rem;font-weight:800;letter-spacing:-.02em;text-align:center}
 #repf .bars,#plcs .bars{margin:8px 0 14px}
 #repf .br1,#plcs .br1{padding:5px 6px;border-radius:8px;cursor:pointer}
@@ -307,7 +308,7 @@ body.hc #stage,body.hc.nc #stage{inset:calc(var(--chh) + env(safe-area-inset-top
   <div id="plc"><div class="w">
     <div class="top"><div class="ttl"><div class="ey"><i></i>Vue d’ensemble</div><h1>Placements</h1><div class="dtp" id="pldate"></div></div><div class="ctl"><div class="dpk"><label for="plasof">📅 État au</label><input type="date" id="plasof"><button id="plasoft" type="button" title="Revenir à aujourd’hui">Aujourd’hui</button></div></div></div>
     <div class="hero"><div class="hh"><span class="hl"><i></i><span>Placements</span></span></div><div class="n" id="pltot">–</div><div class="hf"><small id="pltotsub"></small></div></div>
-    <div class="cd" id="plev"></div><div class="cd" id="pltab"></div><div class="cd" id="plcs"></div><div class="cd" id="plal" style="display:none"></div></div></div>
+    <div class="cd" id="plev"></div><div class="cd" id="pltab"></div><div class="cd" id="plcs"></div><div class="cd" id="plpo" style="display:none"></div><div class="cd" id="plal" style="display:none"></div></div></div>
   <div id="soon"><div class="w"><h1 id="sn"></h1><p class="sub">Ce module n'est pas encore branché. Il apparaîtra ici avec le même fonctionnement hors connexion.</p></div></div>
 </div>
 <dialog id="dlg">
@@ -426,7 +427,7 @@ nav.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='gear'
 /* ---------- Navigation mobile : barre du bas + puces de sous-onglets (l'ancien menu latéral est masqué ; les modules restent inchangés) ---------- */
 const GRP=[
  {id:'home',ic:'🏠',lb:'Accueil',m:[['home','Général']]},
- {id:'plc',ic:'📈',lb:'Placements',m:[['plc','Synthèse'],['pea','PEA'],['cto','CTO'],['crypto','Crypto'],['watchlist','Watchlist'],['epargne','Ép. salariale']]},
+ {id:'plc',ic:'📈',lb:'Placements',m:[['plc','Synthèse'],['watchlist','Watchlist'],['pea','PEA'],['cto','CTO'],['crypto','Crypto'],['epargne','Ép. salariale']]},
  {id:'bud',ic:'💸',lb:'Budget',m:[['depenses','Budget']]},
  {id:'epg',ic:'🐖',lb:'Épargne',m:[['livrets','Livrets']]},
  {id:'imm',ic:'🏡',lb:'Immobilier',m:[['immo','Immobilier']]},
@@ -543,6 +544,22 @@ function allocInit(DON){
   render()}
 /* ---------- Page de garde « Placements » : répartition + liste des comptes (chaque ligne ouvre le compte) ---------- */
 let PLCD=null;
+/* ---------- Positions actives de tous les placements (PEA, CTO, crypto, épargne salariale), triées par variation du jour ---------- */
+function plPosData(){
+  const A=accs(),acc={},add=o=>((o&&o.pos)||[]).forEach(p=>{if(!(p.v>0))return;const k=p.t||p.n,e=acc[k]||(acc[k]={n:p.n,v:0,q:0,cost:0,d:0,x:0,c:0,l:0});
+    e.v+=p.v;if(p.q>0){e.q+=p.q;e.cost+=p.q*(p.u||0)}e.d+=p.d||0;if(p.x>0)e.x=p.x;if(p.l&&p.c>0){e.c=p.c;e.l=1}});
+  add(LS.g('hub_pea'));A.filter(a=>a.type==='CTO').forEach(a=>add(LS.g('hub_'+a.id)));add(LS.g('hub_crypto'));
+  const es=PLCD&&PLCD.rows.find(x=>x.id==='epargne');if(es&&es.v>.5)add({pos:LS.g('ep_pos')||[]});
+  return Object.values(acc).map(e=>({n:e.n,v:e.v,q:e.q,pru:e.q>0?e.cost/e.q:0,x:e.x>0?e.x:(e.q>0?e.v/e.q:0),d:e.l?e.d:null,dp:e.l&&e.c>0?(e.x/e.c-1)*100:null}))
+    .sort((a,b)=>(b.dp==null?-1e9:b.dp)-(a.dp==null?-1e9:a.dp)||b.v-a.v)}
+function drawPlPos(){const el=$('#plpo');if(!el)return;let L=[];if(PLCD&&!PLCD.past){try{L=plPosData()}catch(e){}}
+  if(!L.length){el.innerHTML='';el.style.display='none';return}
+  const fx=v=>v.toLocaleString('fr-FR',{minimumFractionDigits:v>=1?2:v>=.01?4:5,maximumFractionDigits:v>=1?2:v>=.01?4:5}),fq=v=>v.toLocaleString('fr-FR',{maximumFractionDigits:Math.abs(v-Math.round(v))<1e-6?0:6}),
+    sg=(v,f)=>(v<0?'−':'+')+f(Math.abs(v)),f2=v=>v.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}),
+    td=L.reduce((s,x)=>s+(x.d||0),0),tv=L.filter(x=>x.d!=null).reduce((s,x)=>s+x.v,0),tp=tv-td>0?td/(tv-td)*100:null,tot=L.reduce((s,x)=>s+x.v,0);
+  el.style.display='';
+  el.innerHTML=`<div class="hd"><div><h2>📌 Positions actives</h2><div class="sub">${L.length} ligne${L.length>1?'s':''} · tri par % du jour${tp==null?'':' · jour <b class="'+(td<0?'dn':'up')+'">'+sg(td,f2)+' € ('+sg(tp,f2)+' %)</b>'}</div></div></div><div class="ppt">`+
+    L.map(x=>{const c=x.d==null?'':x.d<0?'dn':'up';return`<div class="ppr"><div class="ppl"><b>${esc(x.n)}</b><small>${x.q>0?(x.pru>0?`Achat ${fq(x.q)} @ ${fx(x.pru)}`:`${fq(x.q)} titre${x.q>1?'s':''}`):eur(x.v)}</small></div><div class="ppv"><b>${x.x>0?fx(x.x):'–'}</b><span class="${c}">${x.d==null?'':sg(x.d,f2)+' € ('+sg(x.dp,f2)+' %)'}</span></div></div>`}).join('')+`</div>`}
 function drawPlc(){
   const el=$('#plcs');
   if(!PLCD){try{renderHome()}catch(e){}if(!PLCD){el.innerHTML='<div class="hd"><h2>📊 Placements</h2></div><div class="sub" style="margin-top:6px">Pas encore de données.</div>'}return}
@@ -551,7 +568,7 @@ function drawPlc(){
     G=R.filter(x=>x.b>0),gn=G.reduce((s,x)=>s+x.g,0),gb=G.reduce((s,x)=>s+x.b,0);
   R.forEach(x=>agg[x.id]=(agg[x.id]||0)+x.v);
   const chip=gb>0&&!PLCD.past?`<div class="ov2" style="border:0;background:none;overflow:visible;text-align:center;margin:-4px 0 8px"><div class="ov2-chip${gn<0?' r':''}"><span class="v">${sg(gn,eur)}</span><span class="v">${sg(gn/gb*100,pcs)} %</span></div><span class="l" style="margin-top:5px">Plus-value latente</span></div>`:'';
-  drawRep(Object.keys(agg).map(k=>[NM[k],IC[k],agg[k]]),false,{id:'#plcs',title:'📊 Placements',sub:PLCD.past?'Au '+PLCD.past+' · par type de compte':'Répartition par type de compte',chip});drawPlAlloc()}
+  drawRep(Object.keys(agg).map(k=>[NM[k],IC[k],agg[k]]),false,{id:'#plcs',title:'📊 Placements',sub:PLCD.past?'Au '+PLCD.past+' · par type de compte':'Répartition par type de compte',chip});drawPlPos();drawPlAlloc()}
 function go(id,sub,reset){
   if(id==='salaire')id='depenses';
   if(/^cto\d+$/.test(id)&&MODS.some(m=>m.id==='cto')){sub=sub||id;id='cto'}
