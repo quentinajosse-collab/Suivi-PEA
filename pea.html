@@ -350,7 +350,7 @@ header.pg h1#ttl{font-size:clamp(1.05rem,5.4vw,2.2rem)!important;letter-spacing:
 .pea-duo.one{grid-template-columns:minmax(0,1fr);width:min(100%,320px);margin-left:auto;margin-right:auto}
 .ocols.one{grid-template-columns:minmax(0,1fr);gap:.6rem}
 .pa2-s{padding:0 15px 4px;font-size:.72rem;color:#64748b}.pa2-s b.up{color:#16a34a}.pa2-s b.dn{color:#dc2626}
-.pa2{padding:0 15px 8px}.pa2-r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 8px;border-top:1px solid rgba(100,116,139,.18);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pa2{margin:0 15px 10px;border:1px solid rgba(100,116,139,.28);border-radius:10px;overflow:hidden}.pa2-r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 8px;border-top:1px solid rgba(100,116,139,.18);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pa2-r:first-child{border-top:0}.pa2-r:nth-child(even){background:rgba(148,163,184,.10)}.pa2-r:active{background:rgba(2,132,199,.07)}
 .pa2-l{min-width:0}.pa2-l b{display:block;font-size:.84rem;line-height:1.25;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pa2-l small{display:block;font-size:.68rem;line-height:1.2;color:#64748b;margin-top:1px}
 .pa2-v{text-align:right;flex:none}.pa2-v b{display:block;font-size:.84rem;line-height:1.25;font-weight:800;font-variant-numeric:tabular-nums}.pa2-v span{font-size:.7rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -1046,7 +1046,7 @@ function posCompHTML(){
     f2=v=>v.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}),sgn=(v,f)=>(v<0?'−':'+')+f(Math.abs(v));
   const L=A.map(p=>{const lv=p.live&&p.pc>0&&p.px>0;return{p,d:lv?p.day:null,dp:lv?(p.px-p.pc)/p.pc*100:null}}).sort((a,b)=>(b.dp==null?-1e9:b.dp)-(a.dp==null?-1e9:a.dp)||b.p.val-a.p.val);
   const td=L.reduce((s,x)=>s+(x.d||0),0),tv=L.filter(x=>x.d!=null).reduce((s,x)=>s+x.p.val,0),tp=tv-td>0?td/(tv-td)*100:null;
-  return`<h4>📌 Positions actives</h4><div class="pa2-s">${L.length} ligne${L.length>1?'s':''} · tri par % du jour${tp==null?'':' · jour <b class="'+(td<0?'dn':'up')+'">'+sgn(td,f2)+' € ('+sgn(tp,f2)+' %)</b>'}</div><div class="pa2">`+
+  return`<h4>📌 Positions actives</h4><div class="pa2-s">${L.length} ligne${L.length>1?'s':''}</div><div class="pa2">`+
     L.map(({p,d,dp})=>{const c=d==null?'':d<0?'dn':'up';return`<div class="pa2-r" data-tk="${esc(p.tk||'')}" data-nm="${esc(p.nom)}"><div class="pa2-l"><b>${esc(p.nom)}</b><small>${p.pru>0?`Achat ${fq(p.sh)} @ ${fx(p.pru)}`:`${fq(p.sh)} titre${p.sh>1?'s':''}`}</small></div><div class="pa2-v"><b>${p.px>0?fx(p.px):'–'}</b><span class="${c}">${d==null?'':sgn(d,f2)+' € ('+sgn(dp,f2)+' %)'}</span></div></div>`}).join('')+'</div>'}
 document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;const r=t.closest('.pa2-r[data-tk]');if(r){hubChart(r.dataset.tk,r.dataset.nm);return}
   const tr=t.closest('details[data-ex="pa"] tbody tr');if(tr&&tr.cells&&tr.cells[0]){const nm=tr.cells[0].textContent.trim(),p=R.pos.find(x=>x.nom===nm);if(p&&p.tk)hubChart(p.tk,p.nom)}});

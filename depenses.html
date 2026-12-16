@@ -392,7 +392,7 @@ td,.hl>span{font-weight:700}
 .ov2-kv:has(>div:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
 .ov2-rows.ctr>.ov2-row:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:50%}.ov2-rows.ctr>.ov2-row:last-child:nth-child(odd):not(:first-child){border-top:1px solid rgba(100,116,139,.18)}
 .pa2-s{padding:0 15px 4px;font-size:.72rem;color:var(--mut)}.pa2-s b.up{color:#16a34a}.pa2-s b.dn{color:#dc2626}
-.pa2{padding:0 15px 8px}.pa2-r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 8px;border-top:1px solid rgba(100,116,139,.18);-webkit-tap-highlight-color:transparent}.pa2-r[data-tk]:not([data-tk=""]){cursor:pointer}
+.pa2{margin:0 15px 10px;border:1px solid rgba(100,116,139,.28);border-radius:10px;overflow:hidden}.pa2-r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 8px;border-top:1px solid rgba(100,116,139,.18);-webkit-tap-highlight-color:transparent}.pa2-r[data-tk]:not([data-tk=""]){cursor:pointer}
 .pa2-r:first-child{border-top:0}.pa2-r:nth-child(even){background:rgba(148,163,184,.10)}.pa2-r[data-tk]:not([data-tk=""]):active{background:rgba(2,132,199,.07)}
 .pa2-l{min-width:0}.pa2-l b{display:block;font-size:.84rem;line-height:1.25;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pa2-l small{display:block;font-size:.68rem;line-height:1.2;color:var(--mut);margin-top:1px}
 .pa2-v{text-align:right;flex:none}.pa2-v b{display:block;font-size:.84rem;line-height:1.25;font-weight:800;font-variant-numeric:tabular-nums}.pa2-v span{font-size:.7rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -3968,7 +3968,7 @@ function epPosComp(P){
  const L=A.map(r=>{const x=r.ticker&&PXX[r.ticker],lv=!!(r.useL&&x&&x.pc>0&&x.p>0);return{r,d:lv?(x.p-x.pc)*r.qte:null,dp:lv?(x.p-x.pc)/x.pc*100:null,px:lv?x.p:r.cours}})
   .sort((a,b)=>(b.dp==null?-1e9:b.dp)-(a.dp==null?-1e9:a.dp)||b.r.val-a.r.val);
  const td=L.reduce((s,x)=>s+(x.d||0),0),tv=L.filter(x=>x.d!=null).reduce((s,x)=>s+x.r.val,0),tp=tv-td>0?td/(tv-td)*100:null;
- return`<h4>📌 Positions actives</h4><div class="pa2-s">${L.length} ligne${L.length>1?"s":""} · tri par % du jour${tp==null?"":" · jour <b class=\""+(td<0?"dn":"up")+"\">"+sgn(td,f2)+" € ("+sgn(tp,f2)+" %)</b>"}</div><div class="pa2">`+
+ return`<h4>📌 Positions actives</h4><div class="pa2-s">${L.length} ligne${L.length>1?"s":""}</div><div class="pa2">`+
   L.map(({r,d,dp,px})=>{const c=d==null?"":d<0?"dn":"up";return`<div class="pa2-r" data-tk="${esc(r.ticker||"")}" data-nm="${esc(supNm(r.nom))}"><div class="pa2-l"><b>${esc(supNm(r.nom))}</b><small>${r.ok&&r.pru>0?"Achat "+fq(r.qte)+" @ "+fx(r.pru):fq(r.qte)+" part"+(r.qte>1?"s":"")}</small></div><div class="pa2-v"><b>${px>0?fx(px):"–"}</b><span class="${c}">${d==null?"":sgn(d,f2)+" € ("+sgn(dp,f2)+" %)"}</span></div></div>`}).join("")+"</div>"}
 document.addEventListener("click",e=>{const t=e.target;if(!t||!t.closest)return;const r=t.closest(".pa2-r[data-tk]");if(r){hubChart(r.dataset.tk,r.dataset.nm);return}
  const tr=t.closest('details[data-ex="pa"] tbody tr');if(tr&&tr.cells&&tr.cells[0]&&window.__epPA){const nm=tr.cells[0].textContent.replace(/\s*⚠\s*$/,"").trim(),r=window.__epPA.find(x=>supNm(x.nom)===nm);if(r&&r.ticker)hubChart(r.ticker,supNm(r.nom))}});
