@@ -392,10 +392,10 @@ td,.hl>span{font-weight:700}
 .ov2-kv:has(>div:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
 .ov2-rows.ctr>.ov2-row:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:50%}.ov2-rows.ctr>.ov2-row:last-child:nth-child(odd):not(:first-child){border-top:1px solid rgba(100,116,139,.18)}
 .pa2-s{padding:0 15px 4px;font-size:.72rem;color:var(--mut)}.pa2-s b.up{color:#16a34a}.pa2-s b.dn{color:#dc2626}
-.pa2{padding:0 15px 8px}.pa2-r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 2px;border-top:1px solid rgba(100,116,139,.18);-webkit-tap-highlight-color:transparent}.pa2-r[data-tk]:not([data-tk=""]){cursor:pointer}
-.pa2-r:first-child{border-top:0}.pa2-r[data-tk]:not([data-tk=""]):active{background:rgba(2,132,199,.07)}
-.pa2-l{min-width:0}.pa2-l b{display:block;font-size:.88rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pa2-l small{display:block;font-size:.72rem;color:var(--mut);margin-top:1px}
-.pa2-v{text-align:right;flex:none}.pa2-v b{display:block;font-size:.9rem;font-weight:800;font-variant-numeric:tabular-nums}.pa2-v span{font-size:.75rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pa2{padding:0 15px 8px}.pa2-r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 8px;border-top:1px solid rgba(100,116,139,.18);-webkit-tap-highlight-color:transparent}.pa2-r[data-tk]:not([data-tk=""]){cursor:pointer}
+.pa2-r:first-child{border-top:0}.pa2-r:nth-child(even){background:rgba(148,163,184,.10)}.pa2-r[data-tk]:not([data-tk=""]):active{background:rgba(2,132,199,.07)}
+.pa2-l{min-width:0}.pa2-l b{display:block;font-size:.84rem;line-height:1.25;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pa2-l small{display:block;font-size:.68rem;line-height:1.2;color:var(--mut);margin-top:1px}
+.pa2-v{text-align:right;flex:none}.pa2-v b{display:block;font-size:.84rem;line-height:1.25;font-weight:800;font-variant-numeric:tabular-nums}.pa2-v span{font-size:.7rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pa2 .up{color:#16a34a}.pa2 .dn{color:#dc2626}
 details[data-ex="pa"] tbody tr{cursor:pointer}
 </style>
@@ -3920,9 +3920,6 @@ function vOv(){
  <div class="ov2-top">
   <div${OMT["Valeur Actuelle"]?` data-mt="${esc(OMT["Valeur Actuelle"])}"`:""}><span class="l">Valeur Actuelle</span><span class="v big">${oGE(VA)}</span></div>
   ${lat!=null&&pl!=null?`<div class="ov2-chip${lat<0?" r":""}"${OMT["Plus-Value Latente"]?` data-mt="${esc(OMT["Plus-Value Latente"])}"`:""}><span class="v">${oDE(lat)}</span><span class="v">${oPT(pl)}</span></div><span class="l" style="margin-top:5px">Plus-value latente</span>`:`<span class="l">Plus-value latente : N/A</span>`}
-  <div class="ov2-kv" style="margin-top:16px"><div><span class="l"><span class="ov2-dot" style="background:#0284c7"></span>Investi</span><span class="v">${P.coutOk>0?oGE(P.coutOk):"N/A"}</span></div>
-   <div><span class="l">Total Apports</span><span class="v">${oGE(ap)}</span></div>
-   <div><span class="l">Retiré</span><span class="v">${oGE(S.tr)}</span></div></div>
  </div>
  ${epPosComp(P)}
  <h4>📈 Performances</h4>
