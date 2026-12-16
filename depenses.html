@@ -391,6 +391,13 @@ details.exp .in>.card{margin:0}
 td,.hl>span{font-weight:700}
 .ov2-kv:has(>div:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
 .ov2-rows.ctr>.ov2-row:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:50%}.ov2-rows.ctr>.ov2-row:last-child:nth-child(odd):not(:first-child){border-top:1px solid rgba(100,116,139,.18)}
+.pa2-s{padding:0 15px 4px;font-size:.72rem;color:var(--mut)}.pa2-s b.up{color:#16a34a}.pa2-s b.dn{color:#dc2626}
+.pa2{padding:0 15px 8px}.pa2-r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 2px;border-top:1px solid rgba(100,116,139,.18);-webkit-tap-highlight-color:transparent}.pa2-r[data-tk]:not([data-tk=""]){cursor:pointer}
+.pa2-r:first-child{border-top:0}.pa2-r[data-tk]:not([data-tk=""]):active{background:rgba(2,132,199,.07)}
+.pa2-l{min-width:0}.pa2-l b{display:block;font-size:.88rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pa2-l small{display:block;font-size:.72rem;color:var(--mut);margin-top:1px}
+.pa2-v{text-align:right;flex:none}.pa2-v b{display:block;font-size:.9rem;font-weight:800;font-variant-numeric:tabular-nums}.pa2-v span{font-size:.75rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pa2 .up{color:#16a34a}.pa2 .dn{color:#dc2626}
+details[data-ex="pa"] tbody tr{cursor:pointer}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap">
@@ -679,8 +686,8 @@ async function pull(){if(!connected())return;
       if(M.length){W=M;LS.s('wl_list',W);await save()}}
     try{const gj=await raw(`/rest/v1/app_storage?select=value&key=eq.watchlist_groups&user_id=eq.${uid}`,{},tk);if(gj.length&&Array.isArray(gj[0].value)){G=gj[0].value.filter(Boolean);LS.s('wl_groups',G)}}catch(e){}
     render();refresh()}catch(e){synced=false}}
-async function save(){LS.s('wl_list',W);LS.s('wl_groups',G);LS.s('wl_dirty',1);if(!connected()||!synced)return;
-  try{await raw('/rest/v1/app_storage?on_conflict=user_id,key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{user_id:SB.s.uid,key:'watchlist',value:W},{user_id:SB.s.uid,key:'watchlist_groups',value:G}])},await ensure());LS.s('wl_dirty',0)}catch(e){}}
+async function save(){const WS_=W.filter(x=>!x._tmp);LS.s('wl_list',WS_);LS.s('wl_groups',G);LS.s('wl_dirty',1);if(!connected()||!synced)return;
+  try{await raw('/rest/v1/app_storage?on_conflict=user_id,key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{user_id:SB.s.uid,key:'watchlist',value:WS_},{user_id:SB.s.uid,key:'watchlist_groups',value:G}])},await ensure());LS.s('wl_dirty',0)}catch(e){}}
 
 /* ---------- Alertes techniques : niveaux calculés une fois par jour sur les séances passées, comparés au cours en direct ---------- */
 let ALS=LS.g('wl_al')||{},ALF='all',ALSIG=null,ALMORE=false;
@@ -738,7 +745,7 @@ async function refresh(sub){if(busy||!W.length)return;
   busy=false;patch()}
 /* Marché ouvert ? crypto : toujours ; sinon séance en cours (ps/pe du script) ou, à défaut, dernier échange récent */
 function isOpen(tk){if(isCrypto(tk))return true;const q=PX[tk];if(!q)return true;if(q.ms)return q.ms==='REGULAR';const n=Date.now()/1e3;if(q.ps&&q.pe)return n>=q.ps&&n<=q.pe+(isDelayed(tk)?0:0);if(q.t)return n-q.t<1800;return true}
-const rowsOf=()=>W.map(it=>{const q=PX[it.ticker]||{},p=q.p!=null?q.p:null,pc=q.pc!=null?q.pc:null,d=p!=null&&pc?p-pc:null,pct=d!=null?d/pc*100:null;
+const rowsOf=()=>W.filter(x=>!x._tmp).map(it=>{const q=PX[it.ticker]||{},p=q.p!=null?q.p:null,pc=q.pc!=null?q.pc:null,d=p!=null&&pc?p-pc:null,pct=d!=null?d/pc*100:null;
   return{...it,p,d,pct}});
 function render(){const y=scrollY,tw=document.querySelector('.tw'),sl=tw?tw.scrollLeft:0;render0();alRender();try{calRender();nwRender()}catch(e){}if(scrollY!==y)scrollTo(0,y);const t2=document.querySelector('.tw');if(t2&&sl)t2.scrollLeft=sl}
 function setSub(){const at=LS.g('wl_pxAt');$('#sub').textContent=W.length+' valeur'+(W.length>1?'s':'')+(at?' · cours de '+new Date(at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}):'')+' · crypto en temps réel · US toutes les 2 s · ⏱ = différé 15 min'}
@@ -802,7 +809,11 @@ async function series(tk,rg,d1,d2){
   catch(e){return{err:'Données indisponibles : le navigateur n’a pas pu joindre le script Google ('+(e&&e.message||e)+').',link:INTRA[rg]?qs('chart=1&tk='+encodeURIComponent(tk)+'&rg='+INTRA[rg][0]+'&iv='+INTRA[rg][1]):null}}}
 
 /* ---------- Graphique ---------- */
-let CUR=null,TOK=0;
+let CUR=null,TOK=0,TMPI=null;
+/* Ouverture depuis un autre module (PEA, CTO, crypto, épargne salariale) : #wlc={tk,nom} → seule la fenêtre du graphique s'affiche, par-dessus le module appelant */
+const OVL=(()=>{try{const m=/[#&]wlc=([^&]*)/.exec(location.hash);return m?JSON.parse(decodeURIComponent(m[1])):null}catch(e){return null}})();
+const tmpKeep=()=>{if(TMPI&&!W.some(x=>x.ticker===TMPI.ticker))W.push(TMPI)};
+if(OVL){const s=document.createElement('style');s.textContent='body>*:not(dialog){display:none!important}';document.head.appendChild(s)}
 const JS=['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'],MS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
 const nfV0=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}),nfV2=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2}),fV=v=>v==null||!isFinite(v)?'–':v>=1e9?nfV2.format(v/1e9)+' Md':v>=1e6?nfV2.format(v/1e6)+' M':nfV0.format(v);
 function fTime(ts,R,rg,long){const d=new Date(ts);
@@ -820,7 +831,7 @@ function openChart(tk,rg){const it=W.find(x=>x.ticker===tk);if(!it)return;CUR={t
   $('#chips').innerHTML=RG.map(([k,l])=>`<button data-r="${k}">${l}</button>`).join('');
   $('#obk').innerHTML='';OBN=0;$('#cdlg').classList.remove('mA','mF');document.querySelectorAll('#mode button').forEach(x=>x.classList.toggle('on',x.dataset.m==='c'));ANT++;FOT++;
   if(!$('#cdlg').open)$('#cdlg').showModal();loadChart();loadBook()}
-async function loadChart(){const c=CUR;if(!c)return;const my=++TOK;try{sessionStorage.setItem('wl_open',JSON.stringify({tk:c.tk,rg:c.rg}))}catch(e){}
+async function loadChart(){const c=CUR;if(!c)return;const my=++TOK;if(!OVL)try{sessionStorage.setItem('wl_open',JSON.stringify({tk:c.tk,rg:c.rg}))}catch(e){}
   document.querySelectorAll('#chips button').forEach(b=>b.classList.toggle('on',b.dataset.r===c.rg));$('#cust').classList.toggle('on',c.rg==='custom');
   const q=PX[c.tk]||{};$('#cp').textContent=q.p!=null?fPx(q.p)+CU():'';$('#cv').innerHTML=dayVarHtml(c.tk);
   $('#cc').style.height='300px';$('#cc').innerHTML='<div class="cmsg">Chargement…</div><div id="tip"></div>';$('#tbar').innerHTML='';
@@ -867,7 +878,7 @@ $('#clsb').onclick=e=>{if(!e.target.closest('button')||!CUR)return;LS.s('wl_cls'
 $('#chips').onclick=e=>{const b=e.target.closest('[data-r]');if(!b||!CUR)return;CUR.rg=b.dataset.r;loadChart()};
 $('#dok').onclick=()=>{if($('#d1').value&&$('#d2').value&&$('#d1').value<=$('#d2').value)loadChart()};
 $('#ccl').onclick=()=>$('#cdlg').close();
-$('#cdlg').addEventListener('close',()=>{try{sessionStorage.removeItem('wl_open')}catch(e){}});
+$('#cdlg').addEventListener('close',()=>{if(OVL){try{parent.postMessage({hubChartClose:1},'*')}catch(e){}return}try{sessionStorage.removeItem('wl_open')}catch(e){}});
 addEventListener('resize',()=>{if($('#cdlg').open)draw()});
 
 /* ---------- Carnet d'ordres (sous le graphique) ----------
@@ -1909,7 +1920,7 @@ function wtSet(k){tfRender();if(!WT.some(x=>x[0]===k))k='';document.body.dataset
   const open=()=>document.querySelectorAll('#al details,#rk details,#cal details,#nw details').forEach(d=>{if(!d.open)d.open=true});
   const mo=new MutationObserver(open);['al','rk','cal','nw'].forEach(i=>{const n=document.getElementById(i);if(n)mo.observe(n,{childList:true,subtree:true})});open()})();
 /* ---------- Démarrage ---------- */
-addEventListener('storage',e=>{if(e.key==='url')refresh();if(e.key==='sb')pull();if(e.key==='wl_list'){W=norm(LS.g('wl_list'));render()}if(e.key==='wl_groups'){G=(LS.g('wl_groups')||[]).filter(Boolean);render()}});
+addEventListener('storage',e=>{if(e.key==='url')refresh();if(e.key==='sb')pull();if(e.key==='wl_list'){W=norm(LS.g('wl_list'));tmpKeep();render()}if(e.key==='wl_groups'){G=(LS.g('wl_groups')||[]).filter(Boolean);render()}});
 addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.hubHome){document.querySelectorAll('dialog[open]').forEach(d=>{try{d.close()}catch(_){}});wtSet('');scrollTo(0,0)}});
 setInterval(()=>{if(!document.hidden)refresh()},6e4);
 /* Valeurs US : toutes les 2 s tant que la page est visible (refresh() n'empile pas : il attend la réponse précédente) ; crypto : WebSocket Coinbase */
@@ -1931,14 +1942,17 @@ function wsSync(){const L=W.filter(x=>isCrypto(x.ticker)).map(x=>x.ticker).sort(
 setInterval(()=>{if(document.hidden)return;wsSync();if(WSD){WSD=false;patch()}},500);
 setInterval(async()=>{if(document.hidden)return;if(Date.now()-WSOK<10000){LS.s('wl_px',PX);LS.s('wl_pxAt',Date.now());return}if(await liveCrypto())patch()},5e3);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
-addEventListener('online',pull);render();refresh();pull();
-try{const o=JSON.parse(sessionStorage.getItem('wl_open')||'null');if(o&&W.some(x=>x.ticker===o.tk))openChart(o.tk,o.rg)}catch(e){}
+addEventListener('online',pull);
+if(OVL&&OVL.tk){const tk=String(OVL.tk).toUpperCase().trim();let it=W.find(x=>x.ticker===tk);if(!it){it={ticker:tk,nom:OVL.nom||tk,zone_achat:null,groupes:[],_tmp:1};W.push(it);TMPI=it}
+  render();refresh();pull();openChart(tk,'1j')}
+else{render();refresh();pull();
+try{const o=JSON.parse(sessionStorage.getItem('wl_open')||'null');if(o&&W.some(x=>x.ticker===o.tk))openChart(o.tk,o.rg)}catch(e){}}
 <\/script>
 </body>
 </html>
 </script>
 <script>/* Module Watchlist (?m=watchlist) : page autonome embarquée dans ce fichier, isolée du reste de l'appli */
-if(new URLSearchParams(location.search).get("m")==="watchlist"){const src=document.getElementById("wlsrc").textContent.replace(/<\\\/script>/g,"<\/script>");window.__wl=1;location.replace(URL.createObjectURL(new Blob([src],{type:"text/html;charset=utf-8"})))}</script>
+if(new URLSearchParams(location.search).get("m")==="watchlist"){const src=document.getElementById("wlsrc").textContent.replace(/<\\\/script>/g,"<\/script>");window.__wl=1;location.replace(URL.createObjectURL(new Blob([src],{type:"text/html;charset=utf-8"}))+location.hash)}</script>
 <header><h1>💶 Mes finances</h1><small id="sub" style="display:none!important"></small></header>
 <main><div id="topbar"></div><nav id="nav"></nav><div id="app"></div></main>
 <div id="opsbar"><button id="fabA" type="button"></button><button id="fabB" type="button"></button><button id="fabC" type="button" hidden></button></div>
@@ -3910,6 +3924,7 @@ function vOv(){
    <div><span class="l">Total Apports</span><span class="v">${oGE(ap)}</span></div>
    <div><span class="l">Retiré</span><span class="v">${oGE(S.tr)}</span></div></div>
  </div>
+ ${epPosComp(P)}
  <h4>📈 Performances</h4>
  <div class="ov2-per">${ovPer("Performance du Jour","Jour",jl)}${ovPer("Performance du Mois","Mois",H?H.m:null)}${ovPer("Performance YTD","Année",H?H.y:null)}</div>
  <div class="ov2-rows">${ovRow("Performance depuis le début",pShow!=null?oPT(pShow):"N/A",gShow!=null?oDE(gShow):null,0,pShow!=null?ovSign(pShow):"")}${ovRow("Performance Annuelle Moyenne",pam!=null?oPT(pam):"N/A",gam!=null?oDE(gam):null,0,pam!=null?ovSign(pam):"")}${ovRow("Drawdown Maximum",H&&H.dd!=null?oPT(Math.min(H.dd,0)):"N/A",H&&H.cur!=null?H.cur.toFixed(2).replace(".",",")+"%":null,0,H&&H.dd<0?"r":"")}</div>
@@ -3947,8 +3962,22 @@ function txRange(l){if(String(l).startsWith("m:")){const m=l.slice(2);return{a:m
  return{a:txFrom(l),b:""}}
 function txFrom(l){const t=new Date(),d=n=>{const x=new Date(t.getFullYear(),t.getMonth()-n,t.getDate());return x.toISOString().slice(0,10)};return l==="Année en cours"?t.getFullYear()+"-01-01":l==="12 derniers mois"?d(12):l==="6 derniers mois"?d(6):l==="3 derniers mois"?d(3):""}
 document.addEventListener("change",e=>{if(e.target.id==="txPer"){UI.txp=e.target.value;render()}if(e.target.id==="txTy"){UI.txt=e.target.value;render()}});
+/* Positions actives de l'épargne salariale : liste compacte dans la vue d'ensemble ; un appui sur un fond coté ouvre sa courbe (fenêtre de la Watchlist) */
+function hubChart(tk,nom){tk=String(tk||"").trim();if(!tk)return;try{if(parent&&parent!==window)parent.postMessage({hubChart:{tk,nom:nom||tk}},"*")}catch(e){}}
+function epPosComp(P){
+ const A=P.A.filter(r=>r.qte>1e-4&&r.val>0);if(!A.length)return"";
+ const PXX=LS_ep("ep_px")||{},fx=v=>v.toLocaleString("fr-FR",{minimumFractionDigits:v>=1?2:v>=.01?4:5,maximumFractionDigits:v>=1?2:v>=.01?4:5}),fq=v=>v.toLocaleString("fr-FR",{maximumFractionDigits:Math.abs(v-Math.round(v))<1e-6?0:6}),
+  f2=v=>v.toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2}),sgn=(v,f)=>(v<0?"−":"+")+f(Math.abs(v));
+ const L=A.map(r=>{const x=r.ticker&&PXX[r.ticker],lv=!!(r.useL&&x&&x.pc>0&&x.p>0);return{r,d:lv?(x.p-x.pc)*r.qte:null,dp:lv?(x.p-x.pc)/x.pc*100:null,px:lv?x.p:r.cours}})
+  .sort((a,b)=>(b.dp==null?-1e9:b.dp)-(a.dp==null?-1e9:a.dp)||b.r.val-a.r.val);
+ const td=L.reduce((s,x)=>s+(x.d||0),0),tv=L.filter(x=>x.d!=null).reduce((s,x)=>s+x.r.val,0),tp=tv-td>0?td/(tv-td)*100:null;
+ return`<h4>📌 Positions actives</h4><div class="pa2-s">${L.length} ligne${L.length>1?"s":""} · tri par % du jour${tp==null?"":" · jour <b class=\""+(td<0?"dn":"up")+"\">"+sgn(td,f2)+" € ("+sgn(tp,f2)+" %)</b>"}</div><div class="pa2">`+
+  L.map(({r,d,dp,px})=>{const c=d==null?"":d<0?"dn":"up";return`<div class="pa2-r" data-tk="${esc(r.ticker||"")}" data-nm="${esc(supNm(r.nom))}"><div class="pa2-l"><b>${esc(supNm(r.nom))}</b><small>${r.ok&&r.pru>0?"Achat "+fq(r.qte)+" @ "+fx(r.pru):fq(r.qte)+" part"+(r.qte>1?"s":"")}</small></div><div class="pa2-v"><b>${px>0?fx(px):"–"}</b><span class="${c}">${d==null?"":sgn(d,f2)+" € ("+sgn(dp,f2)+" %)"}</span></div></div>`}).join("")+"</div>"}
+document.addEventListener("click",e=>{const t=e.target;if(!t||!t.closest)return;const r=t.closest(".pa2-r[data-tk]");if(r){hubChart(r.dataset.tk,r.dataset.nm);return}
+ const tr=t.closest('details[data-ex="pa"] tbody tr');if(tr&&tr.cells&&tr.cells[0]&&window.__epPA){const nm=tr.cells[0].textContent.replace(/\s*⚠\s*$/,"").trim(),r=window.__epPA.find(x=>supNm(x.nom)===nm);if(r&&r.ticker)hubChart(r.ticker,supNm(r.nom))}});
 /* ---------- Positions & Transactions (même mise en page que l'onglet du PEA) ---------- */
 function posActEp(P){
+ window.__epPA=P.A;
  const A=P.A.slice().sort((a,b)=>(b.perf==null?-1e9:b.perf)-(a.perf==null?-1e9:a.perf));
  if(!A.length)return'<div class="ovnote">Aucune position active.</div>';
  const PX=LS_ep("ep_px")||{},

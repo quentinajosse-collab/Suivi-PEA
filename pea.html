@@ -347,6 +347,15 @@ div.pea-duo div.pea-duo-item.tint{background:color-mix(in srgb,var(--c) 10%,#fff
 /* valeurs en gras */
 td,td .ca .rv,.hm2 .yl,.hm2 .hc,.hm2 .hm2cb span,.mtr .mv{font-weight:700!important}
 header.pg h1#ttl{font-size:clamp(1.05rem,5.4vw,2.2rem)!important;letter-spacing:-.03em;overflow-wrap:anywhere}
+.pea-duo.one{grid-template-columns:minmax(0,1fr);width:min(100%,320px);margin-left:auto;margin-right:auto}
+.ocols.one{grid-template-columns:minmax(0,1fr);gap:.6rem}
+.pa2-s{padding:0 15px 4px;font-size:.72rem;color:#64748b}.pa2-s b.up{color:#16a34a}.pa2-s b.dn{color:#dc2626}
+.pa2{padding:0 15px 8px}.pa2-r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 2px;border-top:1px solid rgba(100,116,139,.18);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pa2-r:first-child{border-top:0}.pa2-r:active{background:rgba(2,132,199,.07)}
+.pa2-l{min-width:0}.pa2-l b{display:block;font-size:.88rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pa2-l small{display:block;font-size:.72rem;color:#64748b;margin-top:1px}
+.pa2-v{text-align:right;flex:none}.pa2-v b{display:block;font-size:.9rem;font-weight:800;font-variant-numeric:tabular-nums}.pa2-v span{font-size:.75rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pa2 .up{color:#16a34a}.pa2 .dn{color:#dc2626}
+details[data-ex="pa"] tbody tr{cursor:pointer}
 </style>
 <style id="uni">
 /* Uniformisation : même police (Inter / Manrope), mêmes titres et valeurs en gras partout */
@@ -962,6 +971,7 @@ function ovX(v){
         <div${ovTip('Cash Disponible')}><span class="l"><span class="ov2-dot" style="background:#2dd4bf"></span>Cash</span><span class="v">${oGE(cash)}</span></div>
         <div${ovTip('Apports')}><span class="l">Apports</span><span class="v">${oGE(apb)}</span></div></div>
     </div>
+    ${posCompHTML()}
     <h4>📈 Performances</h4>
     <div class="ov2-per">${ovPer('Performance du Jour','Jour',jv)}${ovPer('Performance du Mois','Mois',mv)}${ovPer('Performance YTD','Année',yv)}</div>
     <div class="ov2-rows">${ovRow('Performance depuis le début',oPT(pg),oDE(tg),0,ovSign(pg))}${ovRow('Performance Annuelle Moyenne',pam!=null?oPT(pam):'N/A',gam!=null?oDE(gam):null,0,pam!=null?ovSign(pam):'')}${ovRow('Drawdown Maximum',H&&H.dd!=null?oPT(Math.min(H.dd,0)):'N/A',H&&H.cur!=null?H.cur.toFixed(2).replace('.',',')+'%':null,0,H&&H.dd<0?'r':'')}</div>
@@ -1028,6 +1038,18 @@ const dmy=d=>`${pad(d.getDate())}-${pad(d.getMonth()+1)}-${d.getFullYear()}`;
 const dmyhms=d=>`${dmy(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 const exp2=(k,t,b)=>`<details class="exp" data-ex="${k}"${S.exc.has(k)?'':' open'}><summary>${t}</summary><div class="in">${b}</div></details>`;
 
+/* Positions actives (vue d'ensemble du compte) : liste compacte ; un appui ouvre la courbe du titre (même fenêtre que la Watchlist) */
+function hubChart(tk,nom){tk=String(tk||'').trim();if(!tk)return;try{if(parent&&parent!==window)parent.postMessage({hubChart:{tk,nom:nom||tk}},'*')}catch(e){}}
+function posCompHTML(){
+  const A=R.pos.filter(p=>p.open&&p.sh>1e-4);if(!A.length)return'';
+  const fx=v=>v.toLocaleString('fr-FR',{minimumFractionDigits:v>=1?2:v>=.01?4:5,maximumFractionDigits:v>=1?2:v>=.01?4:5}),fq=v=>v.toLocaleString('fr-FR',{maximumFractionDigits:Math.abs(v-Math.round(v))<1e-6?0:6}),
+    f2=v=>v.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}),sgn=(v,f)=>(v<0?'−':'+')+f(Math.abs(v));
+  const L=A.map(p=>{const lv=p.live&&p.pc>0&&p.px>0;return{p,d:lv?p.day:null,dp:lv?(p.px-p.pc)/p.pc*100:null}}).sort((a,b)=>(b.dp==null?-1e9:b.dp)-(a.dp==null?-1e9:a.dp)||b.p.val-a.p.val);
+  const td=L.reduce((s,x)=>s+(x.d||0),0),tv=L.filter(x=>x.d!=null).reduce((s,x)=>s+x.p.val,0),tp=tv-td>0?td/(tv-td)*100:null;
+  return`<h4>📌 Positions actives</h4><div class="pa2-s">${L.length} ligne${L.length>1?'s':''} · tri par % du jour${tp==null?'':' · jour <b class="'+(td<0?'dn':'up')+'">'+sgn(td,f2)+' € ('+sgn(tp,f2)+' %)</b>'}</div><div class="pa2">`+
+    L.map(({p,d,dp})=>{const c=d==null?'':d<0?'dn':'up';return`<div class="pa2-r" data-tk="${esc(p.tk||'')}" data-nm="${esc(p.nom)}"><div class="pa2-l"><b>${esc(p.nom)}</b><small>${p.pru>0?`Achat ${fq(p.sh)} @ ${fx(p.pru)}`:`${fq(p.sh)} titre${p.sh>1?'s':''}`}</small></div><div class="pa2-v"><b>${p.px>0?fx(p.px):'–'}</b><span class="${c}">${d==null?'':sgn(d,f2)+' € ('+sgn(dp,f2)+' %)'}</span></div></div>`}).join('')+'</div>'}
+document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;const r=t.closest('.pa2-r[data-tk]');if(r){hubChart(r.dataset.tk,r.dataset.nm);return}
+  const tr=t.closest('details[data-ex="pa"] tbody tr');if(tr&&tr.cells&&tr.cells[0]){const nm=tr.cells[0].textContent.trim(),p=R.pos.find(x=>x.nom===nm);if(p&&p.tk)hubChart(p.tk,p.nom)}});
 /* --- 1) Détail des Positions Actives --- */
 function posActHTML(){
   const A=R.pos.filter(p=>p.open&&p.sh>1e-4);if(!A.length)return'<div class="info">Aucune position active pour le moment.</div>';
@@ -1587,7 +1609,7 @@ function sStep(num,titre,c,sub=''){rec(['step',num,titre,c]);
 function sTicket(titre,qte,prix,c,note=''){rec(['ticket',titre,qte,prix,c]);
   return`<div class="sm-tk" style="--c:${c}"><div class="h">📝 ${titre}</div><div class="g"><div><div class="tk-k">Quantité</div><div class="v">${qte}</div></div><div><div class="tk-k">Prix limite / action</div><div class="v">${prix}</div></div></div>${note?`<div class="note">${note}</div>`:''}</div>`}
 function sDuo(items){rec(['cards',items.map(i=>[i[0],i[1],i[2],i[4]||GRY,i[3]])]);
-  return`<div class="pea-duo${items.length==3?' tri':''}">`+items.map(([k,v,s,hl,col])=>`<div class="pea-duo-item${hl?' hl':''}${col?' col':''}"${col?` style="--c:${col}"`:''}><div class="k">${k}</div><div class="v">${v}</div>${s?`<div class="s">${s}</div>`:''}</div>`).join('')+'</div>'}
+  return`<div class="pea-duo${items.length==3?' tri':items.length==1?' one':''}">`+items.map(([k,v,s,hl,col])=>`<div class="pea-duo-item${hl?' hl':''}${col?' col':''}"${col?` style="--c:${col}"`:''}><div class="k">${k}</div><div class="v">${v}</div>${s?`<div class="s">${s}</div>`:''}</div>`).join('')+'</div>'}
 function sGain(items){rec(['cards',items.map(([l,v,c])=>[l,v,'',c,false])]);
   return'<div class="pea-duo">'+items.map(([l,v,c])=>`<div class="pea-duo-item col tint" style="--c:${c}"><div class="k">${l}</div><div class="v">${v}</div></div>`).join('')+'</div>'}
 function sBA(items){
@@ -2090,10 +2112,10 @@ function objX(){
       const [ban,col,gr]=r==null?['📆 Pas d’historique d’apports','#0284c7',G.b]:r<=1.05?['🌊 Dans ton rythme habituel','#16a34a',G.g]:r<=1.5?['🚀 Un cran au-dessus','#4d7c0f',G.l]:r<=3?['⚡ Effort soutenu','#d97706',G.o]:['🔥 Effort important','#dc2626',G.r];
       body=pbar(pa,gr,col,nf(1).format(pa)+' % de l’objectif')+`<div style="display:grid;gap:6px;margin-top:8px;grid-template-columns:repeat(2,minmax(0,1fr))">${oc('Apport mensuel nécessaire',oGE(pmt),col,1)}${oc("Niveau d'effort",ban,col,1)}</div>`
         +`<div style="display:grid;gap:6px;margin-top:8px;grid-template-columns:repeat(3,minmax(0,1fr))">${oc('Apports actuels',oGE(ap),'#0284c7')}${oc('Reste à verser',oGE(rest),'#4f46e5')}${oc('Rythme actuel / mois',oGE(moy),'#64748b')}</div><div style="height:22px"></div>`}
-    fields=num('objectif_apport','Apports totaux visés (€)',Ta,100,0)+dtf+'<div></div>'}
+    fields=num('objectif_apport','Apports totaux visés (€)',Ta,100,0)+dtf}
   else fields=num('yearly_target','Valeur visée (€)',T,1,0)+dtf+num('objectif_perf','Perf / an (%)',pfo.toFixed(1),.5,-50,100);
   const tg=`<div class="osg" role="group" aria-label="Type d'objectif"><button type="button" data-objm="valeur"${md=='apport'?'':' class="on"'}>💼 Valeur du compte</button><button type="button" data-objm="apport"${md=='apport'?' class="on"':''}>💶 Apports totaux</button></div><div class="cap" style="margin:6px 0 10px">${md=='apport'?'Objectif sur le total versé (apports − retraits), sans tenir compte des gains.':'Objectif sur la valeur du compte, avec une performance annuelle estimée.'}</div>`;
-  return exp2('obj','🎯 Objectif',`${tg}<div class="sbox"><div class="ocols">${fields}</div></div>${body}`)}
+  return exp2('obj','🎯 Objectif',`${tg}<div class="sbox"><div class="ocols${md=='apport'?' one':''}">${fields}</div></div>${body}`)}
 
 function drawSim(v){
   const [an,pAnn]=simAnc(),moy=simMoy(),defPerf=pAnn>0?Math.round(pAnn*10000)/100:7.0,cPS=+cg('taux_prelevements_sociaux',18.6);
