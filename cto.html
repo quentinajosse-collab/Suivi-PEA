@@ -2022,14 +2022,20 @@ function drawCla(v){
   v.innerHTML=h;CLQ.forEach(f=>f())}
 
 /* ===== Saisonnalité : reprise de l'onglet 5 du Streamlit (plus-values actées) ===== */
+/* Infobulle des barres : s'affiche dès que le doigt / la souris est sur la colonne (y compris sous la barre ou sur l'axe des abscisses), même quand la barre est minuscule */
+const xcolTip={id:'xcolTip',afterInit(c){const cv=c.canvas;c._xh=ev=>{if(!c.canvas)return;const t=(ev.touches&&ev.touches[0])||ev,r=cv.getBoundingClientRect(),x=t.clientX-r.left,y=t.clientY-r.top,a=c.chartArea;
+    if(!a||x<a.left-6||x>a.right+6||y<a.top-24||y>r.height)return;const el=c.getDatasetMeta(0).data;let b=-1,bd=1e9;el.forEach((e,i)=>{const d=Math.abs(e.x-x);if(d<bd){bd=d;b=i}});if(b<0)return;
+    const cur=c.tooltip.getActiveElements();if(cur.length&&cur[0].index===b)return;const e=el[b],pt=[{datasetIndex:0,index:b}];c.setActiveElements(pt);c.tooltip.setActiveElements(pt,{x:e.x,y:Math.min(e.y,e.base)});c.update('none')};
+  ['mousemove','touchstart','touchmove','click'].forEach(n=>cv.addEventListener(n,c._xh,{passive:true}))},
+  beforeDestroy(c){if(c.canvas&&c._xh)['mousemove','touchstart','touchmove','click'].forEach(n=>c.canvas.removeEventListener(n,c._xh))}};
 function saiBar(id,labels,vals,cnt,fs){
   const mx=Math.max(...vals),mn=Math.min(...vals),sp=mx!=mn?mx-mn:Math.max(Math.abs(mx),1),pd_=sp*.18,
     top=mx>0?mx+pd_:pd_*.4,bot=mn<0?mn-pd_:-pd_*.4,
     col=vals.map(x=>x>=0?'#0d9488':'#ef4444'),bd=vals.map(x=>x>=0?'#0f766e':'#dc2626');
   const zl={id:'zl',afterDatasetsDraw(c){const{ctx,chartArea:a,scales:{y}}=c;if(0<y.min||0>y.max)return;const py=y.getPixelForValue(0);ctx.save();ctx.strokeStyle='#e2e8f0';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(a.left,py);ctx.lineTo(a.right,py);ctx.stroke();ctx.restore()}};
-  chart(id,{type:'bar',data:{labels,datasets:[{data:vals,backgroundColor:col,borderColor:bd,borderWidth:1,barPercentage:.77,categoryPercentage:1}]},plugins:[zl],
+  chart(id,{type:'bar',data:{labels,datasets:[{data:vals,backgroundColor:col,borderColor:bd,borderWidth:1,barPercentage:.77,categoryPercentage:1}]},plugins:[zl,xcolTip],
     options:{maintainAspectRatio:false,interaction:{intersect:false,mode:'index',axis:'x'},layout:{padding:{top:20,right:10,bottom:10,left:10}},
-      plugins:{legend:{display:false},tooltip:extTip(i=>`<span style="color:${vals[i]>=0?'#16a34a':'#dc2626'}"><b>${pEur(vals[i])}</b></span><br>${cnt[i]} vente(s) actée(s)`)},
+      plugins:{legend:{display:false},tooltip:extTip(i=>`<div style="font-weight:700;margin-bottom:3px">${esc(labels[i])}</div><span style="color:${vals[i]>=0?'#16a34a':'#dc2626'}"><b>${pEur(vals[i])}</b></span><br>${cnt[i]} vente(s) actée(s)`)},
       scales:{x:{offset:true,grid:{display:true,offset:false,color:'#e2e8f0',borderDash:[2,3],drawTicks:false},border:{display:false},ticks:{autoSkip:false,minRotation:0,maxRotation:90,font:{size:10},color:'#475569',padding:6}},
         y:{min:bot,max:top,title:{display:true,text:'Plus-value actée (€)',color:'#334155',font:{size:13}},border:{color:'#cbd5e1',display:false},grid:{color:'#e2e8f0',borderDash:[2,3]},
           ticks:{includeBounds:false,maxTicksLimit:7,callback:v=>Math.abs(v)>=1000?String(parseFloat((v/1000).toFixed(2))).replace('.',',')+'k':String(v).replace('.',','),color:'#334155'}}}}})}
