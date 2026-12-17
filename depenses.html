@@ -1965,7 +1965,9 @@ if(new URLSearchParams(location.search).get("m")==="watchlist"){const src=docume
 
 <dialog id="dlgG"><form method="dialog" id="frmG">
  <h3 style="margin:0 0 4px">🧳 Nouveau groupe</h3>
- <div class="d">Donne un nom au groupe, puis choisis ses opérations dans la liste.</div>
+ <div class="row" id="gKind" style="margin:8px 0 4px"><button type="button" class="" id="gkG" style="flex:1">🧳 Groupe</button><button type="button" class="sec" id="gkC" style="flex:1">🗂 Thème</button></div>
+ <div class="d">Un groupe rassemble des opérations ; un thème rassemble plusieurs groupes (ex. « Voyages », « Travail »).</div>
+ <div class="d" style="margin-top:8px">Donne un nom au groupe, puis choisis ses opérations dans la liste.</div>
  <label>Nom du groupe (ex. Voyage Italie)</label><input id="gNNom" required autocomplete="off">
  <label>N° dans le tableau des groupes</label><select id="gNPos"></select>
  <div class="rqn">Les champs encadrés en rouge sont obligatoires.</div>
@@ -1973,8 +1975,10 @@ if(new URLSearchParams(location.search).get("m")==="watchlist"){const src=docume
 </form></dialog>
 
 <dialog id="dlgSG"><form method="dialog" id="frmSG">
- <h3 id="sgTitle" style="margin:0 0 4px">🗂 Nouveau groupe de groupes</h3>
- <div class="d">Ex. « Voyages », « Travail » : regroupe plusieurs groupes pour voir leur coût / gain total.</div>
+ <h3 id="sgTitle" style="margin:0 0 4px">🗂 Nouveau thème</h3>
+ <div class="row" id="sgKind" style="margin:8px 0 4px"><button type="button" class="sec" id="skG" style="flex:1">🧳 Groupe</button><button type="button" class="" id="skC" style="flex:1">🗂 Thème</button></div>
+ <div class="d">Un groupe rassemble des opérations ; un thème rassemble plusieurs groupes (ex. « Voyages », « Travail »).</div>
+ <div class="d" style="margin-top:8px">Regroupe plusieurs groupes pour voir leur coût / gain total.</div>
  <label>Nom</label><input id="sgNom" required autocomplete="off">
  <label>Groupes à inclure</label><div id="sgList" style="max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:0 8px"></div>
  <div class="rqn">Les champs encadrés en rouge sont obligatoires.</div>
@@ -2381,26 +2385,26 @@ function vHome(){
  <div class="sh" style="margin-top:12px">Opérations du groupe · ${gOps.length}</div><div class="tw"><table class="rc"><thead><tr><th>Date</th><th>Libellé</th><th>Montant</th></tr></thead><tbody>${gOps.map(o=>`<tr data-gop="${o.i}" style="cursor:pointer"><td style="white-space:nowrap">${fdy(o.date)}</td><td style="text-align:left;white-space:normal">${esc(o.libelle)}</td><td class="${isRev(o)?"pos":"neg"}">${isRev(o)?"+":"−"}${eur2(o.montant)}</td></tr>`).join("")}</tbody></table></div>`:"";
  /* Tableau de tous les groupes */
  const tbl=GS.length?`<div class="tw"><table class="rc" data-sk="grp"><thead><tr><th>N°</th><th>Groupe</th><th>Dépenses</th><th>Revenus</th><th>Coût / gain net</th></tr></thead><tbody>${GS.map(x=>{const v=x.d-x.r;return`<tr data-gdr="${esc(x.g)}" style="cursor:pointer${UI.gd===x.g?";background:color-mix(in srgb,var(--bleu) 10%,transparent)":""}"><td data-v="${x.pos}"><b>${x.pos}</b></td><td style="text-align:left;white-space:normal;min-width:110px"><b>${esc(x.g)}</b><div class="d">${x.n} opération${x.n>1?"s":""}</div></td><td data-v="${x.d}" class="neg">${eur2(x.d)}</td><td data-v="${x.r}" class="pos">${eur2(x.r)}</td><td data-v="${v}" class="${v>0?"neg":"pos"}">${v>0?"Coût ":v<0?"Gain ":""}${eur2(Math.abs(v))}</td></tr>`}).join("")}</tbody></table></div>`:'<div class="empty">Aucun groupe pour le moment</div>';
- /* Groupes de groupes (ex. « Voyages », « Travail ») */
+ /* Thèmes de groupes (ex. « Voyages », « Travail ») */
  const SG=sgs.map(x=>{const ms=x.groupes.filter(g=>grs.includes(g)),l=D.depenses.filter(o=>o.date&&ms.includes(o.groupe)),dd=l.filter(o=>!isRev(o)).reduce((s,o)=>s+o.montant,0),rr=l.filter(isRev).reduce((s,o)=>s+o.montant,0);return{s:x,ms,n:l.length,d:dd,r:rr}});
  if(UI.sg&&!sgs.some(x=>x.nom===UI.sg))UI.sg="";
  const sgc=SG.find(x=>x.s.nom===UI.sg),cgs=v=>(v>0?"Coût ":v<0?"Gain ":"")+eur2(Math.abs(v));
- const sgTbl=SG.length?`<div class="tw"><table class="rc" data-sk="sgrp"><thead><tr><th>Groupe</th><th>Dépenses</th><th>Revenus</th><th>Coût / gain net</th></tr></thead><tbody>${SG.map(x=>{const v=x.d-x.r;return`<tr><td style="text-align:left;white-space:normal;min-width:110px"><b>${esc(x.s.nom)}</b><div class="d">${x.ms.length} groupe${x.ms.length>1?"s":""}<br>${x.n} opération${x.n>1?"s":""}</div></td><td data-v="${x.d}" class="neg">${eur2(x.d)}</td><td data-v="${x.r}" class="pos">${eur2(x.r)}</td><td data-v="${v}" class="${v>0?"neg":"pos"}">${cgs(v)}</td></tr>`}).join("")}</tbody></table></div>`:'<div class="empty">Aucun groupe de groupes pour le moment</div>';
+ const sgTbl=SG.length?`<div class="tw"><table class="rc" data-sk="sgrp"><thead><tr><th>Thème</th><th>Dépenses</th><th>Revenus</th><th>Coût / gain net</th></tr></thead><tbody>${SG.map(x=>{const v=x.d-x.r;return`<tr data-sgr="${esc(x.s.nom)}" style="cursor:pointer${UI.sg===x.s.nom?";background:color-mix(in srgb,var(--bleu) 10%,transparent)":""}"><td style="text-align:left;white-space:normal;min-width:110px"><b>${esc(x.s.nom)}</b><div class="d">${x.ms.length} groupe${x.ms.length>1?"s":""}<br>${x.n} opération${x.n>1?"s":""}</div></td><td data-v="${x.d}" class="neg">${eur2(x.d)}</td><td data-v="${x.r}" class="pos">${eur2(x.r)}</td><td data-v="${v}" class="${v>0?"neg":"pos"}">${cgs(v)}</td></tr>`}).join("")}</tbody></table></div>`:'<div class="empty">Aucun thème pour le moment : crée-en une avec le bouton « Nouveau groupe »</div>';
  const sgDet=sgc?`<div class="sh" style="margin-top:14px">🗂 Détail de « ${esc(sgc.s.nom)} »</div><div class="row" style="margin:0 0 10px"><button class="sec" id="sgEdit" style="flex:1">✎ Modifier</button><button class="sec" id="sgDel" style="flex:1;color:var(--rouge)">Supprimer</button></div>
  <div class="tw"><table class="rc"><thead><tr><th>Groupe</th><th>Dépenses</th><th>Revenus</th><th>Coût / gain net</th></tr></thead><tbody>${sgc.ms.map(g=>{const x=GS.find(z=>z.g===g),v=x.d-x.r;return`<tr><td style="text-align:left;white-space:normal"><b>${esc(g)}</b></td><td class="neg">${eur2(x.d)}</td><td class="pos">${eur2(x.r)}</td><td class="${v>0?"neg":"pos"}">${cgs(v)}</td></tr>`}).join("")}<tr class="tot"><th>Total</th><td class="neg">${eur2(sgc.d)}</td><td class="pos">${eur2(sgc.r)}</td><td class="${sgc.d-sgc.r>0?"neg":"pos"}">${cgs(sgc.d-sgc.r)}</td></tr></tbody></table></div>
- <div class="d" style="margin-top:8px">Astuce : choisis ce groupe de groupes dans le filtre « Groupe » en haut pour voir toutes ses opérations.</div>`:"";
- const sgCard=card("home-sg","🗂 Groupes de groupes",(grs.length?`<button id="bAddSG" style="width:100%;margin-bottom:10px">➕ Nouveau groupe de groupes</button>`:'<div class="d" style="margin-bottom:8px">Crée d\'abord un groupe pour pouvoir les regrouper.</div>')+sgTbl+(sgs.length?`<label style="margin-top:12px">Voir le détail</label><select data-u="sg"><option value="">— Choisir —</option>${sgs.map(x=>opt(x.nom,x.nom,UI.sg)).join("")}</select>`:"")+sgDet);
+ <div class="d" style="margin-top:8px">Astuce : choisis ce thème dans le filtre « Groupe » en haut pour voir toutes ses opérations.</div>`:"";
+ const sgCard=card("home-sg","🗂 Mes thèmes · touche une ligne pour voir le détail",sgTbl+sgDet);
 
  return`${vBanks()}<div class="card" style="margin-top:0"><div class="sh">🗓️ Période affichée et recherche</div>
  <label>Période</label><select id="pSel">${perSel()}</select>${perCust()}
  <label>Rechercher (libellé)</label><input id="q" placeholder="🔍 Ex. coiffeur, pharmacie…" value="${esc(q)}" autocomplete="off">
  <div class="row" style="margin:0"><div style="flex:1;min-width:0"><label>Catégorie</label><select data-u="scat"><option value="all">Toutes</option>${cats.map(c=>opt(c,c,UI.scat)).join("")}</select></div>
  <div style="flex:1;min-width:0"><label>Type</label><select data-u="hs">${opt("all","Les deux",UI.hs)}${opt("Dépense","Dépenses",UI.hs)}${opt("Revenu","Revenus",UI.hs)}</select></div></div>
- ${grs.length?`<label>Groupe</label><select data-u="hg"><option value="all">Tous (selon la période)</option>${grs.map(g=>opt(g,"🧳 "+g,UI.hg)).join("")}${sgs.length?`<optgroup label="Groupes de groupes">${sgs.map(x=>opt("sg:"+x.nom,"🗂 "+x.nom,UI.hg)).join("")}</optgroup>`:""}</select>`:""}
+ ${grs.length?`<label>Groupe</label><select data-u="hg"><option value="all">Tous (selon la période)</option>${grs.map(g=>opt(g,"🧳 "+g,UI.hg)).join("")}${sgs.length?`<optgroup label="Thèmes">${sgs.map(x=>opt("sg:"+x.nom,"🗂 "+x.nom,UI.hg)).join("")}</optgroup>`:""}</select>`:""}
  ${filt?'<button class="sec" id="sReset" style="width:100%;margin-top:10px">↺ Réinitialiser la recherche</button>':""}
 </div>
- ${depOv(LP,r,d,UI.hg!=="all"?`<h4>🧳 ${gk.l} ${hgSG?"du groupe de groupes":"du groupe"} « ${esc(hgN)} »</h4><div class="ov2-rows c1">${ovBox(gk.l,eur2(gk.v))}</div>`:"")}
- ${trCard(a,b)}<div id="opList" style="scroll-margin-top:70px">${card("home-list",(UI.hg!=="all"?(hgSG?"Groupe de groupes":"Groupe")+" « "+esc(hgN)+" » · ":"Opérations sur la période · ")+L.length,`${sm?`<div style="background:color-mix(in srgb,var(--bleu) 12%,var(--card));border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:.82rem">☑ Touche les opérations à ajouter au groupe « ${esc(tn)} ». Les filtres et la recherche restent utilisables.<div class="row" style="margin:8px 0 0"><button class="sec" id="selAll" style="flex:1">Tout sélectionner</button><button class="sec" id="selNone" style="flex:1">Tout désélectionner</button></div><button class="sec" id="selUn" style="width:100%;margin-top:6px">Retirer du groupe les opérations cochées</button></div>`:""}<div class="lst">${L.length?L.map(o=>`<div class="op${sm&&UI.sel.has(o.i)?" sel":""}" data-op="${o.i}"><div class="m"><b>${esc(o.libelle)}</b><small>${fdy(o.date)} · ${esc(o.categorie)}${o.groupe?" · 🧳 "+esc(o.groupe):""}</small></div><span class="am ${isRev(o)?"pos":"neg"}">${isRev(o)?"+":"−"}${eur2(o.montant)}</span><span class="ck" style="color:var(--mut)">${sm?(UI.sel.has(o.i)?"☑":"☐"):"✎"}</span></div>`).join(""):'<div class="empty">Aucune opération</div>'}</div>`,"margin-top:0")}</div>${(()=>{const F=FUT();return F.length?card("home-fut","⏳ À venir · "+F.length+" (comptées à minuit)",`<div class="lst">${F.map(o=>`<div class="op" data-op="${o.i}" style="opacity:.75"><div class="m"><b>${esc(o.libelle)}</b><small>${fdy(o.date)} · ${esc(o.categorie)}</small></div><span class="am ${isRev(o)?"pos":"neg"}">${isRev(o)?"+":"−"}${eur2(o.montant)}</span><span class="ck" style="color:var(--mut)">✎</span></div>`).join("")}</div>`):""})()}
+ ${depOv(LP,r,d,UI.hg!=="all"?`<h4>🧳 ${gk.l} ${hgSG?"du thème":"du groupe"} « ${esc(hgN)} »</h4><div class="ov2-rows c1">${ovBox(gk.l,eur2(gk.v))}</div>`:"")}
+ ${trCard(a,b)}<div id="opList" style="scroll-margin-top:70px">${card("home-list",(UI.hg!=="all"?(hgSG?"Thème":"Groupe")+" « "+esc(hgN)+" » · ":"Opérations sur la période · ")+L.length,`${sm?`<div style="background:color-mix(in srgb,var(--bleu) 12%,var(--card));border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:.82rem">☑ Touche les opérations à ajouter au groupe « ${esc(tn)} ». Les filtres et la recherche restent utilisables.<div class="row" style="margin:8px 0 0"><button class="sec" id="selAll" style="flex:1">Tout sélectionner</button><button class="sec" id="selNone" style="flex:1">Tout désélectionner</button></div><button class="sec" id="selUn" style="width:100%;margin-top:6px">Retirer du groupe les opérations cochées</button></div>`:""}<div class="lst">${L.length?L.map(o=>`<div class="op${sm&&UI.sel.has(o.i)?" sel":""}" data-op="${o.i}"><div class="m"><b>${esc(o.libelle)}</b><small>${fdy(o.date)} · ${esc(o.categorie)}${o.groupe?" · 🧳 "+esc(o.groupe):""}</small></div><span class="am ${isRev(o)?"pos":"neg"}">${isRev(o)?"+":"−"}${eur2(o.montant)}</span><span class="ck" style="color:var(--mut)">${sm?(UI.sel.has(o.i)?"☑":"☐"):"✎"}</span></div>`).join(""):'<div class="empty">Aucune opération</div>'}</div>`,"margin-top:0")}</div>${(()=>{const F=FUT();return F.length?card("home-fut","⏳ À venir · "+F.length+" (comptées à minuit)",`<div class="lst">${F.map(o=>`<div class="op" data-op="${o.i}" style="opacity:.75"><div class="m"><b>${esc(o.libelle)}</b><small>${fdy(o.date)} · ${esc(o.categorie)}</small></div><span class="am ${isRev(o)?"pos":"neg"}">${isRev(o)?"+":"−"}${eur2(o.montant)}</span><span class="ck" style="color:var(--mut)">✎</span></div>`).join("")}</div>`):""})()}
  <div id="grpSec" style="scroll-margin-top:70px"><div class="sh" style="margin:18px 4px 8px">🧳 Groupes de dépenses</div>
  ${card("home-grp","🧳 Mes groupes · touche un titre pour trier",(grs.length?`<div class="d" style="margin:0 0 8px">Touche une ligne pour voir le détail du groupe.</div>`:"")+tbl+mg)}</div><div id="sgSec">${sgCard}</div>${selBar}`}
 
@@ -3112,6 +3116,7 @@ function bind(){document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{
   const id="s:"+MOD+":"+tab+":"+(h.textContent||"").trim().slice(0,36);h.dataset.sf=id;c.classList.add("sf");if(FOLD[id])c.classList.add("fold");
   h.onclick=e=>{if(e.target.closest("button,select,input,a,label"))return;c.classList.toggle("fold");FOLD[id]=c.classList.contains("fold")?1:0;saveFold();hideTip();fitLists()}});
  document.querySelectorAll("tr[data-gdr]").forEach(r=>r.onclick=()=>{UI.gd=UI.gd===r.dataset.gdr?"":r.dataset.gdr;render()});
+ document.querySelectorAll("tr[data-sgr]").forEach(r=>r.onclick=()=>{UI.sg=UI.sg===r.dataset.sgr?"":r.dataset.sgr;render()});
  const ps=$("#pSel");if(ps)ps.onchange=e=>{const v=e.target.value;if(v==="c"&&per!=="c"){const r=perRange();cust={a:r.a,b:r.b}}per=v;render()};
  const pa=$("#pcA"),pb=$("#pcB");if(pa)pa.onchange=()=>{cust.a=pa.value||cust.a;render()};if(pb)pb.onchange=()=>{cust.b=pb.value||cust.b;render()};
  document.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{gran=b.dataset.g;render()});
@@ -3135,9 +3140,8 @@ function bind(){document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{
   assignGroup(name,[...UI.sel],UI.gp);UI.selMode=false;UI.sel=new Set();UI.gd=name;UI.gt="";UI.gn="";UI.gp="";render();const e=$("#grpSec");if(e)e.scrollIntoView({behavior:"smooth"})});
  document.querySelectorAll("[data-s]").forEach(el=>el.oninput=()=>{UI[el.dataset.s]=el.value});
  const gpi=$("#gPos");if(gpi)gpi.onchange=()=>gsetpos(UI.gd,parseInt(gpi.value));
- g("#bAddSG",()=>openSG(-1));
- g("#sgEdit",()=>openSG((D.sgroupes||[]).findIndex(x=>x.nom===UI.sg)));
- g("#sgDel",()=>{if(confirm("Supprimer le groupe de groupes « "+UI.sg+" » ? Les groupes et opérations sont conservés.")){D.sgroupes=(D.sgroupes||[]).filter(x=>x.nom!==UI.sg);if(UI.hg==="sg:"+UI.sg)UI.hg="all";UI.sg="";save();render()}});
+  g("#sgEdit",()=>openSG((D.sgroupes||[]).findIndex(x=>x.nom===UI.sg)));
+ g("#sgDel",()=>{if(confirm("Supprimer le thème « "+UI.sg+" » ? Les groupes et opérations sont conservés.")){D.sgroupes=(D.sgroupes||[]).filter(x=>x.nom!==UI.sg);if(UI.hg==="sg:"+UI.sg)UI.hg="all";UI.sg="";save();render()}});
  g("#gRen",()=>{const n=(prompt("Nouveau nom du groupe :",UI.gd)||"").trim();if(!n||n===UI.gd)return;D.depenses.forEach(o=>{if(o.groupe===UI.gd)o.groupe=n});D.groupes=(D.groupes||[]).map(x=>x.nom===UI.gd?{nom:n}:x);(D.sgroupes||[]).forEach(x=>{x.groupes=(x.groupes||[]).map(y=>y===UI.gd?n:y)});if(UI.hg===UI.gd)UI.hg=n;UI.gd=n;save();render()});
  g("#gDel",()=>{if(confirm("Dissoudre le groupe « "+UI.gd+" » ? Les opérations sont conservées.")){D.depenses.forEach(o=>{if(o.groupe===UI.gd)delete o.groupe});if(UI.hg===UI.gd)UI.hg="all";UI.gd="";save();render()}});
  const ss=$("#sSel");if(ss)ss.onchange=e=>{salY=e.target.value;render()};
@@ -3264,6 +3268,7 @@ function newOp(){tIdx=-1;oIdx=-1;oAllow=true;oLink=null;salOn=false;$("#opTitle"
 function newGrp(){if(tab!=="home"){tab="home";saveTab();render();scrollTo(0,0)}
  const L=grpNames();$("#frmG").reset();$("#gNPos").innerHTML=Array.from({length:L.length+1},(_,k)=>`<option value="${k+1}">${k+1}${k<L.length?" · avant "+esc(L[k]):" · à la fin"}</option>`).join("");$("#gNPos").value=String(L.length+1);$("#dlgG").showModal()}
 $("#gNCancel").onclick=()=>$("#dlgG").close();
+$("#gkC").onclick=()=>{if(!grpNames().length)return alert("Crée d'abord un groupe pour pouvoir créer un thème.");$("#dlgG").close();openSG(-1)};
 $("#frmG").onsubmit=e=>{const n=$("#gNNom").value.trim();if(!n){e.preventDefault();return}
  if(grpNames().some(x=>x.toLowerCase()===n.toLowerCase())){e.preventDefault();alert("Ce groupe existe déjà : ajoute-lui des opérations depuis « Mes groupes ».");return}
  UI.gt="__new";UI.gn=n;UI.gp=$("#gNPos").value;UI.selMode=true;UI.sel=new Set();render();const l=$("#opList");if(l)l.scrollIntoView({behavior:"smooth"})};
@@ -3308,16 +3313,17 @@ function openOp(i){tIdx=-1;oIdx=i;const o=D.depenses[i];oAllow=!!o.lien;oLink=o.
  $("#fDel").classList.remove("hide");fillGrp(o.groupe);fillRec(false);syncSal();dlg.showModal()}
 $("#fDel").onclick=()=>{if(tIdx>=0){if(confirm("Supprimer ce transfert ?")){D.transferts.splice(tIdx,1);save();dlg.close();render()}return}if(oIdx<0)return;const o=D.depenses[oIdx];
  if(confirm(o.lien?"Supprimer cette opération et le salaire lié dans Suivi Salaire ?":"Supprimer cette opération ?")){if(o.lien)D.salaires=D.salaires.filter(x=>x.lien!==o.lien);D.depenses.splice(oIdx,1);save();dlg.close();render()}};
-/* Groupes de groupes */
+/* Thèmes (groupes de groupes) */
 const dlgSG=$("#dlgSG");let sgIdx=-1;
 function openSG(i){sgIdx=i;$("#frmSG").reset();const x=i>=0?D.sgroupes[i]:null,L=grpNames();
- $("#sgTitle").textContent=x?"🗂 Modifier le groupe de groupes":"🗂 Nouveau groupe de groupes";$("#sgNom").value=x?x.nom:"";
+ $("#sgTitle").textContent=x?"🗂 Modifier le thème":"🗂 Nouveau thème";$("#sgKind").style.display=x?"none":"";$("#sgNom").value=x?x.nom:"";
  $("#sgList").innerHTML=L.map(g=>`<label style="display:flex;align-items:center;gap:10px;margin:0;padding:9px 2px;font-size:.9rem;color:var(--txt);font-weight:500"><input type="checkbox" value="${esc(g)}" ${x&&x.groupes.includes(g)?"checked":""} style="width:22px;height:22px;padding:0;flex:none"> ${esc(g)}</label>`).join("")||'<div class="empty">Aucun groupe disponible</div>';
  dlgSG.showModal()}
 $("#sgCancel").onclick=()=>dlgSG.close();
+$("#skG").onclick=()=>{dlgSG.close();newGrp()};
 $("#frmSG").onsubmit=e=>{const n=$("#sgNom").value.trim(),m=[...document.querySelectorAll("#sgList input:checked")].map(x=>x.value);
  if(!n){e.preventDefault();return}
- if((D.sgroupes||[]).some((x,k)=>k!==sgIdx&&x.nom.toLowerCase()===n.toLowerCase())){e.preventDefault();alert("Ce groupe de groupes existe déjà.");return}
+ if((D.sgroupes||[]).some((x,k)=>k!==sgIdx&&x.nom.toLowerCase()===n.toLowerCase())){e.preventDefault();alert("Ce thème existe déjà.");return}
  if(!m.length){e.preventDefault();alert("Coche au moins un groupe.");return}
  D.sgroupes=D.sgroupes||[];const old=sgIdx>=0?D.sgroupes[sgIdx].nom:null,o={nom:n,groupes:m};
  if(sgIdx>=0)D.sgroupes[sgIdx]=o;else D.sgroupes.push(o);
