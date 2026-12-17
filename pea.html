@@ -1411,14 +1411,43 @@ const MABR=['Jan','Fév','Mar','Avr','Mai','Juin','Juil','Aoû','Sep','Oct','Nov
 
 /* Calendrier des dividendes à venir : même estimation que app_perso.py
    (périodicité moyenne, croissance annuelle bornée, échéances sur les 12 prochains mois civils) */
+/* Données Yahoo Finance (script Google, fonction « fx ») : historique des dividendes par titre, mis en cache 6 h */
+const DVY=LS.g('dvy')||{},DVY_TTL=216e5,EURX=/\.(PA|DE|AS|BR|MI|MC|LS|HE|VI|IR|AT)$/i,DIV_NET=1;let dvyBusy=false,dvyTry=0;
+async function dvyFetch(tks){if(!S.url||dvyBusy)return;dvyBusy=true;dvyTry=Date.now();
+  const one=async tk=>{try{const r=await fetch(S.url+(S.url.includes('?')?'&':'?')+'fx='+encodeURIComponent(tk)),tx=await r.text();let j=null;try{j=JSON.parse(tx)}catch(_){}
+      const o=j&&(j[tk]||j);
+      if(o&&typeof o==='object'&&!o.error){DVY[tk]={at:Date.now(),d:(Array.isArray(o.divs)?o.divs:[]).filter(x=>Array.isArray(x)&&+x[1]>0).map(x=>[String(x[0]).slice(0,10),+x[1]]).sort((a,b)=>a[0]<b[0]?-1:1)};return}}catch(e){}
+    DVY[tk]={at:Date.now()-DVY_TTL+18e5,d:null}};   /* échec : nouvel essai dans 30 min */
+  try{for(let i=0;i<tks.length;i+=4)await Promise.all(tks.slice(i,i+4).map(one))}finally{LS.s('dvy',DVY);dvyBusy=false;draw()}}
+function dvyEnsure(tks){if(!S.url||dvyBusy||Date.now()-dvyTry<3e5)return;const st=tks.filter(t=>!DVY[t]||Date.now()-DVY[t].at>DVY_TTL);if(st.length)setTimeout(()=>dvyFetch(st),0)}
+function shAt(tk,d){let sh=0;S.tx.filter(t=>t.tk==tk&&t.d<=d&&(t.type=='ACHAT'||t.type=='VENTE'||t.type=='SPLIT')).sort((a,b)=>a.d-b.d).forEach(t=>{if(t.type=='ACHAT')sh+=t.q;else if(t.type=='VENTE')sh-=t.q;else if(t.q>0)sh=Math.trunc(sh*t.q+1e-9)});return sh}
+
+/* Calendrier des dividendes à venir : pour chaque valeur détenue, historique de dividendes Yahoo Finance (échéances de l'an dernier reportées d'un an,
+   montant par titre × titres détenus, ramené en net comme tes versements passés) ; à défaut de données Yahoo, estimation d'après tes propres versements (app_perso.py) */
 function divCal(){
   const now=new Date(),held=new Set(R.pos.filter(p=>p.open).map(p=>p.tk)),dv=S.tx.filter(t=>t.type=='DIVIDENDE');
-  if(!dv.length||!R.pos.length)return{empty:1};
+  if(!R.pos.length)return{empty:1};
   const nm={};S.tx.forEach(t=>{if(t.type!='APPORT'&&t.type!='RETRAIT')nm[t.tk]=t.nom});
   const by={};dv.forEach(t=>(by[t.tk]=by[t.tk]||[]).push(t));
-  const hor=new Date(now.getFullYear(),now.getMonth()+12,0,now.getHours(),now.getMinutes(),now.getSeconds());
-  const mean=a=>a.reduce((s,x)=>s+x,0)/a.length,prev=[],occ=[];
-  for(const tk in by){if(!held.has(tk))continue;
+  const hor=new Date(now.getFullYear(),now.getMonth()+12,0,now.getHours(),now.getMinutes(),now.getSeconds()),T=864e5;
+  const mean=a=>a.reduce((s,x)=>s+x,0)/a.length,med=a=>{const s=a.slice().sort((x,y)=>x-y),n=s.length;return n%2?s[n>>1]:(s[n/2-1]+s[n/2])/2},prev=[],occ=[];let nY=0,nH=0;
+  const yahoo=tk=>{const Y=DVY[tk]&&DVY[tk].d,p=R.pos.find(q=>q.tk==tk&&q.open);if(!Y||!Y.length||!p||!(p.sh>0))return null;
+    const D=Y.map(([d,a])=>({d:new Date(d+'T12:00:00'),a})).filter(x=>!isNaN(+x.d));
+    if(!D.length||+D[D.length-1].d<+now-400*T)return null;
+    const rs=[],lg=[];   /* calibrage net/brut (et devise) sur tes versements passés : net reçu ÷ (dividende Yahoo × titres détenus) */
+    (by[tk]||[]).forEach(t=>{const net=t.p-t.c-t.ret;if(!(net>0))return;const m=D.filter(x=>+x.d<=+t.d+3*T&&+x.d>=+t.d-75*T).pop();if(!m)return;const sh=shAt(tk,t.d);if(!(sh>0))return;rs.push(net/(m.a*sh));lg.push(Math.max(0,Math.round((+t.d-+m.d)/T)))});
+    const k=rs.length?med(rs):(EURX.test(tk)?DIV_NET:null);if(k==null||!(k>.05&&k<5))return null;
+    const lag=lg.length?med(lg):0;
+    const out=[];
+    D.forEach(x=>{if(+x.d>+now){out.push({d:new Date(+x.d+lag*T),m:x.a*p.sh*k})}                                   /* déjà annoncé (date future) */
+      else if(+x.d+lag*T>+now){const sh=shAt(tk,x.d);if(sh>0)out.push({d:new Date(+x.d+lag*T),m:x.a*sh*k})}});   /* détaché, pas encore versé */
+    D.filter(x=>+x.d<=+now&&+x.d>+now-366*T).forEach(x=>{const c=new Date(x.d.getFullYear()+1,x.d.getMonth(),x.d.getDate(),12);   /* échéance de l'an dernier reportée d'un an */
+      if(+c<=+now||+c>+hor||D.some(f=>+f.d>+now&&Math.abs(+f.d-+c)<40*T))return;out.push({d:new Date(+c+lag*T),m:x.a*p.sh*k})});
+    return out.filter(o=>+o.d>+now&&+o.d<=+hor)};
+  for(const tk of held){
+    const yo=yahoo(tk);
+    if(yo){nY++;prev.push({tk});yo.forEach(o=>occ.push({n:nm[tk]||tk,d:o.d,m:o.m}));continue}
+    if(!by[tk])continue;
     const g=by[tk].slice().sort((a,b)=>a.d-b.d);let iv;
     if(g.length==1)iv=365.25;else{const x=[];for(let i=1;i<g.length;i++)x.push(Math.floor((g[i].d-g[i-1].d)/864e5));iv=mean(x);if(iv<20)continue}
     const nets=g.map(t=>t.p-t.c-t.ret),last=g[g.length-1].d,lastAmt=nets[nets.length-1],ym={};
@@ -1427,13 +1456,13 @@ function divCal(){
     if(ys.length>=2&&mean(ym[ys[0]])>0){const n=ys[ys.length-1]-ys[0];if(n>0){const q=Math.pow(mean(ym[ys[ys.length-1]])/mean(ym[ys[0]]),1/n)-1;if(isFinite(q))gr=Math.max(-.5,Math.min(q,1))}}
     const proj=d=>lastAmt*Math.pow(1+gr,Math.max(0,Math.floor((d-last)/864e5)/365.25));
     let nd=new Date(+last+iv*864e5),k=0;while(nd<now&&k<50){nd=new Date(+nd+iv*864e5);k++}
-    prev.push({tk,nd,m:proj(nd)});
+    nH++;prev.push({tk});
     let od=nd;k=0;while(od<=hor&&k<50){occ.push({n:nm[tk]||tk,d:od,m:proj(od)});od=new Date(+od+iv*864e5);k++}}
   if(!prev.length)return{none:1};
-  const lim=new Date(+now+365*864e5),total=prev.filter(x=>x.nd<=lim).reduce((s,x)=>s+x.m,0);
+  const lim=new Date(+now+365*864e5),total=occ.filter(o=>o.d<=lim).reduce((s,o)=>s+o.m,0);
   const mo=Array.from({length:12},(_,i)=>new Date(now.getFullYear(),now.getMonth()+i,1)),agg={};
   occ.forEach(o=>{const k=o.d.getFullYear()+'-'+o.d.getMonth();(agg[k]=agg[k]||{})[o.n]=(agg[k][o.n]||0)+o.m});
-  return{total,mo,agg,names:[...new Set(occ.map(o=>o.n))].sort(),has:occ.length>0}}
+  return{total,mo,agg,names:[...new Set(occ.map(o=>o.n))].sort(),has:occ.length>0,nY,nH}}
 function chartDivCal(C){
   const lab=C.mo.map(d=>MABR[d.getMonth()]+' '+d.getFullYear()),key=d=>d.getFullYear()+'-'+d.getMonth();
   const tot=C.mo.map(d=>Object.values(C.agg[key(d)]||{}).reduce((a,b)=>a+b,0));
@@ -1513,7 +1542,7 @@ function showTip(el,html){const e=tipEl();e.innerHTML=html;const r=el.getBoundin
 const hideTip=()=>{const e=document.getElementById('xtip');if(e)e.style.opacity=0};
 document.addEventListener('mouseover',e=>{const c=e.target.closest&&e.target.closest('[data-ti]');if(c)showTip(c,TIPS[c.dataset.ti])});
 document.addEventListener('mouseout',e=>{if(e.target.closest&&e.target.closest('[data-ti]'))hideTip()});
-document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('[data-ti]');if(c)showTip(c,TIPS[c.dataset.ti]);else hideTip()});
+document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('[data-ti]');if(c)showTip(c,TIPS[c.dataset.ti]);else if(!(e.target.closest&&e.target.closest('canvas')))hideTip()});   /* un simple appui sur un graphique garde son infobulle affichée */
 
 /* Infobulle d'une carte (titre, total, détail de la composition) */
 function peaTip(titre,totalTxt,lines,col){
@@ -1574,10 +1603,11 @@ function invMonthly(){
 /* Dividendes & Cartographie — port de tab_dividends (app_perso.py) */
 function drawDivCal(){
   const C=divCal();let h='<hr style="margin:-22px 0 18px 0;border:0;border-top:1px solid var(--line)"><h3>📅 Calendrier des dividendes à venir</h3>';
+  setTimeout(()=>dvyEnsure(R.pos.filter(p=>p.open).map(p=>p.tk)),0);
   if(C.empty)return h+'<div class="info">Pas encore assez d’historique de dividendes pour estimer un calendrier.</div>';
-  if(C.none)return h+'<div class="info">Historique trop court (il faut au moins 2 versements passés) sur une position encore détenue : aucune estimation fiable disponible pour le moment.</div>';
+  if(C.none)return h+(dvyBusy?'<div class="info">Chargement des dividendes depuis Yahoo Finance…</div>':'<div class="info">Aucune estimation fiable disponible pour le moment : pas de dividendes Yahoo Finance pour tes positions détenues (adresse du script Google à vérifier dans Réglages) et moins de 2 versements passés.</div>');
   h+=totalCard('💰 Total estimé des dividendes à venir (12 prochains mois)',C.total,'#0d9488',[]);
-  if(C.has)h+='<div style="height:18px"></div><p><b>📆 Dividendes attendus sur les 12 prochains mois, par mois</b></p><div class="cv" style="height:360px"><canvas id="c11"></canvas></div>';
+  if(C.has)h+='<div style="height:18px"></div><p><b>📆 Dividendes attendus sur les 12 prochains mois, par mois</b></p><div class="cv" style="height:360px"><canvas id="c11"></canvas></div>'+`<p class="cap">${C.nY?`Estimation d’après les dividendes Yahoo Finance pour ${C.nY} valeur${C.nY>1?'s':''} (échéances de l’an dernier reportées d’un an, montant par titre × titres détenus)`:''}${C.nY&&C.nH?' ; ':''}${C.nH?`${C.nY?'d’après tes versements passés':'Estimation d’après tes versements passés'} pour ${C.nH} valeur${C.nH>1?'s':''} sans donnée Yahoo`:''}.${dvyBusy?' Chargement des données Yahoo Finance…':''}</p>`;
   setTimeout(()=>{if(C.has)chartDivCal(C)},0);return h}
 function divX(v){
   const now=new Date(),rows=[];
