@@ -4037,7 +4037,7 @@ function claEp(P){
  const R=P.rows.filter(r=>r.inv>0||r.vendu>0||r.val>0);
  if(!R.length)return'<div class="ovnote">Aucune donnée disponible pour le classement des gains.</div>';
  const nbm=n=>(D.mouvements_epargne||[]).filter(m=>m.fond===n).length;
- const L=R.map(r=>{const lat=r.ok?r.lat:0,g=lat+r.real,base=r.ok?r.cout+Math.max(0,r.vendu-r.real):(r.vendu-r.real>0?r.vendu-r.real:r.inv);const held=r.qte>1e-4,a=held?(r.ok?(r.cout-(r.dv+r.real))/r.qte:NaN):(r.qa>1e-9?(r.inv-r.dv)/r.qa:NaN),px=held?r.cours:(r.qa>1e-9?r.vendu/r.qa:NaN);
+ const L=R.map(r=>{const lat=r.ok?r.lat:0,g=lat+r.real,base=r.ok?r.cout+Math.max(0,r.vendu-r.real):(r.vendu-r.real>0?r.vendu-r.real:r.inv);const held=r.qte>1e-4,a=held?(r.ok?(r.cout-(r.dv+r.real))/r.qte:NaN):(r.qa>1e-9?(r.inv-r.real-r.dv)/r.qa:NaN),px=held?r.cours:(r.qa>1e-9?r.vendu/r.qa:NaN);
   return{nom:supNm(r.nom)+(r.inc?" ⚠":""),g,lat,real:r.real,dv:r.dv,base,perf:base>0?g/base*100:NaN,jours:r.jours,nb:nbm(r.nom),held,a,px}}).sort((a,b)=>b.g-a.g),
   tot=L.reduce((t,x)=>t+x.g,0),bt=L.reduce((t,x)=>t+(x.base>0?x.base:0),0),
   cols=["N°","Nom","Gain Réalisé (€)","Gain Latent (€)","Dividendes Reçus (€)","PRU ajusté","Gain Total Global (€)","Performance (%)","Perf. PRU ajusté (%)","Contribution perf. (%)","Perf. annuelle moy. (%)","Nombre de mouvements","Détention (jour)"],
