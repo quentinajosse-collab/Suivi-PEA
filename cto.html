@@ -355,6 +355,8 @@ td,td .ca .rv,.hm2 .yl,.hm2 .hc,.hm2 .hm2cb span,.mtr .mv{font-weight:700!import
 .pa2-v{text-align:right;flex:none}.pa2-v b{display:block;font-size:.84rem;line-height:1.25;font-weight:800;font-variant-numeric:tabular-nums}.pa2-v span{font-size:.7rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pa2 .up{color:#16a34a}.pa2 .dn{color:#dc2626}
 details[data-ex="pa"] tbody tr{cursor:pointer}
+.pea-tbl td[data-hd]::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:6px;vertical-align:middle;box-sizing:border-box}
+.pea-tbl td[data-hd="1"]::after{background:#16a34a}.pea-tbl td[data-hd="0"]::after{border:1.5px solid #94a3b8}
 </style>
 <style id="uni">
 /* Uniformisation : même police (Inter / Manrope), mêmes titres et valeurs en gras partout */
@@ -478,18 +480,20 @@ function compute(tx,prices){
   const key=t=>{const d=new Date(t.d);if(t.type=='SPLIT')d.setHours(0,0,0,0);return d.getTime()};
   for(const tk in by){
     const g=by[tk].sort((a,b)=>key(a)-key(b));
-    let sh=0,inv=0,ach=0,div=0,rl=0,nb=0,cs=null,secs=0;const ds=new Set(),nom=g[g.length-1].nom;
+    let sh=0,inv=0,ach=0,div=0,rl=0,nb=0,cs=null,secs=0,qa=0,pro=0;const ds=new Set(),nom=g[g.length-1].nom;
     for(const t of g){
-      if(t.type=='ACHAT'){nb++;if(cs==null)cs=t.d;sh+=t.q;inv+=t.q*t.p+t.f;ach+=t.q*t.p+t.f}
-      else if(t.type=='VENTE'){nb++;const rev=t.q*t.p-t.f;if(sh>0){const pru=inv/sh;rl+=rev-t.q*pru;soldCost+=Math.min(t.q,sh)*pru;sh-=t.q;inv=sh*pru;if(sh<=1e-4&&cs!=null){addDays(ds,cs,t.d);secs+=Math.max((t.d-cs)/1e3,0);cs=null}}}
-      else if(t.type=='SPLIT'){if(sh>0)sh=sh*t.q;if(t.rompu>0&&t.dr<=now)div+=t.rompu}
+      if(t.type=='ACHAT'){nb++;if(cs==null)cs=t.d;sh+=t.q;qa+=t.q;inv+=t.q*t.p+t.f;ach+=t.q*t.p+t.f}
+      else if(t.type=='VENTE'){nb++;const rev=t.q*t.p-t.f;pro+=rev;if(sh>0){const pru=inv/sh;rl+=rev-t.q*pru;soldCost+=Math.min(t.q,sh)*pru;sh-=t.q;inv=sh*pru;if(sh<=1e-4&&cs!=null){addDays(ds,cs,t.d);secs+=Math.max((t.d-cs)/1e3,0);cs=null}}}
+      else if(t.type=='SPLIT'){if(t.q>0)qa*=t.q;if(sh>0)sh=sh*t.q;if(t.rompu>0&&t.dr<=now)div+=t.rompu}
       else if(t.type=='DIVIDENDE'){div+=t.p-t.ret-t.c+t.arr;if(t.remb>0){inv=Math.max(0,inv-t.remb);ach=Math.max(0,ach-t.remb)}}
     }
     if(sh>1e-4||Math.abs(rl)>.001||div>.001||ach>0){
       const open=sh>1e-4,pru=open?inv/sh:0,pr=prices[tk],fd=fxDiv(tk,prices),px=(pr&&pr.p)?pr.p/fd:pru,val=open?sh*px:0,lat=open?val-inv:0,tot=lat+div+rl;
       const base=open?(inv>0?inv:1):(ach>0?ach:1);
+      /* PRU ajusté : coût net par titre après déduction des dividendes et des plus-values de ventes de la ligne ; ligne soldée : coût d'achat − produit des ventes − dividendes, rapporté aux titres achetés (splits inclus) */
+      const pa=open?(inv-(div+rl))/sh:(qa>1e-9?(ach-pro-div)/qa:NaN),ppx=open?px:(qa>1e-9?pro/qa:NaN);
       const lv=open&&cs!=null,dd=new Set(ds);if(lv)addDays(dd,cs,now);
-      pos.push({nom,tk,sh,open,pru,px,val,inv,ach,lat,latP:open&&inv>0?lat/inv*100:0,div,rl,tot,perf:tot/base*100,nb,jours:dd.size,secs:secs+(lv?Math.max((now-cs)/1e3,0):0),pc:pr&&pr.pc?pr.pc/fd:pr&&pr.pc,
+      pos.push({nom,tk,sh,open,pru,px,val,inv,ach,pa,ppx,lat,latP:open&&inv>0?lat/inv*100:0,div,rl,tot,perf:tot/base*100,nb,jours:dd.size,secs:secs+(lv?Math.max((now-cs)/1e3,0):0),pc:pr&&pr.pc?pr.pc/fd:pr&&pr.pc,
         day:open&&pr&&pr.pc?(pr.p-pr.pc)/fd*sh:0,live:!!(pr&&pr.p)});
       divTot+=div;real+=rl;cost+=ach;
     }
@@ -1108,18 +1112,13 @@ document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;
 function posActHTML(){
   const A=R.pos.filter(p=>p.open&&p.sh>1e-4);if(!A.length)return'<div class="info">Aucune position active pour le moment.</div>';
   const S2=[...A].sort((a,b)=>b.latP-a.latP);
-  const cols=['Nom','Quantité','PRU Net (€)','Prix actuel (€)','Valeur Actuel (€)','Gain du jour (€)','Gain Latent (€)','Performance (%)','Gain Réalisé (€)','Dividende Reçu (€)','PRU ajusté','Perf. PRU ajusté (%)','Détention (jour)','Perf. annuelle moy. (%)'];
-  const EQ=['Gain du jour (€)','Gain Latent (€)','Performance (%)','Perf. PRU ajusté (%)','Perf. annuelle moy. (%)'];
-  const rows=S2.map(p=>{const a=(p.inv-(p.div+p.rl))/p.sh,vp=p.live&&p.pc?(p.px-p.pc)/p.pc*100:null;
-    return[p.nom,pQty(p.sh,'dot'),pPx(p.pru),pPx(p.px),pEur(p.val),(vp==null?'N/A':pEurA(p.day)+' ('+pPerf(vp)+')'),pEurA(p.lat),pPerf(p.latP),pEurA(p.rl),pEur(p.div),
-      isNaN(a)?'N/A':pPx(Math.max(a,0)),isNaN(a)||isNaN(p.px)?'N/A':a<=0?'Gratuite':pPerf((p.px-a)/a*100),pDuree(p.jours,p.secs),pPerf(perfAnn(p.latP,p.jours))]});
-  const sum=k=>A.reduce((s,p)=>s+(p[k]||0),0),tv=sum('val'),gl=sum('lat'),gr=sum('rl'),dv=sum('div'),cap=sum('inv'),vj=A.reduce((s,p)=>s+(p.live&&p.pc?p.day:0),0),tvv=tv-vj;
-  const T=cols.map(()=>'');T[0]='Total';T[4]=pEur(tv);T[5]=tvv>0?pEurA(vj)+' ('+pPerf(vj/tvv*100)+')':'N/A';T[6]=pEurA(gl);T[8]=pEurA(gr);T[9]=pEur(dv);T[7]=cap>0?pPerf(gl/cap*100):'N/A';
-  const ca=cap-dv-gr;
-  if(cap>0){T[11]=ca>0?pPerf((tv-ca)/ca*100):'Gratuite';const jw=A.reduce((s,p)=>s+(p.jours||0)*(p.inv||0),0)/cap;T[13]=pPerf(perfAnn(gl/cap*100,jw))}
-  
+  const cols=['Nom','Quantité','PRU Net (€)','Prix actuel (€)','Valeur Actuel (€)','Gain Latent (€)','Performance (%)','Gain Réalisé (€)'];
+  const EQ=['Gain Latent (€)','Performance (%)'];
+  const rows=S2.map(p=>[p.nom,pQty(p.sh,'dot'),pPx(p.pru),pPx(p.px),pEur(p.val),pEurA(p.lat),pPerf(p.latP),pEurA(p.rl)]);
+  const sum=k=>A.reduce((s,p)=>s+(p[k]||0),0),tv=sum('val'),gl=sum('lat'),gr=sum('rl'),cap=sum('inv');
+  const T=cols.map(()=>'');T[0]='Total';T[4]=pEur(tv);T[5]=pEurA(gl);T[6]=cap>0?pPerf(gl/cap*100):'N/A';T[7]=pEurA(gr);
   const h=Math.min(Math.max(40+(rows.length+1)*35+20,100),1000);
-  return peaTable(cols,rows.map(r=>dashRow(r,cols,EQ)),{cell:flecheStyle(['Performance (%)','Perf. PRU ajusté (%)','Perf. annuelle moy. (%)','Gain du jour (€)','Gain Latent (€)','Gain Réalisé (€)']),sticky:'Nom',maxH:h,total:dashRow(T,cols,EQ)})}
+  return peaTable(cols,rows.map(r=>dashRow(r,cols,EQ)),{cell:flecheStyle(['Performance (%)','Gain Latent (€)','Gain Réalisé (€)']),sticky:'Nom',maxH:h,total:dashRow(T,cols,EQ)})}
 
 /* --- 2) Répartition du portefeuille : deux anneaux liés (port de _render_allocation / _ALLOC4_HTML) --- */
 const ALC=['#8fb0ff','#f2c5e8','#c8d9ff','#c8b8f5','#f2b6ae','#dda899','#f4d9b0','#c5dfc5','#6fb3ad'];
@@ -1279,18 +1278,19 @@ async function mgDelete(){S.raw.splice(+S.mg.sel,1);S.mg.sel='';S.mg.f=null;awai
 function claHTML(){
   const P=R.pos;if(!P.length)return'<div class="info">Aucune donnée disponible pour le classement des gains.</div>';
   const inv=P.reduce((s,p)=>s+p.inv,0),cost=P.reduce((s,p)=>s+p.ach,0),base=cost>0?cost:inv; /* classement : ni apports ni retraits dans la base */
-  const S2=[...P].sort((a,b)=>b.tot-a.tot),cols=['N°','Nom','Gain Réalisé (€)','Gain Latent (€)','Dividendes Reçus (€)','Gain Total Global (€)','Performance (%)','Contribution perf. (%)','Perf. annuelle moy. (%)','Nombre de mouvements','Détention (jour)'];
-  const EQ=['Gain Total Global (€)','Performance (%)','Contribution perf. (%)','Perf. annuelle moy. (%)'],FL=['Gain Réalisé (€)','Gain Latent (€)','Gain Total Global (€)','Performance (%)','Contribution perf. (%)','Perf. annuelle moy. (%)'];
+  const S2=[...P].sort((a,b)=>b.tot-a.tot),cols=['N°','Nom','Gain Réalisé (€)','Gain Latent (€)','Dividendes Reçus (€)','PRU ajusté','Gain Total Global (€)','Performance (%)','Perf. PRU ajusté (%)','Contribution perf. (%)','Perf. annuelle moy. (%)','Nombre de mouvements','Détention (jour)'];
+  const EQ=['Gain Total Global (€)','Performance (%)','Perf. PRU ajusté (%)','Contribution perf. (%)','Perf. annuelle moy. (%)'],FL=['Gain Réalisé (€)','Gain Latent (€)','Gain Total Global (€)','Performance (%)','Perf. PRU ajusté (%)','Contribution perf. (%)','Perf. annuelle moy. (%)'];
   /* part de chaque ligne dans le gain total du compte (latent + réalisé + dividendes) : le total fait 100 % (-100 % si le compte est en perte) */
   const gt=Math.abs(P.reduce((s,p)=>s+p.tot,0)),ctb=p=>gt>0.005?p.tot/gt*100:NaN;
-  const rows=S2.map((p,i)=>[i+1,p.nom,pEurA(p.rl),pEurA(p.lat),pEur(p.div),pEurA(p.tot),pPerf(p.perf),pPerf(ctb(p)),pPerf(perfAnn(p.perf,p.jours)),String(p.nb),pDuree(p.jours,p.secs)]);
-  const sum=k=>S2.reduce((s,p)=>s+(p[k]||0),0),T=cols.map(()=>'');T[1]='Total';T[2]=pEurA(sum('rl'));T[3]=pEurA(sum('lat'));T[4]=pEur(sum('div'));T[5]=pEurA(sum('tot'));
+  const rows=S2.map((p,i)=>[i+1,p.nom,pEurA(p.rl),pEurA(p.lat),pEur(p.div),isNaN(p.pa)?'N/A':pPx(Math.max(p.pa,0)),pEurA(p.tot),pPerf(p.perf),isNaN(p.pa)||isNaN(p.ppx)?'N/A':p.pa<=0?'Gratuite':pPerf((p.ppx-p.pa)/p.pa*100),pPerf(ctb(p)),pPerf(perfAnn(p.perf,p.jours)),String(p.nb),pDuree(p.jours,p.secs)]);
+  const sum=k=>S2.reduce((s,p)=>s+(p[k]||0),0),T=cols.map(()=>'');T[1]='Total';T[2]=pEurA(sum('rl'));T[3]=pEurA(sum('lat'));T[4]=pEur(sum('div'));T[6]=pEurA(sum('tot'));
   const bs=S2.filter(p=>isFinite(p.perf)&&Math.abs(p.perf)>1e-9).map(p=>({b:p.tot/p.perf*100,p})).filter(x=>x.b>0),sb=bs.reduce((s,x)=>s+x.b,0);
-  if(bs.length&&sb>0){const pt=bs.reduce((s,x)=>s+x.p.tot,0)/sb*100,jt=bs.reduce((s,x)=>s+(x.p.jours||0)*x.b,0)/sb;T[6]=pPerf(pt);T[8]=pPerf(perfAnn(pt,jt))}
-  if(gt>0.005)T[7]=pPerf(S2.reduce((s,p)=>s+ctb(p),0));
-  T[9]=String(sum('nb'));
+  if(bs.length&&sb>0){const pt=bs.reduce((s,x)=>s+x.p.tot,0)/sb*100,jt=bs.reduce((s,x)=>s+(x.p.jours||0)*x.b,0)/sb;T[7]=pPerf(pt);T[10]=pPerf(perfAnn(pt,jt))}
+  if(gt>0.005)T[9]=pPerf(S2.reduce((s,p)=>s+ctb(p),0));
+  T[11]=String(sum('nb'));
+  {const O=S2.filter(p=>p.open&&p.sh>1e-4),cp=O.reduce((s,p)=>s+p.inv,0),dv=O.reduce((s,p)=>s+p.div,0),gr=O.reduce((s,p)=>s+p.rl,0),tv=O.reduce((s,p)=>s+p.val,0),ca=cp-dv-gr;if(cp>0)T[8]=ca>0?pPerf((tv-ca)/ca*100):'Gratuite'}
   const Td=dashRow(T,cols,EQ);Td[0]='';
-  return peaTable(cols,rows.map(r=>dashRow(r,cols,EQ)),{cell:flecheStyle(FL),sticky:'Nom',total:Td,maxH:386})}
+  return peaTable(cols,rows.map(r=>dashRow(r,cols,EQ)),{cell:flecheStyle(FL),sticky:'Nom',total:Td,maxH:386,mark:{col:'PRU ajusté',f:S2.map(p=>!!(p.open&&p.sh>1e-4))}})+'<div class="pa2-s" style="padding:6px 2px 0"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#16a34a;margin-right:4px"></span>encore détenue · <span style="display:inline-block;width:7px;height:7px;border-radius:50%;border:1.5px solid #94a3b8;box-sizing:border-box;margin:0 4px 0 6px"></span>plus détenue</div>'}
 
 /* Matrice de corrélation : rendements quotidiens (cours de clôture), jours communs à chaque paire (20 minimum) */
 function corrMat(items){
@@ -1509,7 +1509,7 @@ function peaTable(cols,rows,o={}){
     return`<tr${rs?` style="${rs}"`:''}>`+(ix?`<th class="ix">${esc(ix[i])}</th>`:'')+r.map((v,ci)=>{const c=cols[ci];let cs=(o.cell&&o.cell(c,v))||'';
       if(String(v).startsWith('= ')&&!cs.includes('font-weight'))cs+='font-weight:700;';
       const stk=c==o.sticky;if(stk)cs=stkBg(cs,rs);
-      return`<td${stk?' class="stk"':''}${cs?` style="${cs}"`:''}>${inner(ci,v,i)}</td>`}).join('')+'</tr>'}).join('');
+      return`<td${stk?' class="stk"':''}${cs?` style="${cs}"`:''}${o.mark&&c==o.mark.col&&o.mark.f[i]!=null?` data-hd="${o.mark.f[i]?1:0}" title="${o.mark.f[i]?'Encore détenue':'Plus détenue'}"`:''}>${inner(ci,v,i)}</td>`}).join('')+'</tr>'}).join('');
   const foot=tot?'<tfoot><tr>'+(ix?'<th class="ix"></th>':'')+tot.map((v,ci)=>{const c=cols[ci];let cs=(o.cell&&o.cell(c,v))||'';
       if(String(v).startsWith('= ')&&!cs.includes('font-weight'))cs+='font-weight:700;';
       return`<td${c==o.sticky?' class="stk"':''}${cs?` style="${cs}"`:''}>${inner(ci,v,rows.length)}</td>`}).join('')+'</tr></tfoot>':'';
