@@ -561,10 +561,10 @@ dialog{background:radial-gradient(circle at 8% 8%,rgba(2,132,199,.10) 0%,transpa
 .mqb{border:1.5px solid;border-radius:999px;padding:1px 8px;font-size:10.5px;font-weight:700;line-height:1.3;text-align:center}
 .mqn{color:var(--mute);font-size:10.5px;line-height:1.35;margin-top:3px}
 .mqc .cw{margin:0 -2px}
-.wtabs{display:flex;gap:4px;overflow:hidden;margin:10px 0 0;padding-bottom:2px}.wtabs button{flex:1 1 0;min-width:0;padding:8px 3px;border-radius:16px;border:1px solid var(--line);background:var(--alt);color:var(--ink);font:inherit;font-size:clamp(10.5px,3vw,13px);line-height:1.2;font-weight:600;white-space:normal;overflow-wrap:anywhere;text-align:center;cursor:pointer}.wtabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}#al,#rk,#rkh,#cal,#nw{display:none}body[data-wt=al] #al,body[data-wt=rk] #rk,body[data-wt=rk] #rkh,body[data-wt=cal] #cal,body[data-wt=nw] #nw{display:block}.rk>details>summary{pointer-events:none;cursor:default}.rkb{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}#rkh:empty{display:none}#rk .wsec{margin-top:0}body[data-wt=""] #wtf{display:none}#wtf{align-items:center;flex-wrap:wrap}#wtf .nwsel{flex:1 1 100%;margin:0}
+.wtabs{display:flex;gap:4px;overflow:hidden;margin:10px 0 0;padding-bottom:2px}.wtabs button{flex:1 1 0;min-width:0;padding:8px 3px;border-radius:16px;border:1px solid var(--line);background:var(--alt);color:var(--ink);font:inherit;font-size:clamp(10.5px,3vw,13px);line-height:1.2;font-weight:600;white-space:normal;overflow-wrap:anywhere;text-align:center;cursor:pointer}.wtabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}#al,#rk,#rkh,#cal{display:none}body[data-wt=al] #al,body[data-wt=rk] #rk,body[data-wt=rk] #rkh,body[data-wt=cal] #cal{display:block}body:not([data-wt=cours]) main>:is(.sbar,.bar,#vw,#msg,.tw){display:none}.rk>details>summary{pointer-events:none;cursor:default}.rkb{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}#rkh:empty{display:none}#rk .wsec{margin-top:0}body[data-wt=""] #wtf,body[data-wt=cours] #wtf{display:none}#wtf{align-items:center;flex-wrap:wrap}#wtf .nwsel{flex:1 1 100%;margin:0}
 </style>
 </head>
-<body>
+<body data-wt="cours">
 <main>
   <div class="ey"><i></i>Mon patrimoine</div><h1>👁️ Watchlist</h1>
   <div class="sub" id="sub"></div>
@@ -574,7 +574,6 @@ dialog{background:radial-gradient(circle at 8% 8%,rgba(2,132,199,.10) 0%,transpa
   <div class="rk" id="rkh"></div>
   <div class="rk" id="rk"></div>
   <div class="rk" id="cal"></div>
-  <div class="rk" id="nw"></div>
   <div class="sbar"><input id="q" type="search" placeholder="🔎 Rechercher une valeur…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></div>
   <div class="bar"><button class="pri" id="add">➕ Ajouter une valeur</button><button id="addg">📁 Créer un groupe</button></div>
   <div class="vw" id="vw"></div>
@@ -751,7 +750,7 @@ async function refresh(sub){if(busy||!W.length)return;
 function isOpen(tk){if(isCrypto(tk))return true;const q=PX[tk];if(!q)return true;if(q.ms)return q.ms==='REGULAR';const n=Date.now()/1e3;if(q.ps&&q.pe)return n>=q.ps&&n<=q.pe+(isDelayed(tk)?0:0);if(q.t)return n-q.t<1800;return true}
 const rowsOf=()=>W.filter(x=>!x._tmp).map(it=>{const q=PX[it.ticker]||{},p=q.p!=null?q.p:null,pc=q.pc!=null?q.pc:null,d=p!=null&&pc?p-pc:null,pct=d!=null?d/pc*100:null;
   return{...it,p,d,pct}});
-function render(){const y=scrollY,tw=document.querySelector('.tw'),sl=tw?tw.scrollLeft:0;render0();alRender();try{calRender();nwRender()}catch(e){}if(scrollY!==y)scrollTo(0,y);const t2=document.querySelector('.tw');if(t2&&sl)t2.scrollLeft=sl}
+function render(){const y=scrollY,tw=document.querySelector('.tw'),sl=tw?tw.scrollLeft:0;render0();alRender();try{calRender()}catch(e){}if(scrollY!==y)scrollTo(0,y);const t2=document.querySelector('.tw');if(t2&&sl)t2.scrollLeft=sl}
 function setSub(){const at=LS.g('wl_pxAt');$('#sub').textContent=W.length+' valeur'+(W.length>1?'s':'')+(at?' · cours de '+new Date(at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}):'')+' · crypto en temps réel · US toutes les 2 s · ⏱ = différé 15 min'}
 const priceCell=r=>`<b>${r.p!=null?fPx(r.p)+sfx(r.ticker):'–'}</b>${r.pct!=null&&!isOpen(r.ticker)?` <span class="cl" title="Marché fermé">Fermé</span>`:r.pct!=null?` <span class="${cls(r.pct)}" style="font-weight:700">(${arrow(r.pct)} ${SGP(r.pct)}${nf(2).format(Math.abs(r.pct))} %)</span>`:''}`;
 /* Mise à jour des prix sur place : aucune ligne n'est reconstruite, l'affichage ne bouge pas (l'ordre ne change qu'à une action de ta part) */
@@ -1835,7 +1834,7 @@ async function rkRun(){secRun();if(RKB||!URL_()||!W.length)return;const hOk=tk=>
     RKD++;if(RKD%4===0){LS.s('wl_sc8',SC);LS.s('wl_al',ALS)}rkRender();patch();await bgSleep(600)}};
   await wk();LS.s('wl_sc8',SC);LS.s('wl_al',ALS);RKB=false;ALSIG=null;alRender();rkRender();if(sec)render()}
 setTimeout(rkRun,6000);setInterval(()=>{if(!document.hidden)rkRun()},18e5);
-/* ---------- Calendrier des résultats & actualités des valeurs de la watchlist ---------- */
+/* ---------- Calendrier des résultats des valeurs de la watchlist ---------- */
 /* ---------- Filtre des onglets : groupe / secteur / zone ---------- */
 let TF={d:'grp',v:''};const NOG='Sans groupe',BX={cur:null};
 const sectOf=tk=>secOf(tk)||'Secteur inconnu',
@@ -1857,10 +1856,10 @@ function wSect(id,fn){const host=document.getElementById(id);if(!host)return;
   vals.forEach((v,i)=>{const sb=host.querySelector(`.wsb[data-i="${i}"]`);if(!sb)return;TF.v=v;BX.cur=sb;if(id==='al')ALSIG=null;
     try{fn()}finally{TF.v=keep;BX.cur=null}
     sb.parentElement.style.display=sb.textContent.trim()?'':'none'})}
-function tfApply(){tfRender();ALSIG=null;alRender();rkRender();calRender();nwRender()}
+function tfApply(){tfRender();ALSIG=null;alRender();rkRender();calRender()}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#wtf [data-f]');if(!t)return;TF={d:t.dataset.f,v:''};tfApply()});
 document.addEventListener('change',e=>{const t=e.target.closest&&e.target.closest('#wtf [data-fv]');if(!t)return;TF.v=t.value;tfApply()});
-let CAL=LS.g('wl_cal')||{},NW=LS.g('wl_nw')||{},CALB=false,NWB=false,CALMORE=false,NWMORE=false,NWF='all',NWERR=false;
+let CAL=LS.g('wl_cal')||{},CALB=false,CALMORE=false;
 const earnAll=()=>W.filter(w=>!isCrypto(w.ticker)&&!/^\^/.test(w.ticker)),earnTks=()=>WF().filter(w=>!isCrypto(w.ticker)&&!/^\^/.test(w.ticker)),spDays=d=>Math.round((Date.parse(d+'T12:00:00')-Date.now())/864e5),
   agoTx=ts=>{const m=Math.max(1,Math.round((Date.now()/1e3-ts)/60));return m<60?m+' min':m<1440?Math.round(m/60)+' h':Math.round(m/1440)+' j'};
 function setBox(box,h){if(box._h!==h){box._h=h;box.innerHTML=h}}
@@ -1886,45 +1885,22 @@ function calRender1(){const box=BX.cur||$('#cal');if(!box)return;const T=earnTks
 async function calRun(){if(CALB||!URL_())return;const todo=earnAll().filter(w=>{const c=CAL[w.ticker];return!c||Date.now()-c.at>(c.E&&c.E.ok?432e5:36e5)}).map(w=>w.ticker);if(!todo.length)return;CALB=true;
   try{let n=0;while(todo.length){await bgWait();const tk=todo.shift(),E=await anEarn(tk);CAL[tk]={at:Date.now(),E};if(++n%3===0){LS.s('wl_cal',CAL);calRender()}await bgSleep(500)}}catch(e){}
   LS.s('wl_cal',CAL);CALB=false;calRender()}
-function nwRender(){wSect('nw',nwRender1)}
-function nwRender1(){const box=BX.cur||$('#nw');if(!box)return;const T=WF().filter(w=>!/^\^/.test(w.ticker));if(!T.length){setBox(box,'');return}
-  const op=LS.g('wl_nwo')!==0,M=new Map();
-  T.forEach(w=>{const c=NW[w.ticker];if(!c||!Array.isArray(c.L))return;c.L.forEach(a=>{if(!a||!a.t||!a.u)return;const k=a.u,o=M.get(k)||{t:a.t,p:a.p,u:a.u,ts:a.ts||0,n:[]};if(!o.n.includes(w.ticker))o.n.push(w.ticker);M.set(k,o)})});
-  const all=[...M.values()].sort((a,b)=>b.ts-a.ts),names=[...new Set(all.flatMap(a=>a.n))].sort((a,b)=>nmW(a).localeCompare(nmW(b),'fr'));
-  if(NWF!=='all'&&!names.includes(NWF))NWF='all';
-  const L=all.filter(a=>NWF==='all'||a.n.includes(NWF)),sh=NWMORE?L.slice(0,40):L.slice(0,10),pend=T.filter(w=>!NW[w.ticker]).length;
-  let h=`<details${op?' open':''}><summary>📰 Actualités <small>· ${all.length} article${all.length>1?'s':''}${pend?' · '+pend+' à charger':''}</small></summary>`;
-  if(!URL_())h+='<div class="sub2">Renseigne l’adresse du script Google pour charger les actualités.</div>';
-  else if(NWERR&&!all.length)h+='<div class="sub2">Actualités indisponibles : ajoute la fonction « nw » au script Google (fichier script_google_dcf.txt) puis redéploie-le.</div>';
-  else{if(names.length>1)h+=`<select class="nwsel" data-nwf><option value="all">Toutes les valeurs</option>${names.map(t=>`<option value="${esc(t)}"${t===NWF?' selected':''}>${esc(nmW(t))}</option>`).join('')}</select>`;
-    h+=sh.length?sh.map(a=>`<a class="nwr" href="${esc(a.u)}" target="_blank" rel="noopener"><span>${esc(a.t)}</span><small>${esc(a.p||'')}${a.ts?' · il y a '+agoTx(a.ts):''} · <b>${a.n.map(t=>esc(nmW(t))).join(', ')}</b></small></a>`).join(''):`<div class="sub2">${pend?'Chargement des actualités…':'Aucune actualité pour le moment.'}</div>`;
-    if(L.length>10)h+=`<button class="rkall" data-nwmore>${NWMORE?'Réduire':'Voir plus ('+Math.min(L.length,40)+')'}</button>`}
-  setBox(box,h+'</details>')}
-const nmW=tk=>{const w=W.find(x=>x.ticker===tk);return w?w.nom:tk};
-async function nwRun(){if(NWB||!URL_())return;const tks=W.filter(w=>!/^\^/.test(w.ticker)).map(w=>w.ticker).filter(tk=>!NW[tk]||Date.now()-NW[tk].at>9e5);if(!tks.length)return;NWB=true;
-  try{for(let i=0;i<tks.length;i+=6){await bgWait();const part=tks.slice(i,i+6);
-    try{const r=await fetch(qs('nw='+encodeURIComponent(part.join(',')))),j=JSON.parse(await r.text());
-      if(j&&typeof j==='object'&&!j.error&&part.some(tk=>Array.isArray(j[tk]))){NWERR=false;part.forEach(tk=>{if(Array.isArray(j[tk]))NW[tk]={at:Date.now(),L:j[tk].slice(0,6)}})}else NWERR=true}catch(e){NWERR=true}
-    nwRender();await bgSleep(300)}}catch(e){}
-  LS.s('wl_nw',NW);NWB=false;nwRender()}
 document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;
-  if(t.closest('#cal')){if(t.closest('[data-calmore]')){CALMORE=!CALMORE;calRender();return}const r=t.closest('.rr');if(r)openChart(r.dataset.tk);return}
-  if(t.closest('#nw')&&t.closest('[data-nwmore]')){NWMORE=!NWMORE;nwRender()}});
-document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('[data-nwf]');if(s){NWF=s.value;nwRender()}});
-document.addEventListener('toggle',e=>{const d=e.target.closest&&e.target.closest('#cal,#nw');if(d)LS.s(d.id==='cal'?'wl_calo':'wl_nwo',e.target.open?1:0)},true);
-setTimeout(calRun,3500);setTimeout(nwRun,2500);setInterval(()=>{if(!document.hidden){calRun();nwRun()}},3e5);
-/* ---------- Onglets du haut : alertes / classement / résultats / actualités ---------- */
-const WT=[['al','🔔 Alertes'],['cal','📅 Résultats'],['nw','📰 Actualités']];
-function wtSet(k){tfRender();if(!WT.some(x=>x[0]===k))k='';document.body.dataset.wt=k;try{sessionStorage.setItem('wl_wt',k)}catch(e){}const b=$('#wtabs');if(b)b.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.t===k))}
+  if(t.closest('#cal')){if(t.closest('[data-calmore]')){CALMORE=!CALMORE;calRender();return}const r=t.closest('.rr');if(r)openChart(r.dataset.tk);return}});
+document.addEventListener('toggle',e=>{const d=e.target.closest&&e.target.closest('#cal');if(d)LS.s('wl_calo',e.target.open?1:0)},true);
+setTimeout(calRun,3500);setInterval(()=>{if(!document.hidden)calRun()},3e5);
+/* ---------- Onglets du haut : cours / résultats / alertes ---------- */
+const WT=[['cours','📈 Cours'],['cal','📅 Résultats'],['al','🔔 Alertes']];
+function wtSet(k){tfRender();if(!WT.some(x=>x[0]===k))k='cours';document.body.dataset.wt=k;try{sessionStorage.setItem('wl_wt',k)}catch(e){}const b=$('#wtabs');if(b)b.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.t===k))}
 (function(){const b=$('#wtabs');if(!b)return;b.innerHTML=WT.map(x=>`<button data-t="${x[0]}">${x[1]}</button>`).join('');
-  b.addEventListener('click',e=>{const t=e.target.closest('button[data-t]');if(t)wtSet(document.body.dataset.wt===t.dataset.t?'':t.dataset.t)});
-  let k0='';try{k0=sessionStorage.getItem('wl_wt')||''}catch(e){}
+  b.addEventListener('click',e=>{const t=e.target.closest('button[data-t]');if(t)wtSet(t.dataset.t)});
+  let k0='cours';try{k0=sessionStorage.getItem('wl_wt')||'cours'}catch(e){}
   setTimeout(()=>wtSet(k0));tfRender();
   /* chaque onglet affiche son contenu en entier : les cadres repliables restent toujours ouverts */
   const DF=()=>LS.g('wl_dfold')||{},dk=d=>{const s=d.querySelector('summary');return(s?s.textContent:'').trim().slice(0,40)};
-  const open=()=>document.querySelectorAll('#al details,#rk details,#cal details,#nw details').forEach(d=>{if(d.dataset.sn)return;d.dataset.sn=1;d.open=!DF()[dk(d)]});
-  document.addEventListener('toggle',e=>{const d=e.target;if(!d||!d.matches||!d.matches('#al details,#rk details,#cal details,#nw details')||!d.dataset.sn)return;const S=DF();if(d.open)delete S[dk(d)];else S[dk(d)]=1;LS.s('wl_dfold',S)},true);
-  const mo=new MutationObserver(open);['al','rk','cal','nw'].forEach(i=>{const n=document.getElementById(i);if(n)mo.observe(n,{childList:true,subtree:true})});open()})();
+  const open=()=>document.querySelectorAll('#al details,#rk details,#cal details').forEach(d=>{if(d.dataset.sn)return;d.dataset.sn=1;d.open=!DF()[dk(d)]});
+  document.addEventListener('toggle',e=>{const d=e.target;if(!d||!d.matches||!d.matches('#al details,#rk details,#cal details')||!d.dataset.sn)return;const S=DF();if(d.open)delete S[dk(d)];else S[dk(d)]=1;LS.s('wl_dfold',S)},true);
+  const mo=new MutationObserver(open);['al','rk','cal'].forEach(i=>{const n=document.getElementById(i);if(n)mo.observe(n,{childList:true,subtree:true})});open()})();
 /* ---------- Démarrage ---------- */
 addEventListener('storage',e=>{if(e.key==='url')refresh();if(e.key==='sb')pull();if(e.key==='wl_list'){W=norm(LS.g('wl_list'));tmpKeep();render()}if(e.key==='wl_groups'){G=(LS.g('wl_groups')||[]).filter(Boolean);render()}});
 addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.hubHome){document.querySelectorAll('dialog[open]').forEach(d=>{try{d.close()}catch(_){}});wtSet('');scrollTo(0,0)}});
