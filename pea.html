@@ -356,6 +356,11 @@ header.pg h1#ttl{font-size:clamp(1.05rem,5.4vw,2.2rem)!important;letter-spacing:
 .pa2-v{text-align:right;flex:none}.pa2-v b{display:block;font-size:.84rem;line-height:1.25;font-weight:800;font-variant-numeric:tabular-nums}.pa2-v span{font-size:.7rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pa2 .up{color:#16a34a}.pa2 .dn{color:#dc2626}
 details[data-ex="pa"] tbody tr{cursor:pointer}
+details[data-ex="tx"] tbody tr[data-txi]{cursor:pointer}
+.mgov{position:fixed;inset:0;z-index:700;background:rgba(15,23,42,.5);display:flex;align-items:flex-end;justify-content:center}
+.mgbox{background:var(--card,#fff);width:100%;max-width:560px;max-height:90vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px 14px 24px;box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+.mgh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;font-size:.9rem}
+.mgx{border:0;background:rgba(100,116,139,.15);border-radius:50%;width:30px;height:30px;font-size:1rem;cursor:pointer;flex:none}
 .pea-tbl td[data-hd]::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:6px;vertical-align:middle;box-sizing:border-box}
 .pea-tbl td[data-hd="1"]::after{background:#16a34a}.pea-tbl td[data-hd="0"]::after{border:1.5px solid #94a3b8}
 </style>
@@ -487,8 +492,8 @@ function compute(tx,prices){
     if(sh>1e-4||Math.abs(rl)>.001||div>.001||ach>0){
       const open=sh>1e-4,pru=open?inv/sh:0,pr=prices[tk],px=(pr&&pr.p)||pru,val=open?sh*px:0,lat=open?val-inv:0,tot=lat+div+rl;
       const base=open?(inv>0?inv:1):(ach>0?ach:1);
-      /* PRU ajusté : coût net par titre après déduction des dividendes et des plus-values de ventes de la ligne ; ligne soldée : coût d'achat − produit des ventes − dividendes, rapporté aux titres achetés (splits inclus) */
-      const pa=open?(inv-(div+rl))/sh:(qa>1e-9?(ach-pro-div)/qa:NaN),ppx=open?px:(qa>1e-9?pro/qa:NaN);
+      /* PRU ajusté : coût net par titre après déduction des dividendes et des plus-values de ventes de la ligne ; ligne soldée : coût d'achat − dividendes reçus, rapporté aux titres achetés (splits inclus) ; la plus-value de vente n'est pas déduite (elle est dans le prix de vente moyen) */
+      const pa=open?(inv-(div+rl))/sh:(qa>1e-9?(ach-div)/qa:NaN),ppx=open?px:(qa>1e-9?pro/qa:NaN);
       const lv=open&&cs!=null,dd=new Set(ds);if(lv)addDays(dd,cs,now);
       pos.push({nom,tk,sh,open,pru,px,val,inv,ach,pa,ppx,lat,latP:open&&inv>0?lat/inv*100:0,div,rl,tot,perf:tot/base*100,nb,jours:dd.size,secs:secs+(lv?Math.max((now-cs)/1e3,0):0),pc:pr&&pr.pc,
         day:open&&pr&&pr.pc?(pr.p-pr.pc)*sh:0,live:!!(pr&&pr.p)});
@@ -1058,13 +1063,13 @@ document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;
 function posActHTML(){
   const A=R.pos.filter(p=>p.open&&p.sh>1e-4);if(!A.length)return'<div class="info">Aucune position active pour le moment.</div>';
   const S2=[...A].sort((a,b)=>b.latP-a.latP);
-  const cols=['Nom','Quantité','PRU Net (€)','Prix actuel (€)','Valeur Actuel (€)','Gain Latent (€)','Performance (%)','Gain Réalisé (€)'];
+  const cols=['Nom','Quantité','PRU Net (€)','Prix actuel (€)','Valeur Actuel (€)','Gain Latent (€)','Performance (%)'];
   const EQ=['Gain Latent (€)','Performance (%)'];
-  const rows=S2.map(p=>[p.nom,pQty(p.sh,'dot'),pPx(p.pru),pPx(p.px),pEur(p.val),pEurA(p.lat),pPerf(p.latP),pEurA(p.rl)]);
+  const rows=S2.map(p=>[p.nom,pQty(p.sh,'dot'),pPx(p.pru),pPx(p.px),pEur(p.val),pEurA(p.lat),pPerf(p.latP)]);
   const sum=k=>A.reduce((s,p)=>s+(p[k]||0),0),tv=sum('val'),gl=sum('lat'),gr=sum('rl'),cap=sum('inv');
-  const T=cols.map(()=>'');T[0]='Total';T[4]=pEur(tv);T[5]=pEurA(gl);T[6]=cap>0?pPerf(gl/cap*100):'N/A';T[7]=pEurA(gr);
+  const T=cols.map(()=>'');T[0]='Total';T[4]=pEur(tv);T[5]=pEurA(gl);T[6]=cap>0?pPerf(gl/cap*100):'N/A';
   const h=Math.min(Math.max(40+(rows.length+1)*35+20,100),1000);
-  return peaTable(cols,rows.map(r=>dashRow(r,cols,EQ)),{cell:flecheStyle(['Performance (%)','Gain Latent (€)','Gain Réalisé (€)']),sticky:'Nom',maxH:h,total:dashRow(T,cols,EQ)})}
+  return peaTable(cols,rows.map(r=>dashRow(r,cols,EQ)),{cell:flecheStyle(['Performance (%)','Gain Latent (€)']),sticky:'Nom',maxH:h,total:dashRow(T,cols,EQ)})}
 
 /* --- 2) Répartition du portefeuille : deux anneaux liés (port de _render_allocation / _ALLOC4_HTML) --- */
 const ALC=['#8fb0ff','#f2c5e8','#c8d9ff','#c8b8f5','#f2b6ae','#dda899','#f4d9b0','#c5dfc5','#6fb3ad'];
@@ -1173,8 +1178,8 @@ function txHTML(){
       const mt=t.type=='ACHAT'?pEur(t.q*t.p+t.f):t.type=='VENTE'?pEur(t.q*t.p-t.f):t.type=='APPORT'||t.type=='RETRAIT'?pEur(t.q):t.type=='DIVIDENDE'?pEur(t.p-t.c-t.ret+t.arr):t.type=='SPLIT'?(t.rompu>0?pEur(t.rompu):'N/A'):'N/A';
       const hh=pad(t.d.getHours())+':'+pad(t.d.getMinutes())+':'+pad(t.d.getSeconds());return[dmy(t.d),hh==='00:00:00'?'N/A':hh,ty,t.nom||'',q,px,fr,mt]}).map(r=>dashRow(r,cols,[]));
     const n=rows.length;
-    h+=peaTable(cols,rows,{row:rows.map(r=>BG[r[2]]?`background-color: ${BG[r[2]]};`:''),index:rows.map((_,i)=>n-i),indexLabel:'N°',maxH:350})}
-  return h+mgHTML()}
+    h+='<div class="pa2-s" style="padding:0 2px 6px">Touche une ligne pour la modifier ou la supprimer.</div>'+peaTable(cols,rows,{rowAttr:L.map(t=>S.raw[t.i]&&!t.virt?` data-txi="${t.i}"`:''),row:rows.map(r=>BG[r[2]]?`background-color: ${BG[r[2]]};`:''),index:rows.map((_,i)=>n-i),indexLabel:'N°',maxH:350})}
+  return h+mgModal()}
 
 /* Gestion des transactions (Modifier / Supprimer) */
 const EFT=['ACHAT','VENTE','APPORT','RETRAIT','DIVIDENDE','SPLIT'];
@@ -1198,6 +1203,17 @@ function efHTML(f){
   if(t=='ACHAT'||t=='VENTE')h+=`<div class="tgrid"><div><label>Date</label><div class="din"><input type="date" data-ef="d" value="${esc(f.d)}"></div></div><div><label>Heure</label><div class="din"><input type="time" step="1" data-ef="tm" value="${esc(f.tm)}"></div></div></div>`;
   else h+=`<div><label>Date</label><div class="din"><input type="date" data-ef="d" value="${esc(f.d)}"></div></div>`;
   return`<div class="tform">${h}<div><button type="button" class="sbtn2" id="mgsave">✅ Valider les modifications</button></div></div>`}
+function mgModal(){
+  const M=S.mg;if(M.sel!==''&&!S.raw[+M.sel])M.sel='';if(M.sel==='')return'';
+  let h=`<div class="mgov"><div class="mgbox"><div class="mgh"><b>🛠️ ${esc(mgLabelOf(M.sel))}</b><button type="button" class="mgx" aria-label="Fermer">✕</button></div>`;
+  h+=`<div class="rrad" role="radiogroup"><span style="flex-basis:100%;font-size:14px;color:#31333f">Action</span>${['Modifier','Supprimer'].map(a=>`<label><input type="radio" name="mgact" data-mg="act" value="${a}"${M.act==a?' checked':''}>${a}</label>`).join('')}</div>`;
+  if(M.act=='Supprimer')h+='<div><button type="button" class="pbtn" id="mgdel">🗑️ Confirmer la suppression</button></div>';
+  else{if(!M.f)M.f=efInit(S.raw[+M.sel]);h+=efHTML(M.f)}
+  return h+'</div></div>'}
+/* Un appui sur une ligne du tableau des transactions ouvre sa fiche (modifier / supprimer) ; ✕ ou un appui à côté la ferme */
+document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;
+  if(t.closest('.mgx')||(t.classList&&t.classList.contains('mgov'))){S.mg.sel='';S.mg.f=null;draw();return}
+  const tr=t.closest('details[data-ex="tx"] tbody tr[data-txi]');if(tr&&!t.closest('a,button,input,select')){S.mg.sel=tr.dataset.txi;S.mg.act='Modifier';S.mg.f=efInit(S.raw[+tr.dataset.txi]);draw()}});
 function mgHTML(){
   const M=S.mg;if(M.sel!==''&&!S.raw[+M.sel])M.sel='';
   let h=`<h4 class="h4">🛠️ Gestion des transactions (Modifier / Supprimer)</h4><div class="mgp"><label>Sélectionner une transaction pour agir dessus :</label><div class="din"><input type="search" id="mgq" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="🔎 Tape pour chercher (date, type, nom, montant…)" value="${esc(M.sel!==''?mgLabelOf(M.sel):'')}"></div><div id="mglist" class="mglist" hidden></div></div>`;
@@ -1217,7 +1233,7 @@ async function mgSave(){
   else if(t=='SPLIT')Object.assign(r,{Nom:f.nom.trim(),Ticker:f.tk.trim().toUpperCase(),'Quantité':n('sf'),'Prix Unitaire (€)':0,'Commission (€)':0,'TTF (€)':0,'Frais Totaux (€)':0,Rompu:n('ro'),Retenue_Source_Etrangere:0,Remboursement_Capital:0,Arrondi_Courtier:0});
   else if(t=='DIVIDENDE')Object.assign(r,{Nom:f.nom.trim(),Ticker:f.tk.trim().toUpperCase(),'Quantité':n('qd'),'Prix Unitaire (€)':n('bd'),'Commission (€)':0,'TTF (€)':0,'Frais Totaux (€)':n('ret'),Rompu:0,Retenue_Source_Etrangere:n('ret'),Remboursement_Capital:n('remb'),Arrondi_Courtier:n('arr')});
   else Object.assign(r,{Nom:f.nom.trim(),Ticker:f.tk.trim().toUpperCase(),'Quantité':n('qa'),'Prix Unitaire (€)':n('pa'),'Commission (€)':n('c'),'TTF (€)':n('tt'),'Frais Totaux (€)':Number((n('c')+n('tt')).toFixed(6)),Rompu:0,Retenue_Source_Etrangere:0,Remboursement_Capital:0,Arrondi_Courtier:0});
-  S.raw[+M.sel]=r;M.f=null;await commit();toast('✅ Transaction modifiée avec succès !')}
+  S.raw[+M.sel]=r;M.f=null;M.sel='';await commit();toast('✅ Transaction modifiée avec succès !')}
 async function mgDelete(){S.raw.splice(+S.mg.sel,1);S.mg.sel='';S.mg.f=null;await commit();toast('🗑️ Transaction supprimée avec succès.')}
 
 /* --- 4) Classement des actions par gain --- */
@@ -1453,7 +1469,7 @@ function peaTable(cols,rows,o={}){
     return(parenW[ci]?parenCell(v,...parenW[ci]):null)||esc(String(v))};
   const head=(ix?`<th>${esc(o.indexLabel||'N°')}</th>`:'')+cols.map(c=>`<th${c==o.sticky?' class="stk"':''}>${esc(c)}</th>`).join('');
   const body=rows.map((r,i)=>{const rs=(o.row&&o.row[i])||'';
-    return`<tr${rs?` style="${rs}"`:''}>`+(ix?`<th class="ix">${esc(ix[i])}</th>`:'')+r.map((v,ci)=>{const c=cols[ci];let cs=(o.cell&&o.cell(c,v))||'';
+    return`<tr${rs?` style="${rs}"`:''}${(o.rowAttr&&o.rowAttr[i])||''}>`+(ix?`<th class="ix">${esc(ix[i])}</th>`:'')+r.map((v,ci)=>{const c=cols[ci];let cs=(o.cell&&o.cell(c,v))||'';
       if(String(v).startsWith('= ')&&!cs.includes('font-weight'))cs+='font-weight:700;';
       const stk=c==o.sticky;if(stk)cs=stkBg(cs,rs);
       return`<td${stk?' class="stk"':''}${cs?` style="${cs}"`:''}${o.mark&&c==o.mark.col&&o.mark.f[i]!=null?` data-hd="${o.mark.f[i]?1:0}" title="${o.mark.f[i]?'Encore détenue':'Plus détenue'}"`:''}>${inner(ci,v,i)}</td>`}).join('')+'</tr>'}).join('');

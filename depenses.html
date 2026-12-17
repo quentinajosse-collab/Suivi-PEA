@@ -2404,7 +2404,7 @@ function vHome(){
  ${ys.length>1?`<div class="sh" style="margin-top:12px">Coût / gain par année</div><div class="tw"><table class="rc" data-sk="gyr"><thead><tr><th>Année</th><th>Dépenses</th><th>Revenus</th><th>Coût / gain net</th></tr></thead><tbody>${ys.map(y=>{const v=y.d-y.r;return`<tr><th>${y.y}</th><td class="neg">${eur2(y.d)}</td><td class="pos">${eur2(y.r)}</td><td data-v="${v}" class="${v>0?"neg":"pos"}">${cgv(v)}</td></tr>`}).join("")}<tr class="tot"><th>Total</th><td class="neg">${eur2(ys.reduce((a,y)=>a+y.d,0))}</td><td class="pos">${eur2(ys.reduce((a,y)=>a+y.r,0))}</td><td class="${ys.reduce((a,y)=>a+y.d-y.r,0)>0?"neg":"pos"}">${cgv(ys.reduce((a,y)=>a+y.d-y.r,0))}</td></tr></tbody></table></div>`:""}
  <div class="sh" style="margin-top:12px">Opérations du groupe · ${gOps.length}</div><div class="tw"><table class="rc"><thead><tr><th>Date</th><th>Libellé</th><th>Montant</th></tr></thead><tbody>${gOps.map(o=>`<tr data-gop="${o.i}" style="cursor:pointer"><td style="white-space:nowrap">${fdy(o.date)}</td><td style="text-align:left;white-space:normal">${esc(o.libelle)}</td><td class="${isRev(o)?"pos":"neg"}">${isRev(o)?"+":"−"}${eur2(o.montant)}</td></tr>`).join("")}</tbody></table></div>`:"";
  /* Tableau de tous les groupes */
- const tbl=GS.length?`<div class="tw"><table class="rc" data-sk="grp"><thead><tr><th>N°</th><th>Groupe</th><th>Dépenses</th><th>Revenus</th><th>Coût / gain net</th></tr></thead><tbody>${GS.map(x=>{const v=x.d-x.r;return`<tr><td data-v="${x.pos}"><b>${x.pos}</b></td><td style="text-align:left;white-space:normal;min-width:110px"><b>${esc(x.g)}</b><div class="d">${x.n} opération${x.n>1?"s":""}</div></td><td data-v="${x.d}" class="neg">${eur2(x.d)}</td><td data-v="${x.r}" class="pos">${eur2(x.r)}</td><td data-v="${v}" class="${v>0?"neg":"pos"}">${v>0?"Coût ":v<0?"Gain ":""}${eur2(Math.abs(v))}</td></tr>`}).join("")}</tbody></table></div>`:'<div class="empty">Aucun groupe pour le moment</div>';
+ const tbl=GS.length?`<div class="tw"><table class="rc" data-sk="grp"><thead><tr><th>N°</th><th>Groupe</th><th>Dépenses</th><th>Revenus</th><th>Coût / gain net</th></tr></thead><tbody>${GS.map(x=>{const v=x.d-x.r;return`<tr data-gdr="${esc(x.g)}" style="cursor:pointer${UI.gd===x.g?";background:color-mix(in srgb,var(--bleu) 10%,transparent)":""}"><td data-v="${x.pos}"><b>${x.pos}</b></td><td style="text-align:left;white-space:normal;min-width:110px"><b>${esc(x.g)}</b><div class="d">${x.n} opération${x.n>1?"s":""}</div></td><td data-v="${x.d}" class="neg">${eur2(x.d)}</td><td data-v="${x.r}" class="pos">${eur2(x.r)}</td><td data-v="${v}" class="${v>0?"neg":"pos"}">${v>0?"Coût ":v<0?"Gain ":""}${eur2(Math.abs(v))}</td></tr>`}).join("")}</tbody></table></div>`:'<div class="empty">Aucun groupe pour le moment</div>';
  /* Groupes de groupes (ex. « Voyages », « Travail ») */
  const SG=sgs.map(x=>{const ms=x.groupes.filter(g=>grs.includes(g)),l=D.depenses.filter(o=>o.date&&ms.includes(o.groupe)),dd=l.filter(o=>!isRev(o)).reduce((s,o)=>s+o.montant,0),rr=l.filter(isRev).reduce((s,o)=>s+o.montant,0);return{s:x,ms,n:l.length,d:dd,r:rr}});
  if(UI.sg&&!sgs.some(x=>x.nom===UI.sg))UI.sg="";
@@ -2426,7 +2426,7 @@ function vHome(){
  ${depOv(LP,r,d,UI.hg!=="all"?`<h4>🧳 ${gk.l} ${hgSG?"du groupe de groupes":"du groupe"} « ${esc(hgN)} »</h4><div class="ov2-rows c1">${ovBox(gk.l,eur2(gk.v))}</div>`:"")}
  ${trCard(a,b)}<div id="opList" style="scroll-margin-top:70px">${card("home-list",(UI.hg!=="all"?(hgSG?"Groupe de groupes":"Groupe")+" « "+esc(hgN)+" » · ":"Opérations sur la période · ")+L.length,`${sm?`<div style="background:color-mix(in srgb,var(--bleu) 12%,var(--card));border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:.82rem">☑ Touche les opérations à ajouter au groupe « ${esc(tn)} ». Les filtres et la recherche restent utilisables.<div class="row" style="margin:8px 0 0"><button class="sec" id="selAll" style="flex:1">Tout sélectionner</button><button class="sec" id="selNone" style="flex:1">Tout désélectionner</button></div><button class="sec" id="selUn" style="width:100%;margin-top:6px">Retirer du groupe les opérations cochées</button></div>`:""}<div class="lst">${L.length?L.map(o=>`<div class="op${sm&&UI.sel.has(o.i)?" sel":""}" data-op="${o.i}"><div class="m"><b>${esc(o.libelle)}</b><small>${fdy(o.date)} · ${esc(o.categorie)}${o.groupe?" · 🧳 "+esc(o.groupe):""}</small></div><span class="am ${isRev(o)?"pos":"neg"}">${isRev(o)?"+":"−"}${eur2(o.montant)}</span><span class="ck" style="color:var(--mut)">${sm?(UI.sel.has(o.i)?"☑":"☐"):"✎"}</span></div>`).join(""):'<div class="empty">Aucune opération</div>'}</div>`,"margin-top:0")}</div>${(()=>{const F=FUT();return F.length?card("home-fut","⏳ À venir · "+F.length+" (comptées à minuit)",`<div class="lst">${F.map(o=>`<div class="op" data-op="${o.i}" style="opacity:.75"><div class="m"><b>${esc(o.libelle)}</b><small>${fdy(o.date)} · ${esc(o.categorie)}</small></div><span class="am ${isRev(o)?"pos":"neg"}">${isRev(o)?"+":"−"}${eur2(o.montant)}</span><span class="ck" style="color:var(--mut)">✎</span></div>`).join("")}</div>`):""})()}
  <div id="grpSec" style="scroll-margin-top:70px"><div class="sh" style="margin:18px 4px 8px">🧳 Groupes de dépenses</div>
- ${card("home-grp","🧳 Mes groupes · touche un titre pour trier",tbl+(grs.length?`<label style="margin-top:12px">Voir le détail d'un groupe</label><select data-u="gd"><option value="">— Choisir un groupe —</option>${grs.map((g,k)=>opt(g,(k+1)+". "+g,UI.gd||"")).join("")}</select>`:"")+mg)}</div><div id="sgSec">${sgCard}</div>${selBar}`}
+ ${card("home-grp","🧳 Mes groupes · touche un titre pour trier",(grs.length?`<div class="d" style="margin:0 0 8px">Touche une ligne pour voir le détail du groupe.</div>`:"")+tbl+mg)}</div><div id="sgSec">${sgCard}</div>${selBar}`}
 
 /* ---------- Onglet 2 : analyse ---------- */
 function vAna(){
@@ -3135,6 +3135,7 @@ function bind(){document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{
  document.querySelectorAll("#app .card").forEach(c=>{const h=c.firstElementChild;if(!h||!h.classList||!h.classList.contains("sh")||h.dataset.sf)return;
   const id="s:"+MOD+":"+tab+":"+(h.textContent||"").trim().slice(0,36);h.dataset.sf=id;c.classList.add("sf");if(FOLD[id])c.classList.add("fold");
   h.onclick=e=>{if(e.target.closest("button,select,input,a,label"))return;c.classList.toggle("fold");FOLD[id]=c.classList.contains("fold")?1:0;saveFold();hideTip();fitLists()}});
+ document.querySelectorAll("tr[data-gdr]").forEach(r=>r.onclick=()=>{UI.gd=UI.gd===r.dataset.gdr?"":r.dataset.gdr;render()});
  const ps=$("#pSel");if(ps)ps.onchange=e=>{const v=e.target.value;if(v==="c"&&per!=="c"){const r=perRange();cust={a:r.a,b:r.b}}per=v;render()};
  const pa=$("#pcA"),pb=$("#pcB");if(pa)pa.onchange=()=>{cust.a=pa.value||cust.a;render()};if(pb)pb.onchange=()=>{cust.b=pb.value||cust.b;render()};
  document.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{gran=b.dataset.g;render()});
@@ -3986,11 +3987,11 @@ function posActEp(P){
  window.__epPA=P.A;
  const A=P.A.slice().sort((a,b)=>(b.perf==null?-1e9:b.perf)-(a.perf==null?-1e9:a.perf));
  if(!A.length)return'<div class="ovnote">Aucune position active.</div>';
- const cols=["Nom","Quantité","PRU Net (€)","Prix actuel (€)","Valeur Actuel (€)","Gain Latent (€)","Performance (%)","Gain Réalisé (€)"],
-  EQ=["Gain Latent (€)","Performance (%)"],FL=["Performance (%)","Gain Latent (€)","Gain Réalisé (€)"];
- const rows=A.map(r=>[supNm(r.nom)+(r.inc?" ⚠":""),r.qte>1e-4?pQ(r.qte):"",r.ok?pPx(r.pru):"",r.cours?pPx(r.cours):"",oGE(r.val),r.ok?pEA(r.lat):"",r.ok?pPf(r.perf):"",pEA(r.real)]);
+ const cols=["Nom","Quantité","PRU Net (€)","Prix actuel (€)","Valeur Actuel (€)","Gain Latent (€)","Performance (%)"],
+  EQ=["Gain Latent (€)","Performance (%)"],FL=["Performance (%)","Gain Latent (€)"];
+ const rows=A.map(r=>[supNm(r.nom)+(r.inc?" ⚠":""),r.qte>1e-4?pQ(r.qte):"",r.ok?pPx(r.pru):"",r.cours?pPx(r.cours):"",oGE(r.val),r.ok?pEA(r.lat):"",r.ok?pPf(r.perf):""]);
  const OK=A.filter(r=>r.ok),cap=OK.reduce((t,r)=>t+r.cout,0),T=cols.map(()=>"");T[0]="Total";T[4]=oGE(P.tot);
- T[5]=cap>0?pEA(P.lat):"";T[6]=cap>0?pPf(P.lat/cap*100):"";T[7]=pEA(A.reduce((t,r)=>t+r.real,0));
+ T[5]=cap>0?pEA(P.lat):"";T[6]=cap>0?pPf(P.lat/cap*100):"";
  const h=Math.min(Math.max(40+(rows.length+1)*35+20,100),1000);
  return peaTable(cols,rows.map(r=>dashRow(r,cols,EQ)),{cell:(c,v)=>FL.includes(c)?perfCell(v):"",sticky:"Nom",maxH:h,total:dashRow(T,cols,EQ)})}
 /* Répartition du portefeuille : un camembert par fonds */
@@ -4036,7 +4037,7 @@ function claEp(P){
  const R=P.rows.filter(r=>r.inv>0||r.vendu>0||r.val>0);
  if(!R.length)return'<div class="ovnote">Aucune donnée disponible pour le classement des gains.</div>';
  const nbm=n=>(D.mouvements_epargne||[]).filter(m=>m.fond===n).length;
- const L=R.map(r=>{const lat=r.ok?r.lat:0,g=lat+r.real,base=r.ok?r.cout+Math.max(0,r.vendu-r.real):(r.vendu-r.real>0?r.vendu-r.real:r.inv);const held=r.qte>1e-4,a=held?(r.ok?(r.cout-(r.dv+r.real))/r.qte:NaN):(r.qa>1e-9?(r.inv-r.vendu-r.dv)/r.qa:NaN),px=held?r.cours:(r.qa>1e-9?r.vendu/r.qa:NaN);
+ const L=R.map(r=>{const lat=r.ok?r.lat:0,g=lat+r.real,base=r.ok?r.cout+Math.max(0,r.vendu-r.real):(r.vendu-r.real>0?r.vendu-r.real:r.inv);const held=r.qte>1e-4,a=held?(r.ok?(r.cout-(r.dv+r.real))/r.qte:NaN):(r.qa>1e-9?(r.inv-r.dv)/r.qa:NaN),px=held?r.cours:(r.qa>1e-9?r.vendu/r.qa:NaN);
   return{nom:supNm(r.nom)+(r.inc?" ⚠":""),g,lat,real:r.real,dv:r.dv,base,perf:base>0?g/base*100:NaN,jours:r.jours,nb:nbm(r.nom),held,a,px}}).sort((a,b)=>b.g-a.g),
   tot=L.reduce((t,x)=>t+x.g,0),bt=L.reduce((t,x)=>t+(x.base>0?x.base:0),0),
   cols=["N°","Nom","Gain Réalisé (€)","Gain Latent (€)","Dividendes Reçus (€)","PRU ajusté","Gain Total Global (€)","Performance (%)","Perf. PRU ajusté (%)","Contribution perf. (%)","Perf. annuelle moy. (%)","Nombre de mouvements","Détention (jour)"],
