@@ -75,6 +75,22 @@ dialog select{display:block;width:100%;padding:10px;border-radius:10px;border:1p
 .bc .bh{display:flex;justify-content:space-between;gap:8px;font-weight:700}
 .bc .br{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-top:6px;color:var(--mut)}
 .bc .br span:last-child{color:var(--txt);text-align:right}
+.fg{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:10px;overflow:hidden}
+.fg>.gh{display:flex;align-items:center;gap:8px;padding:14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fg .ch{width:16px;flex:none;color:var(--mut);transition:transform .15s;text-align:center}
+.fg.cl>.gh .ch{transform:rotate(-90deg)}.fg.cl>.fb{display:none}
+.gh .gt{font-weight:800;font-size:16px}.gh .nb{background:var(--line);border-radius:99px;padding:1px 9px;font-size:12px;color:var(--mut)}
+.gv,.rv{margin-left:auto;text-align:right}.gv b,.rv b{font-weight:800}
+.pc{font-size:12.5px;font-weight:700}.pc.up{color:var(--up)}.pc.dn{color:var(--dn)}
+.fr{border-top:1px solid var(--line)}
+.fr>.fh{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fr .ic{width:36px;height:36px;border-radius:50%;background:color-mix(in srgb,var(--acc) 12%,var(--card));display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+.fr .nm{min-width:0}.fr .nm b{display:block;overflow-wrap:anywhere}.fr .nm small{color:var(--mut);font-size:12.5px}
+.fr.hp:not(.op) .ch{transform:rotate(-90deg)}
+.fr .pos{display:none;padding:0 14px 12px 60px}.fr.op .pos{display:block}
+.pr{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px dashed var(--line);font-size:13px}
+.pr .pl b{display:block;overflow-wrap:anywhere}.pr small,.pr .pv span{display:block;color:var(--mut);font-size:12px}.pr .pv{text-align:right;flex:none}.pr .pv span.up{color:var(--up)}.pr .pv span.dn{color:var(--dn)}
+.gob{all:unset;cursor:pointer;margin-top:6px;font-size:13px;color:var(--acc);font-weight:700}
 dialog .hint{color:var(--mut);font-size:12px;margin:6px 0 0}
 .cd{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 12px;position:relative}
 .cd .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
@@ -107,7 +123,7 @@ dialog .hint{color:var(--mut);font-size:12px;margin:6px 0 0}
 #plevt{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:62px;margin-top:8px;padding:6px 10px;border-radius:12px;background:color-mix(in srgb,var(--mut) 9%,transparent);text-align:center;font-size:13px;line-height:1.3;font-variant-numeric:tabular-nums}#plevt .evd{font-size:11.5px;color:var(--mut)}#plevt b{font-size:16px}#plevt>span:last-child:not(.evd){font-size:12px}
 
 /* Graphiques sans carte blanche : fondus dans le fond, comme au PEA / CTO */
-#evo,#rep,.cd,.bc{background:transparent;box-shadow:none;border:1px solid rgba(49,51,63,.2);border-radius:.5rem}
+#evo,#rep,.cd,.bc,.fg{background:transparent;box-shadow:none;border:1px solid rgba(49,51,63,.2);border-radius:.5rem}
 /* Fond identique aux modules PEA / CTO / Crypto (mode clair) */
 body{background:radial-gradient(circle at 8% 8%,rgba(2,132,199,.10) 0%,transparent 45%),radial-gradient(circle at 92% 18%,rgba(124,58,237,.08) 0%,transparent 45%),radial-gradient(circle at 15% 92%,rgba(13,148,136,.08) 0%,transparent 45%),linear-gradient(180deg,#f8fafc 0%,#eef2f7 100%);background-attachment:fixed}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -1021,15 +1037,37 @@ fb=(()=>{const NC=NCOL,R=[];
   drawRep(items,net_);
   drawRep(items.filter(x=>x[0]!=='Immobilier'),net_,{id:'#repf',title:'📊 Répartition du patrimoine financier',sub:'Par actif · hors immobilier',chip:FCHIP?'<div class="ov2" style="border:0;background:none;overflow:visible;text-align:center;margin:-4px 0 8px">'+FCHIP+'</div>':''});
   {const r=$('#rep');if(LOW){r.insertAdjacentHTML('beforeend',LOW);const o=r.querySelector('.ov2x'),t=$('#tdet');o.onclick=e=>{const b=e.target.closest('[data-go]');if(b){const[i,sb]=b.dataset.go.split('@');go(i,sb,true)}};t.onclick=()=>{const v=!o.classList.contains('det');o.classList.toggle('det',v);LS.s('hub_tdet',v);t.textContent=v?'Masquer le détail ▴':'Voir le détail ▾'}}}
-  /* par courtier */
-  const G={},EC=epCourt(Dv);A.forEach(a=>{if(a.type==='Épargne salariale'&&EC.length>1){EC.forEach(([n,v])=>(G[n]=G[n]||[]).push({id:'ep-'+n,type:'Épargne salariale',label:'Épargne salariale',broker:n,_v:v}));return}const b=brokerOf(a,A).trim();(G[b]=G[b]||[]).push(a)});
-  const val=a=>a._v!=null?a._v:isBk(a)?balV(a):a.type==='PEA'?(p?p.total:null):a.type==='CTO'?(cd[ctos.findIndex(c=>c.id===a.id)]||{}).total:a.type==='Épargne salariale'?(de.n?de.cur:null):a.type==='Crypto'?(cr?cr.total:null):null;
-  Object.keys(G).forEach(k=>{G[k]=G[k].filter(a=>{const v=val(a);return!(v!=null&&Math.abs(v)<.005)});if(!G[k].length)delete G[k]}); /* comptes à 0 € : masqués */
-  const ks=Object.keys(G).sort((x,y)=>!x?1:!y?-1:x.localeCompare(y,'fr'));
-  $('#acc').innerHTML='<h2>🏛️ Mes comptes par courtier</h2>'+ks.map(k=>{const L=G[k],tot=L.reduce((s,a)=>s+(val(a)||0),0);
-    return `<div class="bc"><div class="bh"><span>${k?esc(k):'Courtier non renseigné'}</span><span>${eur2(tot)}</span></div>`+L.map(a=>{const v=val(a);
-      const r=v==null?'–':eur2(v);
-      return `<div class="br"><span>${TYI[a.type]} ${esc(nm(a))}</span><span>${r}</span></div>`}).join('')+'</div>'}).join('');
+  /* Mes comptes : catégories repliables, comptes dépliables avec le détail par position (comme l'appli Finary) */
+  {const pc=(g,b)=>b>0?g/b*100:null,ba=c=>+(c.apportsB>0?c.apportsB:c.apports)||0,POSK=k=>{const o=past?null:LS.g(k);return o&&Array.isArray(o.pos)?o.pos:[]},
+    EC=epCourt(Dv),IMR=[],INV=[],CRY=[],SAV=[],BNK=[];
+   /* Immobilier */
+   {const AB_=Array.isArray(D.biens)?D.biens:[],PR_=Dv.prets||[],crdL=L=>crdPrets({...Dv,prets:L},at);
+    if(AB_.length)AB_.filter(b=>owned(b,(D.prets||[]).filter(q=>q.bien===b.id))).forEach(b=>{const L=PR_.filter(q=>q.bien===b.id),d=crdL(L),pt=+b.part>0&&+b.part<=100?+b.part:100,k=pt/100,v=(+b.valeur||0)*k,co=(+b.apport||0)+d.paid+d.ip+d.ass,r=v>0&&co>0?(v-d.crd-co)/co*100:null;
+      IMR.push({id:'immo-'+b.id,ic:'🏡',n:(b.nom||b.type||'Bien immobilier')+(pt<100?' · '+pt.toLocaleString('fr-FR')+' %':''),s:d.crd>.005?'Reste dû '+eur2(d.crd):(b.type&&b.nom?b.type:''),v,r,go:'immo'})});
+    else if(imOk&&(di.n||iv||ia))IMR.push({id:'immo',ic:'🏡',n:im.nom||'Immobilier',s:di.crd>.005?'Reste dû '+eur2(di.crd):(im.type||''),v:iv||immoBrut,r:imR,go:'immo'})}
+   /* Comptes d'investissement */
+   if(p&&p.total>.005)INV.push({id:'pea',ic:'📈',n:'PEA',s:brokerOf(AB('PEA')||{},A),v:p.total,r:pc(+p.gain||0,ba(p)),go:'pea',pos:POSK('hub_pea')});
+   ctos.forEach((a,i)=>{const c=cd[i];if(c&&c.total>.005)INV.push({id:a.id,ic:'🏦',n:nm(a),s:brokerOf(a,A),v:c.total,r:pc(+c.gain||0,ba(c)),go:'cto@'+a.id,pos:POSK('hub_'+a.id)})});
+   if(EC.length>1)EC.forEach(([n,v])=>{if(Math.abs(v)>=.005)INV.push({id:'ep-'+n,ic:'🎁',n:'Épargne salariale',s:n,v,r:null,go:'epargne'})});
+   else if(de.cur>.005)INV.push({id:'ep',ic:'🎁',n:'Épargne salariale',s:EC.length?EC[0][0]:'',v:de.cur,r:de.has&&de.tp>0?(de.cur+de.tr-de.tp)/de.tp*100:null,go:'epargne',pos:past?[]:(LS.g('ep_pos')||[])});
+   if(cr&&cr.total>.005)CRY.push({id:'crypto',ic:'₿',n:'Crypto',s:brokerOf(AB('Crypto')||{},A),v:cr.total,r:pc(+cr.gain||0,ba(cr)),go:'crypto',pos:POSK('hub_crypto')});
+   lvA.forEach(a=>{const v=balV(a);if(Math.abs(v)>=.005)SAV.push({id:a.id,ic:'🐖',n:nm(a),s:brokerOf(a,A),v,r:null,go:'livrets'})});
+   bkA.forEach(a=>{const v=balV(a);if(Math.abs(v)>=.005)BNK.push({id:a.id,ic:'🏧',n:nm(a),s:brokerOf(a,A),v,r:null,go:'depenses'})});
+   const GR=[['im','🏡','Immobilier',IMR],['inv','📊','Comptes d’investissement',INV],['cry','₿','Crypto',CRY],['sav','🐖','Comptes d’épargne',SAV],['bnk','🏧','Comptes bancaires',BNK]].filter(g=>g[3].length),
+    GO_=LS.g('hub_accg')||{},AO_=LS.g('hub_acco')||{},
+    pcs=r=>r==null||!isFinite(r)?'':`<div class="pc ${r>0?'up':r<0?'dn':''}">${r>0?'▲':r<0?'▼':'■'} ${r<0?'−':'+'}${Math.abs(r).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})} %</div>`,
+    f2=v=>Math.abs(v).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}),sg=v=>(v<0?'−':'+')+f2(v),
+    fq=v=>v.toLocaleString('fr-FR',{maximumFractionDigits:Math.abs(v-Math.round(v))<1e-6?0:6}),fx=v=>v.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:v>=1?2:6}),
+    posL=x=>(x.pos||[]).filter(q=>q&&q.v>0).sort((a,b)=>b.v-a.v),
+    posH=L=>L.map(q=>{const cost=q.q>0&&q.u>0?q.q*q.u:0,g=cost>0?q.v-cost:null,gp=cost>0?g/cost*100:null;
+      return`<div class="pr"><div class="pl"><b>${esc(q.n)}</b><small>${q.q>0?fq(q.q)+' titre'+(q.q>1?'s':'')+(q.u>0?' · PRU '+fx(q.u)+' €':''):''}</small></div><div class="pv"><b>${eur2(q.v)}</b>${g==null?'':`<span class="${g<0?'dn':'up'}">${sg(g)} € (${sg(gp)} %)</span>`}</div></div>`}).join(''),
+    rowH=x=>{const L=posL(x),hp=L.length>0,op=hp&&AO_[x.id];
+      return`<div class="fr${hp?' hp':''}${op?' op':''}" data-id="${esc(x.id)}"><div class="fh"${hp||!x.go?'':` data-go="${x.go}"`}><span class="ch">${hp?'▾':''}</span><span class="ic">${x.ic}</span><div class="nm"><b>${esc(x.n)}</b>${x.s?`<small>${esc(x.s)}</small>`:''}</div><div class="rv"><b>${eur2(x.v)}</b>${pcs(x.r)}</div></div>${hp?`<div class="pos">${posH(L)}<button type="button" class="gob" data-go="${x.go}">Ouvrir le compte ›</button></div>`:''}</div>`};
+   $('#acc').innerHTML='<h2>🏛️ Mes comptes</h2>'+GR.map(([k,ic,t,L])=>{const tot=L.reduce((s,x)=>s+x.v,0),W=L.filter(x=>x.r!=null&&isFinite(x.r)&&x.r>-99.9),base=W.reduce((s,x)=>s+x.v/(1+x.r/100),0),gr=base>0?(W.reduce((s,x)=>s+x.v,0)-base)/base*100:null;
+     return`<div class="fg${GO_[k]?' cl':''}" data-g="${k}"><div class="gh"><span class="ch">▾</span><span class="gt">${ic} ${t}</span><span class="nb">${L.length}</span><div class="gv"><b>${eur2(tot)}</b>${pcs(gr)}</div></div><div class="fb">${L.map(rowH).join('')}</div></div>`}).join('');
+   $('#acc').onclick=e=>{const b=e.target.closest('[data-go]');if(b){const[i,sb]=b.dataset.go.split('@');go(i,sb,true);return}
+     const gh=e.target.closest('.gh');if(gh){const g=gh.parentNode,o=LS.g('hub_accg')||{};g.classList.toggle('cl');if(g.classList.contains('cl'))o[g.dataset.g]=1;else delete o[g.dataset.g];LS.s('hub_accg',o);return}
+     const fh=e.target.closest('.fh');if(fh&&fh.parentNode.classList.contains('hp')){const r=fh.parentNode,o=LS.g('hub_acco')||{};r.classList.toggle('op');if(r.classList.contains('op'))o[r.dataset.id]=1;else delete o[r.dataset.id];LS.s('hub_acco',o)}}}
   $('#asof').onchange=e=>{const v=e.target.value;if(!v||v<'1990')return; /* saisie en cours */ASOF=v<tdy()?v:null;renderHome()};$('#asoft').onclick=()=>{ASOF=null;renderHome()};
   $('#plasof').onchange=e=>{const v=e.target.value;if(!v||v<'1990')return;ASOF=v<tdy()?v:null;renderHome()};$('#plasoft').onclick=()=>{ASOF=null;renderHome()};
   $('#sw').onclick=e=>{const b=e.target.closest('button');if(b){CF.v={...CF.v,mode:b.dataset.m};renderHome()}};
