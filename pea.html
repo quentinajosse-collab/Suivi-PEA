@@ -2221,7 +2221,7 @@ function drawSim(v){
   setTimeout(()=>chartSim(n,verses,interR),0)}
 
 /* ---------- Affichage ---------- */
-const TABS=[['ov',"📊 Vue d'ensemble"],['pos','📌 Positions & Transactions'],['app','💰 Apports'],['cla','🏆 Classements'],['sai','🗓️ Saisonnalité'],['perf','📈 Performances & Indices'],['his','📅 Historique'],['div','💶 Dividendes'],['fra','🔍 Frais'],['sim','🧮 Simulateurs & objectifs']];
+const TABS=[['ov',"📊 Vue d'ensemble"],['pos','📌 Positions & Transactions'],['ord','📒 Ordres'],['app','💰 Apports'],['cla','🏆 Classements'],['sai','🗓️ Saisonnalité'],['perf','📈 Performances & Indices'],['his','📅 Historique'],['div','💶 Dividendes'],['fra','🔍 Frais'],['sim','🧮 Simulateurs & objectifs']];
 function chart(id,cfg){if(CH[id])CH[id].destroy();const el=document.getElementById(id);if(!el||!window.Chart)return;
   Chart.defaults.color='#334155';Chart.defaults.font.family='Manrope, Inter, sans-serif';
   /* comme Streamlit (spikemode « across ») : trait pointillé vertical sous le curseur sur tous les graphiques à axe des x (lignes et barres verticales) */
@@ -2242,6 +2242,7 @@ function draw(){TIPS.length=0;
   const P=R.pos,open=P.filter(p=>p.open);
   if(S.tab=='ov')ovX(v);
   else if(S.tab=='pos')posX(v);
+  else if(S.tab=='ord')drawOrd(v);
   else if(S.tab=='app')appX(v);
   else if(S.tab=='cla')drawCla(v);
   else if(S.tab=='sai')drawSai(v);
@@ -2252,6 +2253,56 @@ function draw(){TIPS.length=0;
   else if(S.tab=='sim')drawSim(v);
 }
 
+/* ---------- Onglet Ordres : achats, ventes, dividendes, apports, avec le poids de chacun dans le compte au moment de l'ordre ---------- */
+S.ord={k:'ACHAT',y:'',tk:'',s:'d',n:50};
+function ordRows(){
+  const H=S.hist||{},net=t=>t.p-t.ret-t.c+t.arr+t.remb,CR=typeof CRY!='undefined'&&CRY,
+    acc=t=>typeof ALL!='undefined'&&ALL?((S.raw[t.i]||{})._acc||''):'',
+    key=t=>{const d=new Date(t.d);if(t.type=='SPLIT')d.setHours(0,0,0,0);if(t.type=='RETRAIT'&&!t.virt)d.setHours(23,59,59,999);return d.getTime()}, /* un retrait, sans heure, passe après les ventes du jour */
+    ev=S.tx.filter(t=>t.d<=new Date()).slice().sort((a,b)=>key(a)-key(b)),splits={},st={},out=[];
+  ev.forEach(t=>{if(t.type=='SPLIT'&&t.q>0)(splits[t.tk]=splits[t.tk]||[]).push([dstr(t.d),t.q])});
+  const at=(sr,d)=>{if(!sr)return null;let a=0,b=sr.d.length-1,r=-1;while(a<=b){const m=(a+b)>>1;if(sr.d[m]<=d){r=m;a=m+1}else b=m-1}return r<0?null:sr.c[r]},
+    /* cours de clôture du jour, converti en euros et « dé-splité » ; à défaut, dernier prix d'opération connu */
+    px=(tk,d,last)=>{let v=at(H[tk],d);if(v==null)return last||0;const f=FXT[tkCur(tk)];if(f){const r=at(H[f[0]],d);if(!(r>0))return last||0;v/=r*f[1]}
+      return v*(splits[tk]||[]).reduce((m,[sd,q])=>sd>d?m*q:m,1)};
+  ev.forEach(t=>{const a=st[acc(t)]||(st[acc(t)]={cash:0,sh:{},last:{}}),tk=t.tk,d=dstr(t.d),trade=t.type=='ACHAT'||t.type=='VENTE';let m=null,k=null;
+    if(t.type=='APPORT'){a.cash+=t.q;m=t.q;k='APPORT'}
+    else if(t.type=='RETRAIT')a.cash-=t.q;
+    else if(t.type=='INTERET')a.cash+=t.q;
+    else if(t.type=='ACHAT'){a.sh[tk]=(a.sh[tk]||0)+t.q;m=t.q*t.p+t.f;a.cash-=m;k='ACHAT'}
+    else if(t.type=='VENTE'){a.sh[tk]=(a.sh[tk]||0)-t.q;m=t.q*t.p-t.f;a.cash+=m;k='VENTE'}
+    else if(t.type=='SPLIT'){a.sh[tk]=(a.sh[tk]||0)*t.q;if(a.last[tk]&&t.q>0)a.last[tk]/=t.q;if(t.rompu>0){a.cash+=t.rompu;m=t.rompu;k='DIVIDENDE'}}
+    else if(t.type=='DIVIDENDE'){m=net(t);a.cash+=m;k='DIVIDENDE'}
+    if(trade&&t.p>0)a.last[tk]=t.p;
+    /* mouvements « virtuels » (compte partagé CTO / crypto) : seuls les apports côté Crypto sont listés */
+    if(!k||(t.virt&&!(CR&&k=='APPORT')))return;
+    let v=Math.max(a.cash,0);for(const x in a.sh){const q=a.sh[x];if(q>1e-9)v+=q*(x===tk&&trade&&t.p>0?t.p:px(x,d,a.last[x]))}
+    const apport=k=='APPORT';
+    out.push({k,d:t.d,tk:apport?'':tk,n:apport?(t.virt?'Depuis les espèces du CTO':'Versement d’espèces'):(t.nom||tk),m,v,pc:v>.005&&m<=v*1.0001?m/v*100:null,acc:acc(t)})});
+  return out}
+function drawOrd(v){
+  const O=S.ord,all=ordRows(),K=[['ACHAT','🛒 Achats'],['VENTE','📤 Ventes'],['DIVIDENDE','💶 Dividendes'],['APPORT','💰 Apports']],
+    base=all.filter(x=>x.k==O.k),ys=[...new Set(base.map(x=>String(x.d.getFullYear())))].sort().reverse(),
+    tks=[...new Map(base.filter(x=>x.tk).map(x=>[x.tk,x.n])).entries()].sort((a,b)=>a[1].localeCompare(b[1],'fr'));
+  if(O.y&&!ys.includes(O.y))O.y='';if(O.tk&&!tks.some(x=>x[0]===O.tk))O.tk='';
+  const L=base.filter(x=>(!O.y||String(x.d.getFullYear())==O.y)&&(!O.tk||x.tk==O.tk))
+    .sort((a,b)=>O.s=='m'?b.m-a.m:O.s=='p'?(b.pc??-1e9)-(a.pc??-1e9):O.s=='a'?a.n.localeCompare(b.n,'fr')||b.d-a.d:b.d-a.d),
+    tot=L.reduce((s,x)=>s+x.m,0),pc=p=>p==null?'–':p>0&&p<.01?'< 0,01 %':nf(2).format(p)+' %',
+    opt=(o,c)=>o.map(([k,l])=>`<option value="${esc(k)}"${k===c?' selected':''}>${esc(l)}</option>`).join(''),
+    sel=(k,label,o)=>`<label style="flex:1;min-width:110px;font-size:.75rem;color:var(--mute,#64748b)">${label}<select data-ord="${k}" style="display:block;width:100%;margin-top:3px;padding:8px;border-radius:10px;border:1px solid var(--line,#e2e8f0);background:var(--card,#fff);color:inherit;font:inherit">${opt(o,O[k])}</select></label>`,
+    btn=(a,l,on)=>`<button type="button" ${a} style="flex:1;padding:8px 4px;border-radius:10px;border:1px solid var(--line,#e2e8f0);background:${on?'#0284c7':'transparent'};color:${on?'#fff':'inherit'};font:inherit;font-size:.82rem;font-weight:700;cursor:pointer">${l}</button>`,
+    th='style="padding:7px 3px;min-width:0;border-bottom:1px solid var(--line,#e2e8f0);font-size:.72rem;color:var(--mute,#64748b);text-align:right"',td='padding:7px 3px;min-width:0;border-bottom:1px solid var(--line,#e2e8f0);text-align:right;vertical-align:top;';
+  const rows=L.slice(0,O.n).map(x=>`<tr><td style="${td}text-align:left;white-space:nowrap">${x.d.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'2-digit'})}</td><td style="${td}text-align:left;overflow-wrap:anywhere">${esc(x.n)}${x.acc?`<div style="font-size:.7rem;opacity:.65">${esc(x.acc.toUpperCase())}</div>`:''}</td><td style="${td}white-space:nowrap;font-weight:800">${fE(x.m)}</td><td style="${td}white-space:nowrap"><b>${pc(x.pc)}</b><div style="font-size:.7rem;opacity:.65">de ${fE(x.v,0)}</div></td></tr>`).join('');
+  v.innerHTML=`<div style="display:flex;gap:6px;margin-top:14px">${K.map(([k,l])=>btn(`data-ordk="${k}"`,l,O.k==k)).join('')}</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">${sel('y','Année',[['','Toutes'],...ys.map(y=>[y,y])])}${O.k=='APPORT'?'':sel('tk','Action',[['','Toutes'],...tks])}${sel('s','Trier par',[['d','Date'],['m','Montant'],['a','Action'],['p','% du compte']])}</div>
+  <p style="margin:8px 0"><b>${L.length}</b> ligne${L.length>1?'s':''} · total <b>${fE(tot)}</b></p>
+  ${L.length?`<table style="width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;font-size:clamp(.7rem,3.1vw,.82rem)"><colgroup><col style="width:19%"><col style="width:33%"><col style="width:25%"><col style="width:23%"></colgroup><thead><tr><th ${th.replace('right','left')}>Date</th><th ${th.replace('right','left')}>Action</th><th ${th}>Montant</th><th ${th}>% du compte</th></tr></thead><tbody>${rows}</tbody></table>`:'<p class="hint">Aucune opération pour ces filtres.</p>'}
+  ${L.length>O.n?`<div style="display:flex;gap:6px;margin-top:10px">${btn('data-ordm="1"',`Afficher plus (${L.length-O.n} restantes)`)}</div>`:''}
+  <p class="hint" style="font-size:.75rem">% = montant ÷ valeur du compte (titres + espèces) juste après l’ordre.${O.k=='ACHAT'?' Achats frais inclus.':O.k=='VENTE'?' Ventes nettes de frais.':O.k=='DIVIDENDE'?' Dividendes nets.':''}${Object.keys(S.hist||{}).length?' Titres valorisés au cours de clôture du jour.':' Historique des cours non chargé : les autres titres sont valorisés à leur dernier prix d’opération.'}</p>`;
+  setTimeout(ensureHist,0)}
+document.addEventListener('click',e=>{const k=e.target.closest&&e.target.closest('[data-ordk]');if(k){S.ord={...S.ord,k:k.dataset.ordk,y:'',tk:'',n:50};draw();return}
+  if(e.target.closest&&e.target.closest('[data-ordm]')){S.ord.n+=100;draw()}});
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.ord;if(k){S.ord[k]=e.target.value;S.ord.n=50;draw()}});
 /* ---------- Événements ---------- */
 document.addEventListener('click',e=>{
   const tr=e.target.closest('tr[data-i]');if(tr){openOp(+tr.dataset.i);return}

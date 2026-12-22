@@ -2170,7 +2170,7 @@ const PAL=["#0284c7","#7c3aed","#0d9488","#f97316","#dc2626","#ca8a04","#db2777"
 const SEC={depenses:["Depenses","Depense"],recurrentes:["Recurrentes","Recurrente"],salaires:["Salaires","Salaire"],prets:["Prets","Pret"],interessement:["Interessements","Interessement"],groupes:["Groupes","Groupe"]};
 const NUM=new Set(["montant","net","brut","impot","capital","taux","duree","assurance","premiere_reelle"]);
 const VER="26.8-d",KEY="depenses_v1",FKEY="depenses_fold";
-const MOD0=new URLSearchParams(location.search).get("m")||"",MOD=MOD0==="salaire"?"dep":MOD0,MODT={dep:["home","ana","sal","rec","tax"],immo:["cred","simbien"],epargne:["ov","pos","int","cla","sai","perf","his"],livrets:["liv","hst","lvi"],salaire:["sal","tax"],sante:["sante"]},TKEY="depenses_tab"+(MOD?"_"+MOD:""),TIDS=MODT[MOD]||["home","ana","rec","cred","simbien","sal","tax","int","ov","pos","cpt","ret","sante","data"];
+const MOD0=new URLSearchParams(location.search).get("m")||"",MOD=MOD0==="salaire"?"dep":MOD0,MODT={dep:["home","ana","sal","rec","tax"],immo:["cred","simbien"],epargne:["ov","pos","ord","int","cla","sai","perf","his"],livrets:["liv","hst","lvi"],salaire:["sal","tax"],sante:["sante"]},TKEY="depenses_tab"+(MOD?"_"+MOD:""),TIDS=MODT[MOD]||["home","ana","rec","cred","simbien","sal","tax","int","ov","pos","cpt","ret","sante","data"];
 if(MOD0==="salaire")try{sessionStorage.setItem(TKEY,"sal")}catch(e){}
 let D=load(),tab=loadTab(),per="m:"+TODAY().slice(0,7),cust={a:"",b:""},gran="jour",q="",sens="Dépense";
 let FOLD=(()=>{try{return JSON.parse(localStorage.getItem(FKEY))||{}}catch(e){return{}}})();
@@ -3050,7 +3050,37 @@ function vSimBien(){
   SBREC=R}
  return form+ov+cred+lo+en+'<button type="button" class="sec" id="sbExp" style="width:100%;margin-top:12px">📤 Exporter en image</button>'}
 /* Ordre des onglets : … Suivi Salaire · Prime · Simulateur d'impôts · Santé (tout à droite) · Données */
-const TABS=[["home","🏠","Vue d'ensemble",vHome],["ana","📊","Analyse",vAna],["rec","🧮","Simulation de dépenses",vRec],["cred","🏦","Suivi Crédit",vCred],["simbien","🧮","Simulateur de bien",vSimBien],["sal","💼","Suivi Salaire",vSal],["ov","🏠","Vue d'ensemble",vOv],["pos","📊","Positions",vPos],["int","📜","Versements & retraits",vMvt],["cla","🏆","Classements",vCla],["sai","🗓️","Saisonnalité",vSai],["perf","📈","Performances & Indices",vPerf],["his","📅","Historique",vHis],["ehs","🧾","Historique",vEhs],["tax","🧮","Simulation de salaire",()=>vSimSal()+vTax()],["sante","🩺","Santé",vSante],["data","🔄","Données",vData],["liv","🐖","Tableau de bord",vLiv],["hst","📜","Historique",vHst],["lvi","📝","Taux & intérêts",vLvi]];
+/* ---------- Épargne salariale : onglet Ordres (montant, fonds, poids dans le compte au moment de l'ordre) ---------- */
+function vOrd(){
+ const P=posEp(),X=epSerie(P),O=UI.ord=UI.ord||{k:"A",y:"",f:"",s:"d"};
+ /* valeur du jour : fonds suivis par les opérations + fonds présents seulement dans les relevés */
+ const inM=new Set((P.M||[]).map(m=>m.fond)),SNa=[...(P.SN||[])].sort((a,b)=>a.date.localeCompare(b.date)),
+  val=d=>{const g={};SNa.forEach(s=>{if(s.date<=d)g[s.gest||""]=s.zero?0:(s.sup||[]).filter(x=>!inM.has(x.nom)&&x.val>0).reduce((t,x)=>t+x.val,0)});
+   let v=Object.values(g).reduce((a,b)=>a+b,0);if(X&&X.S){const{days,AV}=X.S;let i=-1;for(let j=0;j<days.length&&days[j]<=d;j++)i=j;if(i>=0)v+=AV[i]}return v};
+ const all=[];(D.mouvements_epargne||[]).forEach(m=>{if(m.date)all.push({k:m.sens!=="achat"?"V":m.div?"D":"A",d:String(m.date).slice(0,10),n:supNm(m.fond),m:+m.montant||0,pl:m.plan||""})});
+ /* versement lié à un achat de parts daté plus tard : le poids se mesure le jour où les parts arrivent */
+ const arr={};epLiens().de.forEach((x,m)=>{if(!arr[x.i]||m.date>arr[x.i])arr[x.i]=m.date});
+ (D.interessement||[]).forEach((s,i)=>{if(s.date&&String(s.dest||"").startsWith("Placé"))all.push({k:"P",at:arr[i]>s.date?arr[i]:"",d:String(s.date).slice(0,10),n:s.type||"Versement",m:+s.montant||0,pl:s.plan||""})});
+ (D.retraits_epargne||[]).forEach(r=>{if(r.date)all.push({k:"R",d:String(r.date).slice(0,10),n:r.motif||"Retrait",m:+r.montant||0,pl:r.plan||""})});
+ const K=[["A","🛒 Achats"],["V","📤 Ventes"],["D","💶 Dividendes"],["P","💰 Apports"],["R","🏧 Retraits"]],base=all.filter(x=>x.k===O.k),
+  ys=[...new Set(base.map(x=>x.d.slice(0,4)))].sort().reverse(),fs=[...new Set(base.map(x=>x.n))].sort((a,b)=>a.localeCompare(b,"fr"));
+ if(!ys.includes(O.y))O.y="";if(!fs.includes(O.f))O.f="";
+ const L=base.filter(x=>(!O.y||x.d.startsWith(O.y))&&(!O.f||x.n===O.f)).sort((a,b)=>b.d.localeCompare(a.d)),memo={},
+  R=L.map(x=>{const j=x.at||x.d,v=memo[j]??(memo[j]=val(j));
+   /* un retrait sort du compte : son poids se mesure sur la valeur avant la sortie */
+   const b=x.k==="R"?v+x.m:v,pc=b>.005&&x.m<=b*1.0001?x.m/b*100:null;
+   return{...x,pc,b}}).sort((a,b)=>O.s==="m"?b.m-a.m:O.s==="p"?(b.pc??-1)-(a.pc??-1):O.s==="a"?a.n.localeCompare(b.n,"fr")||b.d.localeCompare(a.d):b.d.localeCompare(a.d)),
+  td="padding:7px 3px;border-bottom:1px solid var(--line);vertical-align:top;text-align:right;min-width:0;white-space:nowrap;",
+  rows=R.map(x=>`<tr><td style="${td}text-align:left">${x.d.slice(8)}/${x.d.slice(5,7)}/${x.d.slice(2,4)}</td><td style="${td}text-align:left;white-space:normal;overflow-wrap:anywhere">${esc(x.n)}${x.pl?`<div style="font-size:.7rem;opacity:.65">${esc(x.pl)}</div>`:""}</td><td style="${td}font-weight:800">${oGE(x.m)}</td><td style="${td}"><b>${x.pc==null?"-":x.pc>0&&x.pc<.01?"< 0,01 %":fN(x.pc)+" %"}</b>${x.b>.005?`<div style="font-size:.7rem;opacity:.65">de ${fN(x.b,0)} €</div>`:""}</td></tr>`).join(""),
+  sel=(k,l,o)=>`<div><label>${l}</label><select data-epo="${k}">${[["","Tous"],...o.map(z=>[z,z])].map(([v,t])=>`<option value="${esc(v)}"${v===O[k]?" selected":""}>${esc(t)}</option>`).join("")}</select></div>`;
+ return`<div class="row" style="margin:0 0 10px;flex-wrap:wrap;gap:6px">${K.map(([k,l])=>`<button type="button" class="${O.k===k?"":"sec"}" data-epok="${k}" style="flex:1">${l}</button>`).join("")}</div>
+ <div class="tfl">${sel("y","Année",ys)}${sel("f",O.k==="P"?"Type":O.k==="R"?"Motif":"Fonds",fs)}<div><label>Trier par</label><select data-epo="s">${[["d","Date"],["m","Montant"],["a","Fonds"],["p","% du compte"]].map(([v,t])=>`<option value="${v}"${v===O.s?" selected":""}>${t}</option>`).join("")}</select></div></div>
+ <p><b>${L.length}</b> ligne${L.length>1?"s":""} · total <b>${oGE(L.reduce((s,x)=>s+x.m,0))}</b></p>`
+ +(L.length?`<table style="width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;font-size:clamp(.7rem,3.1vw,.82rem)"><colgroup><col style="width:19%"><col style="width:33%"><col style="width:25%"><col style="width:23%"></colgroup><thead><tr>${["Date",O.k==="P"?"Type":O.k==="R"?"Motif":"Fonds","Montant","% du compte"].map((h,i)=>`<th style="padding:7px 3px;min-width:0;font-size:.72rem;color:var(--mut);text-align:${i<2?"left":"right"}">${h}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>`:'<div class="ovnote">Aucune opération pour ces filtres.</div>')
+ +'<div class="d">% = montant ÷ valeur de l’épargne salariale le jour de l’ordre (pour un retrait : avant la sortie).</div>'}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-epok]");if(b){UI.ord={k:b.dataset.epok,y:"",f:"",s:(UI.ord||{}).s||"d"};render()}});
+document.addEventListener("change",e=>{const k=e.target.dataset&&e.target.dataset.epo;if(k){UI.ord[k]=e.target.value;render()}});
+const TABS=[["home","🏠","Vue d'ensemble",vHome],["ana","📊","Analyse",vAna],["rec","🧮","Simulation de dépenses",vRec],["cred","🏦","Suivi Crédit",vCred],["simbien","🧮","Simulateur de bien",vSimBien],["sal","💼","Suivi Salaire",vSal],["ov","🏠","Vue d'ensemble",vOv],["pos","📊","Positions",vPos],["int","📜","Versements & retraits",vMvt],["ord","📒","Ordres",vOrd],["cla","🏆","Classements",vCla],["sai","🗓️","Saisonnalité",vSai],["perf","📈","Performances & Indices",vPerf],["his","📅","Historique",vHis],["ehs","🧾","Historique",vEhs],["tax","🧮","Simulation de salaire",()=>vSimSal()+vTax()],["sante","🩺","Santé",vSante],["data","🔄","Données",vData],["liv","🐖","Tableau de bord",vLiv],["hst","📜","Historique",vHst],["lvi","📝","Taux & intérêts",vLvi]];
 /* Limite chaque liste et chaque tableau à 5 lignes visibles, le reste défile */
 function fitLists(){
  document.querySelectorAll(".lst").forEach(l=>{l.style.maxHeight="";if(!l.offsetParent)return;const k=l.children[5];if(k)l.style.maxHeight=(k.offsetTop+1)+"px"});
@@ -3100,7 +3130,7 @@ function epSel(cs){const C=[...new Set(cs.map(z=>z.split("|")[0]))].sort((a,b)=>
 try{UI.epp=localStorage.getItem("hub_ep_sel")||"all";UI.epc=localStorage.getItem("hub_ep_cour")||"all"}catch(e){}
 document.addEventListener("change",e=>{if(e.target.id==="epCour"){UI.epc=e.target.value;UI.epp="all"}else if(e.target.id==="epSel")UI.epp=e.target.value;else return;try{localStorage.setItem("hub_ep_sel",UI.epp);localStorage.setItem("hub_ep_cour",UI.epc)}catch(x){}render()});
 function render(){hideTip();ecQ.length=0;const t=TABS.find(x=>x[0]===tab);
- let html;const cs=(MOD==="epargne"||!MOD)&&["ov","pos","cla","sai","perf","his","int","ehs"].includes(tab)?epComptes():[];
+ let html;const cs=(MOD==="epargne"||!MOD)&&["ov","pos","ord","cla","sai","perf","his","int","ehs"].includes(tab)?epComptes():[];
   if(cs.length>1){const C=[...new Set(cs.map(z=>z.split("|")[0]))];if(C.length===1)UI.epc=C[0];else if(UI.epc!=="all"&&!C.includes(UI.epc))UI.epc="all";
    if(UI.epc==="all")UI.epp="all";else if(UI.epp!=="all"&&!cs.includes(UI.epc+"|"+UI.epp))UI.epp="all";
    if(UI.epc==="all"||(C.length===1&&UI.epp==="all"))html=t[3]();

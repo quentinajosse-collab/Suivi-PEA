@@ -2272,7 +2272,7 @@ function drawSim(v){
   setTimeout(()=>chartSim(n,verses,interR),0)}
 
 /* ---------- Affichage ---------- */
-const TABS=[['ov',"📊 Vue d'ensemble"],['pos','📌 Positions & Transactions'],['app','💰 Apports'],['cla','🏆 Classements'],['sai','🗓️ Saisonnalité'],['perf','📈 Performances & Indices'],['his','📅 Historique'],['div','💶 Dividendes'],['fra','🔍 Frais'],['sim','🧮 Simulateurs & objectifs']];
+const TABS=[['ov',"📊 Vue d'ensemble"],['pos','📌 Positions & Transactions'],['ord','📒 Ordres'],['app','💰 Apports'],['cla','🏆 Classements'],['sai','🗓️ Saisonnalité'],['perf','📈 Performances & Indices'],['his','📅 Historique'],['div','💶 Dividendes'],['fra','🔍 Frais'],['sim','🧮 Simulateurs & objectifs']];
 function chart(id,cfg){if(CH[id])CH[id].destroy();const el=document.getElementById(id);if(!el||!window.Chart)return;
   Chart.defaults.color='#334155';Chart.defaults.font.family='Manrope, Inter, sans-serif';
   /* comme Streamlit (spikemode « across ») : trait pointillé vertical sous le curseur sur tous les graphiques à axe des x (lignes et barres verticales) */
@@ -2293,6 +2293,7 @@ function draw(){TIPS.length=0;
   const P=R.pos,open=P.filter(p=>p.open);
   if(S.tab=='ov')ovX(v);
   else if(S.tab=='pos')posX(v);
+  else if(S.tab=='ord')drawOrd(v);
   else if(S.tab=='app')appX(v);
   else if(S.tab=='cla')drawCla(v);
   else if(S.tab=='sai')drawSai(v);
@@ -2303,6 +2304,56 @@ function draw(){TIPS.length=0;
   else if(S.tab=='sim')drawSim(v);
 }
 
+/* ---------- Onglet Ordres : achats, ventes, dividendes, apports, avec le poids de chacun dans le compte au moment de l'ordre ---------- */
+S.ord={k:'ACHAT',y:'',tk:'',s:'d',n:50};
+function ordRows(){
+  const H=S.hist||{},net=t=>t.p-t.ret-t.c+t.arr+t.remb,CR=typeof CRY!='undefined'&&CRY,
+    acc=t=>typeof ALL!='undefined'&&ALL?((S.raw[t.i]||{})._acc||''):'',
+    key=t=>{const d=new Date(t.d);if(t.type=='SPLIT')d.setHours(0,0,0,0);if(t.type=='RETRAIT'&&!t.virt)d.setHours(23,59,59,999);return d.getTime()}, /* un retrait, sans heure, passe après les ventes du jour */
+    ev=S.tx.filter(t=>t.d<=new Date()).slice().sort((a,b)=>key(a)-key(b)),splits={},st={},out=[];
+  ev.forEach(t=>{if(t.type=='SPLIT'&&t.q>0)(splits[t.tk]=splits[t.tk]||[]).push([dstr(t.d),t.q])});
+  const at=(sr,d)=>{if(!sr)return null;let a=0,b=sr.d.length-1,r=-1;while(a<=b){const m=(a+b)>>1;if(sr.d[m]<=d){r=m;a=m+1}else b=m-1}return r<0?null:sr.c[r]},
+    /* cours de clôture du jour, converti en euros et « dé-splité » ; à défaut, dernier prix d'opération connu */
+    px=(tk,d,last)=>{let v=at(H[tk],d);if(v==null)return last||0;const f=FXT[tkCur(tk)];if(f){const r=at(H[f[0]],d);if(!(r>0))return last||0;v/=r*f[1]}
+      return v*(splits[tk]||[]).reduce((m,[sd,q])=>sd>d?m*q:m,1)};
+  ev.forEach(t=>{const a=st[acc(t)]||(st[acc(t)]={cash:0,sh:{},last:{}}),tk=t.tk,d=dstr(t.d),trade=t.type=='ACHAT'||t.type=='VENTE';let m=null,k=null;
+    if(t.type=='APPORT'){a.cash+=t.q;m=t.q;k='APPORT'}
+    else if(t.type=='RETRAIT')a.cash-=t.q;
+    else if(t.type=='INTERET')a.cash+=t.q;
+    else if(t.type=='ACHAT'){a.sh[tk]=(a.sh[tk]||0)+t.q;m=t.q*t.p+t.f;a.cash-=m;k='ACHAT'}
+    else if(t.type=='VENTE'){a.sh[tk]=(a.sh[tk]||0)-t.q;m=t.q*t.p-t.f;a.cash+=m;k='VENTE'}
+    else if(t.type=='SPLIT'){a.sh[tk]=(a.sh[tk]||0)*t.q;if(a.last[tk]&&t.q>0)a.last[tk]/=t.q;if(t.rompu>0){a.cash+=t.rompu;m=t.rompu;k='DIVIDENDE'}}
+    else if(t.type=='DIVIDENDE'){m=net(t);a.cash+=m;k='DIVIDENDE'}
+    if(trade&&t.p>0)a.last[tk]=t.p;
+    /* mouvements « virtuels » (compte partagé CTO / crypto) : seuls les apports côté Crypto sont listés */
+    if(!k||(t.virt&&!(CR&&k=='APPORT')))return;
+    let v=Math.max(a.cash,0);for(const x in a.sh){const q=a.sh[x];if(q>1e-9)v+=q*(x===tk&&trade&&t.p>0?t.p:px(x,d,a.last[x]))}
+    const apport=k=='APPORT';
+    out.push({k,d:t.d,tk:apport?'':tk,n:apport?(t.virt?'Depuis les espèces du CTO':'Versement d’espèces'):(t.nom||tk),m,v,pc:v>.005&&m<=v*1.0001?m/v*100:null,acc:acc(t)})});
+  return out}
+function drawOrd(v){
+  const O=S.ord,all=ordRows(),K=[['ACHAT','🛒 Achats'],['VENTE','📤 Ventes'],['DIVIDENDE','💶 Dividendes'],['APPORT','💰 Apports']],
+    base=all.filter(x=>x.k==O.k),ys=[...new Set(base.map(x=>String(x.d.getFullYear())))].sort().reverse(),
+    tks=[...new Map(base.filter(x=>x.tk).map(x=>[x.tk,x.n])).entries()].sort((a,b)=>a[1].localeCompare(b[1],'fr'));
+  if(O.y&&!ys.includes(O.y))O.y='';if(O.tk&&!tks.some(x=>x[0]===O.tk))O.tk='';
+  const L=base.filter(x=>(!O.y||String(x.d.getFullYear())==O.y)&&(!O.tk||x.tk==O.tk))
+    .sort((a,b)=>O.s=='m'?b.m-a.m:O.s=='p'?(b.pc??-1e9)-(a.pc??-1e9):O.s=='a'?a.n.localeCompare(b.n,'fr')||b.d-a.d:b.d-a.d),
+    tot=L.reduce((s,x)=>s+x.m,0),pc=p=>p==null?'–':p>0&&p<.01?'< 0,01 %':nf(2).format(p)+' %',
+    opt=(o,c)=>o.map(([k,l])=>`<option value="${esc(k)}"${k===c?' selected':''}>${esc(l)}</option>`).join(''),
+    sel=(k,label,o)=>`<label style="flex:1;min-width:110px;font-size:.75rem;color:var(--mute,#64748b)">${label}<select data-ord="${k}" style="display:block;width:100%;margin-top:3px;padding:8px;border-radius:10px;border:1px solid var(--line,#e2e8f0);background:var(--card,#fff);color:inherit;font:inherit">${opt(o,O[k])}</select></label>`,
+    btn=(a,l,on)=>`<button type="button" ${a} style="flex:1;padding:8px 4px;border-radius:10px;border:1px solid var(--line,#e2e8f0);background:${on?'#0284c7':'transparent'};color:${on?'#fff':'inherit'};font:inherit;font-size:.82rem;font-weight:700;cursor:pointer">${l}</button>`,
+    th='style="padding:7px 3px;min-width:0;border-bottom:1px solid var(--line,#e2e8f0);font-size:.72rem;color:var(--mute,#64748b);text-align:right"',td='padding:7px 3px;min-width:0;border-bottom:1px solid var(--line,#e2e8f0);text-align:right;vertical-align:top;';
+  const rows=L.slice(0,O.n).map(x=>`<tr><td style="${td}text-align:left;white-space:nowrap">${x.d.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'2-digit'})}</td><td style="${td}text-align:left;overflow-wrap:anywhere">${esc(x.n)}${x.acc?`<div style="font-size:.7rem;opacity:.65">${esc(x.acc.toUpperCase())}</div>`:''}</td><td style="${td}white-space:nowrap;font-weight:800">${fE(x.m)}</td><td style="${td}white-space:nowrap"><b>${pc(x.pc)}</b><div style="font-size:.7rem;opacity:.65">de ${fE(x.v,0)}</div></td></tr>`).join('');
+  v.innerHTML=`<div style="display:flex;gap:6px;margin-top:14px">${K.map(([k,l])=>btn(`data-ordk="${k}"`,l,O.k==k)).join('')}</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">${sel('y','Année',[['','Toutes'],...ys.map(y=>[y,y])])}${O.k=='APPORT'?'':sel('tk','Action',[['','Toutes'],...tks])}${sel('s','Trier par',[['d','Date'],['m','Montant'],['a','Action'],['p','% du compte']])}</div>
+  <p style="margin:8px 0"><b>${L.length}</b> ligne${L.length>1?'s':''} · total <b>${fE(tot)}</b></p>
+  ${L.length?`<table style="width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;font-size:clamp(.7rem,3.1vw,.82rem)"><colgroup><col style="width:19%"><col style="width:33%"><col style="width:25%"><col style="width:23%"></colgroup><thead><tr><th ${th.replace('right','left')}>Date</th><th ${th.replace('right','left')}>Action</th><th ${th}>Montant</th><th ${th}>% du compte</th></tr></thead><tbody>${rows}</tbody></table>`:'<p class="hint">Aucune opération pour ces filtres.</p>'}
+  ${L.length>O.n?`<div style="display:flex;gap:6px;margin-top:10px">${btn('data-ordm="1"',`Afficher plus (${L.length-O.n} restantes)`)}</div>`:''}
+  <p class="hint" style="font-size:.75rem">% = montant ÷ valeur du compte (titres + espèces) juste après l’ordre.${O.k=='ACHAT'?' Achats frais inclus.':O.k=='VENTE'?' Ventes nettes de frais.':O.k=='DIVIDENDE'?' Dividendes nets.':''}${Object.keys(S.hist||{}).length?' Titres valorisés au cours de clôture du jour.':' Historique des cours non chargé : les autres titres sont valorisés à leur dernier prix d’opération.'}</p>`;
+  setTimeout(ensureHist,0)}
+document.addEventListener('click',e=>{const k=e.target.closest&&e.target.closest('[data-ordk]');if(k){S.ord={...S.ord,k:k.dataset.ordk,y:'',tk:'',n:50};draw();return}
+  if(e.target.closest&&e.target.closest('[data-ordm]')){S.ord.n+=100;draw()}});
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.ord;if(k){S.ord[k]=e.target.value;S.ord.n=50;draw()}});
 /* ---------- Événements ---------- */
 document.addEventListener('click',e=>{
   const tr=e.target.closest('tr[data-i]');if(tr){openOp(+tr.dataset.i);return}
@@ -2323,6 +2374,39 @@ function impDate(v,X){if(v==null||v==='')return null;
   m=t.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2})(?::(\d{2}))?)?/);
   if(m)return`${m[3]}-${m[2]}-${m[1]} ${m[4]?m[4]+':'+m[5]+':'+(m[6]||'00'):'00:00:00'}`;
   const d=new Date(t);return isNaN(d)?null:`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`}
+/* ---------- Export CSV « transactions » de Trade Republic : converti au format interne ---------- */
+/* ISIN -> ticker Yahoo (les deux ISIN BlackRock, avant / après fusion, donnent la même ligne) */
+const TR_TK={US00287Y1091:'ABBV',US0091581068:'APD',US02079K3059:'GOOGL',US0231351067:'AMZN',US03027X1000:'AMT',US0378331005:'AAPL',US0530151036:'ADP',US09247X1019:'BLK',US09290D1019:'BLK',US11135F1012:'AVGO',US1912161007:'KO',US20030N1019:'CMCSA',US30231G1022:'XOM',US4370761029:'HD',US4781601046:'JNJ',US5801351017:'MCD',US30303M1027:'META',US5949181045:'MSFT',US67066G1040:'NVDA',US7134481081:'PEP',US7427181091:'PG',US7561091049:'O',US88160R1014:'TSLA',US9078181081:'UNP',US92343V1044:'VZ',US9252831030:'VSNT',US92826C8394:'V'};
+const isTrCsv=o=>!!o.length&&['datetime','account_type','type','asset_class','symbol','transaction_id'].every(k=>k in o[0]);
+function trCsvRows(objs){
+  const rows=[],held={},unknown=new Set(),ignored={};let pea=0,crypto=0;
+  const n=v=>parseFloat(v)||0,c2=x=>Math.round(x*100)/100,skip=k=>{ignored[k]=(ignored[k]||0)+1};
+  for(const o of objs.slice().sort((a,b)=>String(a.datetime).localeCompare(String(b.datetime)))){
+    if(o.account_type!=='DEFAULT'){pea++;continue}
+    const ty=o.type,cr=o.asset_class==='CRYPTO',sym=String(o.symbol||'').trim(),sh=n(o.shares),am=n(o.amount),fee=n(o.fee),tax=n(o.tax);
+    let tk=cr?sym+'-EUR':TR_TK[sym];if(!tk&&sym){tk=sym;unknown.add(o.name+' ('+sym+')')}
+    const dt=new Date(o.datetime),heure=isNaN(dt)?o.date+' 00:00:00':o.date+' '+p2(dt.getHours())+':'+p2(dt.getMinutes())+':'+p2(dt.getSeconds()),
+      put=x=>rows.push(toRaw(Object.fromEntries(Object.entries(x).map(([k,v])=>[k,typeof v=='number'?String(v):v])))),
+      flux=(Type,m,Nom)=>{if(Math.abs(m)>=.005)put({Type,Nom:Nom||'Compte Courant',Ticker:Type,'Quantité':c2(m),'Prix Unitaire (€)':1,Date_Heure:o.date+' 00:00:00'})};
+    if(ty==='BUY'||ty==='SELL'){
+      const q=Math.abs(sh);let p=n(o.price);if(c2(q*p)!==c2(Math.abs(am)))p=Math.abs(am)/q; /* montant réellement débité / crédité, au centime */
+      held[tk]=(held[tk]||0)+sh;if(cr)crypto++;
+      put({Type:ty==='BUY'?'ACHAT':'VENTE',Nom:o.name,Ticker:tk,'Quantité':q,'Prix Unitaire (€)':p,'Commission (€)':Math.abs(fee),'Frais Totaux (€)':Math.abs(fee)+Math.abs(tax),Date_Heure:heure})}
+    else if(ty==='DIVIDEND')put({Type:'DIVIDENDE',Nom:o.name,Ticker:tk,'Quantité':Math.abs(sh),'Prix Unitaire (€)':am,Retenue_Source_Etrangere:-tax,Date_Heure:o.date+' 00:00:00'});
+    else if(/^(CUSTOMER_INBOUND|TRANSFER_INBOUND|TRANSFER_INSTANT_INBOUND)$/.test(ty))flux('APPORT',am);
+    else if(/OUTBOUND/.test(ty))flux('RETRAIT',Math.abs(am));
+    else if(ty==='TAX_OPTIMIZATION'){const m=String(o.description||'').match(/Dividend for ISIN ([A-Z0-9]{12})/);
+      if(m&&TR_TK[m[1]]){const ref=objs.find(x=>x.symbol===m[1]);if(Math.abs(tax)>=.005)put({Type:'DIVIDENDE',Nom:ref?ref.name:m[1],Ticker:TR_TK[m[1]],'Prix Unitaire (€)':0,Retenue_Source_Etrangere:-tax,Date_Heure:o.date+' 00:00:00'})}
+      else flux('INTERET',am+tax)}
+    else if(ty==='INTEREST_PAYMENT'||ty==='REFERRAL'||ty==='STOCKPERK')flux('INTERET',am+tax+fee); /* gains, pas des apports */
+    else if(ty==='SPLIT'){const av=held[tk]||0;if(av>1e-6){const f=Math.round((av+sh)/av*1e4)/1e4;held[tk]=av*f;put({Type:'SPLIT',Nom:o.name,Ticker:tk,'Quantité':f,Date_Heure:o.date+' 00:00:00'})}else skip(ty)}
+    else if(ty==='SPIN_OFF'){held[tk]=(held[tk]||0)+sh;put({Type:'ACHAT',Nom:o.name,Ticker:tk,'Quantité':sh,'Prix Unitaire (€)':0,Date_Heure:o.date+' 00:00:00'})} /* actions reçues gratuitement */
+    else if(ty==='MERGER'||ty==='FREE_RECEIPT'||ty==='FREE_DELIVERY'){} /* transferts internes : entrée et sortie s'annulent */
+    else skip(ty)}
+  return{rows,unknown:[...unknown],ignored,pea,crypto}}
+/* Ré-import d'un export plus récent : on n'ajoute que les opérations qui ne sont pas déjà enregistrées */
+function trNew(rows,old){const k=r=>[r.Type,String(r.Date_Heure).slice(0,10),r.Ticker,(+r['Quantité']||0).toFixed(6),(+r['Prix Unitaire (€)']||0).toFixed(2),(+r.Retenue_Source_Etrangere||0).toFixed(2)].join('|'),
+  c={};old.forEach(r=>{c[k(r)]=(c[k(r)]||0)+1});return rows.filter(r=>{const x=k(r);if(c[x]>0){c[x]--;return false}return true})}
 /* lignes [{colonne:valeur}] -> {rows} ou {err} */
 function impCsvRows(objs,X){
   const have=new Set(objs.length?Object.keys(objs[0]):[]),miss=IMP_COLS.filter(c=>!have.has(c));
@@ -2337,8 +2421,12 @@ S.impc=null;
 function impcRender(){const b=$('#impcsv'),I=S.impc;if(!b)return;
   if(!I){b.innerHTML='';return}
   if(I.err){b.innerHTML=`<div class="err">${esc(I.err)}</div>`;return}
-  const n=I.rows.length,o=S.raw.length,add=I.mode=='add';
-  b.innerHTML=`<p style="margin-top:10px">📄 ${n} lignes détectées dans le fichier (tu as actuellement ${o} transactions enregistrées).</p>
+  const add=I.mode=='add',n=I.tr&&add?trNew(I.rows,S.raw).length:I.rows.length,o=S.raw.length;
+  const info=!I.tr?'':`<p class="cp">Export Trade Republic reconnu : ${I.rows.length} opérations.${I.rows.length>n?` ${I.rows.length-n} déjà enregistrées seront ignorées.`:''}${I.pea?` ${I.pea} ligne(s) du PEA non importée(s).`:''}</p>`
+    +(I.crypto&&!SHR?'<div class="warn" style="font-size:.8rem;padding:8px 10px">⚠️ Ce fichier contient des cryptos. Avant d\'importer : ⚙️ Réglages de la page Général → Crypto → « Dans le CTO » (ce compte), puis recommence.</div>':'')
+    +(I.unknown.length?`<div class="warn" style="font-size:.8rem;padding:8px 10px">Ticker inconnu, à corriger après import : ${esc(I.unknown.join(', '))}</div>`:'')
+    +(Object.keys(I.ignored).length?`<div class="warn" style="font-size:.8rem;padding:8px 10px">Types non pris en charge : ${esc(Object.entries(I.ignored).map(([k,v])=>k+' ×'+v).join(', '))}</div>`:'');
+  b.innerHTML=info+`<p style="margin-top:10px">📄 ${n} lignes détectées dans le fichier (tu as actuellement ${o} transactions enregistrées).</p>
     <p class="cp" style="margin-bottom:2px">Que faire de ces lignes ?</p>
     <label style="display:block;font-size:14px"><input type="radio" name="impm" value="add"${add?' checked':''}> Ajouter à mes transactions existantes</label>
     <label style="display:block;font-size:14px;margin-bottom:6px"><input type="radio" name="impm" value="rep"${add?'':' checked'}> Remplacer entièrement mes transactions</label>
@@ -2351,12 +2439,15 @@ $('#csv').onchange=async e=>{const f=e.target.files[0];if(!f)return;
       const wb=X.read(await f.arrayBuffer(),{type:'array'}),ws=wb.Sheets[wb.SheetNames[0]],a=X.utils.sheet_to_json(ws,{header:1,raw:true,defval:null}),h=(a.shift()||[]).map(x=>String(x??'').trim());
       objs=a.filter(r=>r.some(c=>c!=null&&c!=='')).map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]])));
       const res=impCsvRows(objs,X);S.impc=res.err?{err:res.err}:{rows:res.rows,mode:'add'}}
-    else{objs=parseCSV(await f.text());const res=impCsvRows(objs,null);S.impc=res.err?{err:res.err}:{rows:res.rows,mode:'add'}}}
+    else{objs=parseCSV(await f.text());
+      if(isTrCsv(objs)){if(ALL||CRY)S.impc={err:'Fichier Trade Republic : ouvre d\'abord le module CTO et choisis le compte Trade Republic dans la liste en haut.'};
+        else S.impc={...trCsvRows(objs),tr:true,mode:'add'};impcRender();return}
+      const res=impCsvRows(objs,null);S.impc=res.err?{err:res.err}:{rows:res.rows,mode:'add'}}}
   catch(er){S.impc={err:'Erreur lors de la lecture du fichier : '+er.message}}
   impcRender()};
 document.addEventListener('change',e=>{if(e.target.name=='impm'&&S.impc){S.impc.mode=e.target.value;impcRender()}});
 document.addEventListener('click',async e=>{if(!e.target.closest('#impok')||!S.impc||!S.impc.rows)return;
-  const n=S.impc.rows.length;S.raw=S.impc.mode=='add'?[...S.raw,...S.impc.rows]:S.impc.rows;S.impc=null;$('#csv').value='';
+  const add=S.impc.mode=='add',neu=S.impc.tr&&add?trNew(S.impc.rows,S.raw):S.impc.rows,n=neu.length;S.raw=add?[...S.raw,...neu]:neu;S.impc=null;$('#csv').value='';
   await commit();refreshPrices();impcRender();toast(`${n} transactions importées.`)});
 buildOp();
 $('#add').onclick=()=>openOp(null);$('#o_no').onclick=()=>$('#op').close();
