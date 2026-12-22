@@ -93,7 +93,7 @@ dialog select{display:block;width:100%;padding:10px;border-radius:10px;border:1p
 .pr{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px dashed var(--line);font-size:12px}
 .pr .pl b{display:block;overflow-wrap:anywhere}.pr small,.pr .pv span{display:block;color:var(--mut);font-size:11px}.pr .pv{text-align:right;flex:none}.pr .pv span.up{color:var(--up)}.pr .pv span.dn{color:var(--dn)}.pr.tt{font-weight:700}
 .gob{all:unset;cursor:pointer;margin-top:4px;font-size:12px;color:var(--acc);font-weight:700}
-.accH{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
+.accH{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 8px;margin-top:12px}.accH small{font-size:inherit;text-transform:none;letter-spacing:0;font-weight:500}
 .vt{display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;flex:none}.vt button{all:unset;cursor:pointer;padding:3px 11px;font-size:12px;font-weight:700;color:var(--mut);text-transform:none;letter-spacing:0}.vt button.on{background:var(--acc);color:#fff}
 dialog .hint{color:var(--mut);font-size:12px;margin:6px 0 0}
 .cd{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 12px;position:relative}
@@ -794,38 +794,45 @@ function perfAct(A,D,cf,net_,s0,e0,endItems,fz){
   (D.depenses||[]).forEach(o=>{const dt=String(o.date||'').slice(0,10);if(!(dt>s0&&dt<=e0))return;const rev=o.sens?o.sens==='Revenu':REV.includes(o.categorie);rev?r+=(+o.montant||0):d+=(+o.montant||0)});
   return{rows,tot:{v0:t0,v1:t1,gain:t1-t0,pct:t0>1?(t1-t0)/t0*100:null},r,d}}
 /* ---------- Mes comptes sous le graphique d'évolution : performance de la période par actif, case à cocher = courbe, comptes dépliables (positions), vue « par ligne » ---------- */
-function accPerfHTML(AC,byN,HS_,d0,d1){
-  const view=LS.g('hub_accv')==='l'?'l':'c',GO_=LS.g('hub_accg')||{},AO_=LS.g('hub_acco')||{},
+function accPerfHTML(AC,byN,HS_,d0,d1,keep){
+  const view=['l','g'].includes(LS.g('hub_accv'))?LS.g('hub_accv'):'c',GO_=LS.g('hub_accg')||{},AO_=LS.g('hub_acco')||{},
+    GR=AC.GR.map(g=>[g[0],g[1],g[2],g[3].filter(x=>!keep||keep.includes(x.ser))]).filter(g=>g[3].length),
     sg=v=>v<0?'−':'+',f2=v=>Math.abs(v).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}),
     eu=v=>sg(v)+Math.abs(v).toLocaleString('fr-FR',{maximumFractionDigits:Math.abs(v)<100?2:0})+' €',
     fq=v=>v.toLocaleString('fr-FR',{maximumFractionDigits:Math.abs(v-Math.round(v))<1e-6?0:6}),fx=v=>v.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:v>=1?2:6}),
-    cnt={};AC.GR.forEach(g=>g[3].forEach(x=>cnt[x.ser]=(cnt[x.ser]||0)+1));
+    cnt={};GR.forEach(g=>g[3].forEach(x=>cnt[x.ser]=(cnt[x.ser]||0)+1));
   const pcs=x=>{if(!x)return'';const hp=x.pct!=null&&isFinite(x.pct),hg=x.gain!=null&&Math.abs(x.gain)>=.005;if(!hp&&!hg)return'';const s=hp?x.pct:x.gain,c=s>0.004?'up':s<-0.004?'dn':'';
       return`<div class="pc ${c}">${c==='up'?'▲ ':c==='dn'?'▼ ':''}${hp?sg(x.pct)+f2(x.pct)+' %':''}${hp&&hg?' · ':''}${hg?eu(x.gain):''}</div>`},
     agg=sers=>{let g=0,b=0,any=false;sers.forEach(n=>{const x=byN[n];if(!x||x.closed)return;g+=x.gain||0;const bs=x.pct!=null&&Math.abs(x.pct)>1e-6?x.gain/(x.pct/100):(x.v0>0?x.v0:0);if(bs>0){b+=bs;any=true}});return any&&b>0?{pct:g/b*100,gain:g}:(Math.abs(g)>=.005?{pct:null,gain:g}:null)},
     ck=(k,on)=>`<i class="ck ${on}" ${k} role="checkbox" aria-checked="${on!=='off'}" title="Afficher / masquer dans la courbe">${on==='on'?'✓':on==='part'?'–':''}</i>`,
     posL=x=>(x.pos||[]).filter(q=>q&&q.v>0).sort((a,b)=>b.v-a.v),
-    posH=L=>L.map(q=>{const cost=q.q>0&&q.u>0?q.q*q.u:0,g=cost>0?q.v-cost:null,gp=cost>0?g/cost*100:null;
-      return`<div class="pr"><div class="pl"><b>${esc(q.n)}</b><small>${q.q>0?fq(q.q)+' titre'+(q.q>1?'s':'')+(q.u>0?' · PRU '+fx(q.u)+' €':''):''}</small></div><div class="pv"><b>${eur2(q.v)}</b>${g==null?'':`<span class="${g<0?'dn':'up'}">${sg(g)}${f2(g)} € (${sg(gp)}${f2(gp)} %)</span>`}</div></div>`}).join(''),
-    rowH=x=>{const L=posL(x),hp=L.length>0,op=hp&&AO_[x.id],off=HS_.has(x.ser);
-      return`<div class="fr${hp?' hp':''}${op?' op':''}${off?' dim':''}" data-id="${esc(x.id)}"><div class="fh"${hp||!x.go?'':` data-go="${x.go}"`}>${ck(`data-hid="${esc(x.ser)}"`,off?'off':'on')}<span class="ic">${x.ic}</span><div class="nm"><b>${esc(x.n)}</b>${x.s?`<small>${esc(x.s)}</small>`:''}</div><div class="rv"><b>${eur2(x.v)}</b>${cnt[x.ser]===1?pcs(byN[x.ser]):''}</div><span class="ch">${hp?'▾':''}</span></div>${hp?`<div class="pos">${posH(L)}<button type="button" class="gob" data-go="${x.go}">Ouvrir le compte ›</button></div>`:''}</div>`},
+    gOf=q=>{const cost=q.q>0&&q.u>0?q.q*q.u:0;return cost>0?{g:q.v-cost,gp:(q.v-cost)/cost*100}:null},
+    posH=(L,byG)=>(byG?L.slice().sort((a,b)=>((gOf(b)||{g:-1e15}).g)-((gOf(a)||{g:-1e15}).g)):L).map(q=>{const o=gOf(q);
+      return`<div class="pr"><div class="pl"><b>${esc(q.n)}</b><small>${q.q>0?fq(q.q)+' titre'+(q.q>1?'s':'')+(q.u>0?' · PRU '+fx(q.u)+' €':''):''}</small></div><div class="pv"><b>${eur2(q.v)}</b>${o?`<span class="${o.g<0?'dn':'up'}">${sg(o.g)}${f2(o.g)} € (${sg(o.gp)}${f2(o.gp)} %)</span>`:''}</div></div>`}).join(''),
+    rowH=(x,byG)=>{const L=posL(x),hp=L.length>0,op=hp&&AO_[x.id],off=!byG&&HS_.has(x.ser),hg=x.g!=null&&x.b>0;
+      const right=byG?`<b class="${x.g<0?'dn':'up'}">${sg(x.g)}${f2(x.g)} €</b><div class="pc ${x.g<0?'dn':'up'}">${x.g<0?'▼':'▲'} ${sg(x.g)}${f2(x.g/x.b*100)} %</div>`:`<b>${eur2(x.v)}</b>${cnt[x.ser]===1?pcs(byN[x.ser]):''}`;
+      return`<div class="fr${hp?' hp':''}${op?' op':''}${off?' dim':''}" data-id="${esc(x.id)}"><div class="fh"${hp||!x.go?'':` data-go="${x.go}"`}>${byG?'':ck(`data-hid="${esc(x.ser)}"`,off?'off':'on')}<span class="ic">${x.ic}</span><div class="nm"><b>${esc(x.n)}</b>${x.s||byG?`<small>${esc(x.s||'')}${byG?(x.s?' · ':'')+eur2(x.v):''}</small>`:''}</div><div class="rv">${right}</div><span class="ch">${hp?'▾':''}</span></div>${hp?`<div class="pos">${posH(L,byG)}<button type="button" class="gob" data-go="${x.go}">Ouvrir le compte ›</button></div>`:''}</div>`},
     grpH=([k,ic,t,L])=>{const tot=L.reduce((s,x)=>s+x.v,0),sers=[...new Set(L.map(x=>x.ser))],noff=sers.filter(n=>HS_.has(n)).length;
-      return`<div class="fg${GO_[k]?' cl':''}" data-g="${k}"><div class="gh">${ck(`data-hgs="${esc(sers.join('|'))}"`,noff===0?'on':noff===sers.length?'off':'part')}<span class="gt">${ic} ${t}</span><span class="nb">${L.length}</span><span class="ch">▾</span><div class="gv"><b>${eur2(tot)}</b>${L.length>1?pcs(agg(sers)):''}</div></div><div class="fb">${L.map(rowH).join('')}</div></div>`};
-  let body='';
-  if(view==='c')body=AC.GR.map(grpH).join('')+`<div class="pfh"><button type="button" class="pfa" data-all="1">${[...new Set(AC.GR.flatMap(g=>g[3].map(x=>x.ser)))].some(n=>HS_.has(n))?'Tout afficher':'Tout masquer'}</button><span>Coche un compte pour l'afficher ou le masquer dans la courbe</span></div>`;
-  else{
-    const LN={};AC.GR.forEach(g=>g[3].forEach(x=>posL(x).forEach(q=>{const k=String(q.t||q.n).toUpperCase(),o=LN[k]=LN[k]||{k,n:q.n,v:0,q:0,cost:0,cq:0,parts:[]};o.v+=q.v;if(q.q>0){o.q+=q.q;if(q.u>0){o.cost+=q.q*q.u;o.cq+=q.q}}o.parts.push({a:x.n,q:q.q,u:q.u,v:q.v})})));
+      return`<div class="fg${GO_[k]?' cl':''}" data-g="${k}"><div class="gh">${ck(`data-hgs="${esc(sers.join('|'))}"`,noff===0?'on':noff===sers.length?'off':'part')}<span class="gt">${ic} ${t}</span><span class="nb">${L.length}</span><span class="ch">▾</span><div class="gv"><b>${eur2(tot)}</b>${L.length>1?pcs(agg(sers)):''}</div></div><div class="fb">${L.map(x=>rowH(x,false)).join('')}</div></div>`};
+  let body='',sub=' · '+d0+' → '+d1;
+  if(view==='c')body=GR.map(grpH).join('')+`<div class="pfh"><button type="button" class="pfa" data-all="1">${[...new Set(GR.flatMap(g=>g[3].map(x=>x.ser)))].some(n=>HS_.has(n))?'Tout afficher':'Tout masquer'}</button><span>Coche un compte pour l'afficher ou le masquer dans la courbe</span></div>`;
+  else if(view==='g'){sub='';
+    const R=GR.flatMap(g=>g[3]).filter(x=>x.g!=null&&x.b>0).sort((a,b)=>b.g-a.g),G=R.reduce((s,x)=>s+x.g,0),B=R.reduce((s,x)=>s+x.b,0),V=R.reduce((s,x)=>s+x.v,0);
+    body=!R.length?'<div class="empty">Aucune plus-value à afficher pour le moment.</div>':`<div class="fg"><div class="gh" style="cursor:default"><span class="gt">📈 Plus-values</span><span class="nb">${R.length}</span><div class="gv"><b class="${G<0?'dn':'up'}">${sg(G)}${f2(G)} €</b><div class="pc ${G<0?'dn':'up'}">${G<0?'▼':'▲'} ${sg(G)}${f2(G/B*100)} %</div></div></div><div class="fb">${R.map(x=>rowH(x,true)).join('')}</div></div><div class="pfh"><span>Plus-value latente depuis l'investissement${GR.some(g=>g[0]==='im')?' (immobilier : valeur du bien − crédit restant dû − sommes déjà versées)':''}</span></div>`}
+  else{sub='';
+    const LN={};GR.forEach(g=>g[3].forEach(x=>{const P=posL(x);P.forEach(q=>{const k=String(q.t||q.n).toUpperCase(),o=LN[k]=LN[k]||{k,n:q.n,v:0,q:0,cost:0,cq:0,parts:[]};o.v+=q.v;if(q.q>0){o.q+=q.q;if(q.u>0){o.cost+=q.q*q.u;o.cq+=q.q}}o.parts.push({a:x.n,q:q.q,u:q.u,v:q.v})});
+      if(!P.length&&g[0]==='im')LN['IMMO:'+x.id]={k:'IMMO:'+x.id,n:x.n,v:x.v,fixed:true,g:x.g,b:x.b,ic:x.ic,s:x.s,parts:[]}}));
     const LS_=Object.values(LN).sort((a,b)=>b.v-a.v),tot=LS_.reduce((s,o)=>s+o.v,0);
     body=!LS_.length?`<div class="empty">${AC.past?'Le détail par ligne n’est pas disponible pour une date passée.':'Aucune position détaillée pour le moment (ouvre PEA, CTO, crypto ou épargne salariale pour charger les cours).'}</div>`:
       `<div class="fg"><div class="gh" style="cursor:default"><span class="gt">📋 Toutes les lignes</span><span class="nb">${LS_.length}</span><div class="gv"><b>${eur2(tot)}</b></div></div><div class="fb">${LS_.map(o=>{
-        const vv=o.q>0&&o.cq>0?o.v*(o.cq/o.q):0,g=o.cost>0?vv-o.cost:null,gp=g!=null?g/o.cost*100:null,id='l:'+o.k,op=AO_[id],multi=o.parts.length>1;
-        return`<div class="fr hp${op?' op':''}" data-id="${esc(id)}"><div class="fh"><span class="ic">${multi?'🧩':'📌'}</span><div class="nm"><b>${esc(o.n)}</b><small>${esc(o.parts.map(x=>x.a).join(' · '))}</small></div><div class="rv"><b>${eur2(o.v)}</b>${g==null?'':`<div class="pc ${g<0?'dn':'up'}">${g<0?'▼':'▲'} ${sg(gp)}${f2(gp)} %</div>`}</div><span class="ch">▾</span></div><div class="pos">${o.parts.map(x=>`<div class="pr"><div class="pl"><b>${esc(x.a)}</b><small>${x.q>0?fq(x.q)+' titre'+(x.q>1?'s':'')+(x.u>0?' · PRU '+fx(x.u)+' €':''):''}</small></div><div class="pv"><b>${eur2(x.v)}</b>${x.q>0&&x.u>0?`<span class="${x.v<x.q*x.u?'dn':'up'}">${sg(x.v-x.q*x.u)}${f2(x.v-x.q*x.u)} €</span>`:''}</div></div>`).join('')}${o.cost>0&&multi?`<div class="pr tt"><div class="pl"><b>Total</b><small>${fq(o.q)} titres${o.cq>0?' · PRU moyen '+fx(o.cost/o.cq)+' €':''}</small></div><div class="pv"><b>${eur2(o.v)}</b></div></div>`:''}</div></div>`}).join('')}</div></div>`}
-  return`<div class="pfs accH"><span>Mes comptes · ${d0} → ${d1}</span><div class="vt"><button type="button" data-view="c"${view==='c'?' class="on"':''}>Comptes</button><button type="button" data-view="l"${view==='l'?' class="on"':''}>Lignes</button></div></div>${body}`}
-function accBind(el,HS_,HK){
-  const sv=()=>LS.s(HK,[...HS_]);
+        const vv=o.q>0&&o.cq>0?o.v*(o.cq/o.q):0,g=o.fixed?(o.g!=null&&o.b>0?o.g:null):(o.cost>0?vv-o.cost:null),gp=g==null?null:o.fixed?o.g/o.b*100:g/o.cost*100,id='l:'+o.k,op=AO_[id],multi=o.parts.length>1,hp=o.parts.length>0;
+        return`<div class="fr${hp?' hp':''}${op?' op':''}" data-id="${esc(id)}"><div class="fh"><span class="ic">${o.fixed?o.ic:multi?'🧩':'📌'}</span><div class="nm"><b>${esc(o.n)}</b><small>${esc(o.fixed?(o.s||''):o.parts.map(x=>x.a).join(' · '))}</small></div><div class="rv"><b>${eur2(o.v)}</b>${g==null?'':`<div class="pc ${g<0?'dn':'up'}">${g<0?'▼':'▲'} ${sg(gp)}${f2(gp)} %</div>`}</div><span class="ch">${hp?'▾':''}</span></div>${hp?`<div class="pos">${o.parts.map(x=>`<div class="pr"><div class="pl"><b>${esc(x.a)}</b><small>${x.q>0?fq(x.q)+' titre'+(x.q>1?'s':'')+(x.u>0?' · PRU '+fx(x.u)+' €':''):''}</small></div><div class="pv"><b>${eur2(x.v)}</b>${x.q>0&&x.u>0?`<span class="${x.v<x.q*x.u?'dn':'up'}">${sg(x.v-x.q*x.u)}${f2(x.v-x.q*x.u)} €</span>`:''}</div></div>`).join('')}${o.cost>0&&multi?`<div class="pr tt"><div class="pl"><b>Total</b><small>${fq(o.q)} titres${o.cq>0?' · PRU moyen '+fx(o.cost/o.cq)+' €':''}</small></div><div class="pv"><b>${eur2(o.v)}</b></div></div>`:''}</div>`:''}</div>`}).join('')}</div></div>`}
+  return`<div class="pfs accH"><span>Mes comptes<small>${sub}</small></span><div class="vt"><button type="button" data-view="c"${view==='c'?' class="on"':''}>Comptes</button><button type="button" data-view="l"${view==='l'?' class="on"':''}>Lignes</button><button type="button" data-view="g"${view==='g'?' class="on"':''}>+/− value</button></div></div>${body}`}
+function accBind(el,HS_,HK,keep){
+  const sv=()=>LS.s(HK,[...HS_]),sers=()=>[...new Set(ACCV.GR.flatMap(g=>g[3].filter(x=>!keep||keep.includes(x.ser)).map(x=>x.ser)))];
   el.onclick=e=>{const t=e.target;let b;
     if(b=t.closest('[data-view]')){LS.s('hub_accv',b.dataset.view);renderHome();return}
-    if(t.closest('[data-all]')){const nm=[...new Set(ACCV.GR.flatMap(g=>g[3].map(x=>x.ser)))];if(nm.some(k=>HS_.has(k)))nm.forEach(k=>HS_.delete(k));else nm.forEach(k=>HS_.add(k));sv();renderHome();return}
+    if(t.closest('[data-all]')){const nm=sers();if(nm.some(k=>HS_.has(k)))nm.forEach(k=>HS_.delete(k));else nm.forEach(k=>HS_.add(k));sv();renderHome();return}
     if(b=t.closest('[data-hgs]')){const L=b.dataset.hgs.split('|');if(L.some(k=>HS_.has(k)))L.forEach(k=>HS_.delete(k));else L.forEach(k=>HS_.add(k));sv();renderHome();return}
     if(b=t.closest('[data-hid]')){const k=b.dataset.hid;if(HS_.has(k))HS_.delete(k);else HS_.add(k);sv();renderHome();return}
     if(b=t.closest('[data-go]')){const[i,sb]=b.dataset.go.split('@');go(i,sb,true);return}
@@ -846,7 +853,7 @@ function drawPerfAct(pts,A,D,cf,net_,past,ao,curItems,P,keep){
     eu=v=>sg(v)+Math.abs(v).toLocaleString('fr-FR',{maximumFractionDigits:Math.abs(v)<100?2:0})+' €',
     HS_=P==='pl'?HIDP:HIDH,HK=P==='pl'?'hub_hidp':'hub_hid',
     tile=(x,i)=>{const off=HS_.has(x.n),c=x.bal!=null?'fl':x.gain>0.004?'up':x.gain<-0.004?'dn':'fl';return`<div class="pf ${c}${off?' off':''}" style="grid-column:span ${SP[i]||2}" data-hid="${esc(x.n)}" role="checkbox" aria-checked="${!off}" tabindex="0" title="${off?'Afficher':'Masquer'} dans la courbe"><div class="ph"><span class="pi">${x.ic}</span><span class="pn">${esc(x.n==='Épargne salariale'?'Ép. salariale':x.n==='Comptes bancaires'?'Comptes':x.n)}</span><i class="pk">${off?'':'✓'}</i></div><div class="pv"><b>${x.bal!=null?eur(x.bal):x.pct==null?eu(x.gain):pc(x.pct)}</b></div><small class="pg">${x.bal!=null?'solde':x.closed?'Bourse fermée':x.pct==null?'':(c==='up'?'▲ ':c==='dn'?'▼ ':'')+eu(x.gain)}</small></div>`};
-  if(!P&&ACCV&&ACCV.GR.length){const bN={};R.rows.forEach(x=>bN[x.n]=x);el.innerHTML=accPerfHTML(ACCV,bN,HS_,fd(s0),fd(e0));accBind(el,HS_,HK);return}
+  if((!P||P==='pl')&&ACCV&&ACCV.GR.some(g=>g[3].some(x=>!keep||keep.includes(x.ser)))){const bN={};R.rows.forEach(x=>bN[x.n]=x);el.innerHTML=accPerfHTML(ACCV,bN,HS_,fd(s0),fd(e0),keep);accBind(el,HS_,HK,keep);return}
   const byN={};R.rows.forEach(x=>byN[x.n]=x);const bkI=endIt.find(x=>x[0]==='Comptes bancaires'),
     SP=[],seq=endIt.map(x=>x[0]).map(n=>byN[n]||(n==='Comptes bancaires'&&!keep&&bkI&&Math.abs(bkI[2])>.5?{n,ic:bkI[1],bal:bkI[2]}:null)).filter(x=>x&&(!keep||keep.includes(x.n))),tl=(()=>{const n=seq.length,rows=Math.max(1,Math.ceil(n/3)),b=Math.floor(n/rows),e=n%rows;for(let r=0;r<rows;r++){const k=b+(r<e?1:0);for(let j=0;j<k;j++)SP.push(6/k)}return seq.map(tile)})();
   el.innerHTML=tl.length?`<div class="pfs">Performance par actif · ${fd(s0)} → ${fd(e0)}</div><div class="pfg">${tl.join('')}</div><div class="pfh"><button type="button" class="pfa" data-all="1">${seq.some(x=>HS_.has(x.n))?'Tout afficher':'Tout masquer'}</button><span>Coche une tuile pour afficher ou masquer ce compte dans la courbe</span></div>`:'';
@@ -890,7 +897,7 @@ function drawEvo(all,pf,ff,O){
     <div id="${P}evt" aria-live="polite"></div>
     <svg id="${P}evs" viewBox="0 0 ${W} ${H}" role="img" aria-label="${O.title||'Évolution du patrimoine'}"><defs><linearGradient id="${P}evg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:${col};stop-opacity:.34"/><stop offset="1" style="stop-color:${col};stop-opacity:0"/></linearGradient></defs>${gl}${hlL('hi','var(--up)')}${hlL('lo','var(--dn)')}${xl}
     <path d="${d}L${X(pts.length-1).toFixed(1)} ${H-pb}L${pl} ${H-pb}Z" fill="url(#${P}evg)"/><path d="${d}" fill="none" stroke="${col}" stroke-width="7" opacity=".14" stroke-linejoin="round" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X(pts.length-1).toFixed(1)}" cy="${Y(vs[vs.length-1]).toFixed(1)}" r="9" fill="${col}" opacity=".18"/><circle cx="${X(pts.length-1).toFixed(1)}" cy="${Y(vs[vs.length-1]).toFixed(1)}" r="4.2" fill="${col}" stroke="var(--card)" stroke-width="2"/>${dot(imx,'var(--up)')}${mx>mn&&!flat?dot(imn,'var(--dn)'):''}
-    <line id="${P}evl" y1="${pt}" y2="${H-pb}" stroke="var(--mut)" stroke-dasharray="3 3" style="display:none"/><circle id="${P}evc" r="4.5" fill="${col}" stroke="var(--card)" stroke-width="2" style="display:none"/></svg>${P?`<div id="${P}evp"></div>${rg}${rc}`:`${rg}${rc}<div id="evp"></div>`}`;
+    <line id="${P}evl" y1="${pt}" y2="${H-pb}" stroke="var(--mut)" stroke-dasharray="3 3" style="display:none"/><circle id="${P}evc" r="4.5" fill="${col}" stroke="var(--card)" stroke-width="2" style="display:none"/></svg>${rg}${rc}<div id="${P}evp"></div>`;
   bind();try{const ph=O.ph||EVPH;ph&&ph(pts,P)}catch(e){}
   const sv=$('#'+P+'evs'),tp=$('#'+P+'evt'),ln=$('#'+P+'evl'),ci=$('#'+P+'evc'),read=i=>{
     const vd=(x=>Math.abs(x)<.005?0:x)(pts[i][1]-pts[0][1]),vq=pts[0][1]>0?vd/pts[0][1]*100:null,vc=vd>=0?'var(--up)':'var(--dn)';
@@ -1050,19 +1057,20 @@ fb=(()=>{const NC=NCOL,R=[];
     dpT=T.find(x=>grp(x)==='dp'),dpS=dm.r-dm.d,
     dp=dpT?`<h4>${dpT[1]} ${dpT[2]}</h4><div class="ov2-per">${[['Revenus',dm.r,''],['Dépenses',dm.d,'dn'],['Solde',dpS,dpS<0?'dn':'up']].map(([l,v,c])=>`<div data-go="depenses"><span class="l">${l}</span><span class="v ${c}">${eur(v)}</span></div>`).join('')}</div>`:'';
    FCHIP=chip.replace(/<span class="l"[\s\S]*$/,'');}
-  /* Mes comptes : données affichées sous le graphique d'évolution (à la place des tuiles) */
-  {const POSK=k=>{const o=past?null:LS.g(k);return o&&Array.isArray(o.pos)?o.pos:[]},EC=epCourt(Dv),IMR=[],INV=[],CRY=[],SAV=[],BNK=[];
+  /* Mes comptes : données affichées sous les graphiques d'évolution (accueil et placements), à la place des tuiles */
+  {const POSK=k=>{const o=past?null:LS.g(k);return o&&Array.isArray(o.pos)?o.pos:[]},ba=c=>+(c.apportsB>0?c.apportsB:c.apports)||0,gb=(g,b)=>b>0&&isFinite(g)?{g,b}:{},EC=epCourt(Dv),IMR=[],INV=[],CRY=[],SAV=[],BNK=[];
+   /* Immobilier : valeur nette si le bouton du tableau de bord est sur « net », valeur brute sinon ; plus-value = valeur − crédit restant dû − sommes déjà versées */
    {const AB_=Array.isArray(D.biens)?D.biens:[],PR_=Dv.prets||[],crdL=L=>crdPrets({...Dv,prets:L},at);
-    if(AB_.length)AB_.filter(b=>owned(b,(D.prets||[]).filter(q=>q.bien===b.id))).forEach(b=>{const L=PR_.filter(q=>q.bien===b.id),d=crdL(L),pt=+b.part>0&&+b.part<=100?+b.part:100,v=(+b.valeur||0)*pt/100;
-      IMR.push({id:'immo-'+b.id,ic:'🏡',ser:'Immobilier',n:(b.nom||b.type||'Bien immobilier')+(pt<100?' · '+pt.toLocaleString('fr-FR')+' %':''),s:d.crd>.005?'Reste dû '+eur2(d.crd):(b.type&&b.nom?b.type:''),v,go:'immo'})});
-    else if(imOk&&(di.n||iv||ia))IMR.push({id:'immo',ic:'🏡',ser:'Immobilier',n:im.nom||'Immobilier',s:di.crd>.005?'Reste dû '+eur2(di.crd):(im.type||''),v:iv||immoBrut,go:'immo'})}
-   if(p&&p.total>.005)INV.push({id:'pea',ic:'📈',ser:'PEA',n:'PEA',s:brokerOf(AB('PEA')||{},A),v:p.total,go:'pea',pos:POSK('hub_pea')});
-   ctos.forEach((a,i)=>{const c=cd[i];if(c&&c.total>.005)INV.push({id:a.id,ic:'🏦',ser:'CTO',n:nm(a),s:brokerOf(a,A),v:c.total,go:'cto@'+a.id,pos:POSK('hub_'+a.id)})});
+    if(AB_.length)AB_.filter(b=>owned(b,(D.prets||[]).filter(q=>q.bien===b.id))).forEach(b=>{const L=PR_.filter(q=>q.bien===b.id),d=crdL(L),pt=+b.part>0&&+b.part<=100?+b.part:100,vb=(+b.valeur||0)*pt/100,ap=+b.apport||0,co=ap+d.paid+d.ip+d.ass,vn=ap+d.paid;
+      IMR.push({id:'immo-'+b.id,ic:'🏡',ser:'Immobilier',n:(b.nom||b.type||'Bien immobilier')+(pt<100?' · '+pt.toLocaleString('fr-FR')+' %':''),s:net_?('Valeur du bien '+eur2(vb)+(d.crd>.005?' · reste dû '+eur2(d.crd):'')):(d.crd>.005?'Reste dû '+eur2(d.crd):(b.type&&b.nom?b.type:'')),v:net_?vn:vb,go:'immo',...(vb>0?gb(vb-d.crd-co,co):{})})});
+    else if(imOk&&(di.n||iv||ia)){const vb=iv||immoBrut;IMR.push({id:'immo',ic:'🏡',ser:'Immobilier',n:im.nom||'Immobilier',s:net_?('Valeur du bien '+eur2(vb)+(di.crd>.005?' · reste dû '+eur2(di.crd):'')):(di.crd>.005?'Reste dû '+eur2(di.crd):(im.type||'')),v:net_?immoNet:vb,go:'immo',...(iv>0?gb(iv-di.crd-cashOut,cashOut):{})})}}
+   if(p&&p.total>.005)INV.push({id:'pea',ic:'📈',ser:'PEA',n:'PEA',s:brokerOf(AB('PEA')||{},A),v:p.total,go:'pea',pos:POSK('hub_pea'),...gb(+p.gain||0,ba(p))});
+   ctos.forEach((a,i)=>{const c=cd[i];if(c&&c.total>.005)INV.push({id:a.id,ic:'🏦',ser:'CTO',n:nm(a),s:brokerOf(a,A),v:c.total,go:'cto@'+a.id,pos:POSK('hub_'+a.id),...gb(+c.gain||0,ba(c))})});
    if(EC.length>1)EC.forEach(([n,v])=>{if(Math.abs(v)>=.005)INV.push({id:'ep-'+n,ic:'🎁',ser:'Épargne salariale',n:'Épargne salariale',s:n,v,go:'epargne'})});
-   else if(de.cur>.005)INV.push({id:'ep',ic:'🎁',ser:'Épargne salariale',n:'Épargne salariale',s:EC.length?EC[0][0]:'',v:de.cur,go:'epargne',pos:past?[]:(LS.g('ep_pos')||[])});
-   if(cr&&cr.total>.005)CRY.push({id:'crypto',ic:'₿',ser:'Crypto',n:'Crypto',s:brokerOf(AB('Crypto')||{},A),v:cr.total,go:'crypto',pos:POSK('hub_crypto')});
+   else if(de.cur>.005)INV.push({id:'ep',ic:'🎁',ser:'Épargne salariale',n:'Épargne salariale',s:EC.length?EC[0][0]:'',v:de.cur,go:'epargne',pos:past?[]:(LS.g('ep_pos')||[]),...(de.has&&de.tp>0?gb(de.cur+de.tr-de.tp,de.tp):{})});
+   if(cr&&cr.total>.005)CRY.push({id:'crypto',ic:'₿',ser:'Crypto',n:'Crypto',s:brokerOf(AB('Crypto')||{},A),v:cr.total,go:'crypto',pos:POSK('hub_crypto'),...gb(+cr.gain||0,ba(cr))});
    lvA.forEach(a=>{const v=balV(a);if(Math.abs(v)>=.005)SAV.push({id:a.id,ic:'🐖',ser:'Livrets',n:nm(a),s:brokerOf(a,A),v,go:'livrets'})});
-   bkA.forEach(a=>{const v=balV(a);if(Math.abs(v)>=.005)BNK.push({id:a.id,ic:'🏧',ser:'Comptes bancaires',n:nm(a),s:brokerOf(a,A),v,go:'depenses'})});
+   bkA.forEach(a=>BNK.push({id:a.id,ic:'🏧',ser:'Comptes bancaires',n:nm(a),s:brokerOf(a,A),v:balV(a),go:'depenses'}));
    ACCV={GR:[['im','🏡','Immobilier',IMR],['inv','📊','Comptes d’investissement',INV],['cry','₿','Crypto',CRY],['sav','🐖','Comptes d’épargne',SAV],['bnk','🏧','Comptes bancaires',BNK]].filter(g=>g[3].length),past}}
   /* instantané du jour (points réels du graphique) */
   const SG=structSig(A,D),plS=Math.round(((p?p.total:0)+(ct?ct.total:0)+(cr?cr.total:0)+de.cur)*100)/100;
