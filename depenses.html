@@ -2003,10 +2003,12 @@ if(new URLSearchParams(location.search).get("m")==="watchlist"){const src=docume
  <h3 id="rTitle" style="margin:0 0 4px">Nouvelle récurrence</h3>
  <div class="seg" style="margin-top:8px"><button type="button" class="sec" id="rC">Charge</button><button type="button" class="sec" id="rV">Revenu</button></div>
  <label>Libellé</label><input id="rLib" required autocomplete="off">
- <label>Montant mensuel (€)</label><input id="rMt" type="number" step="0.01" min="0.01" inputmode="decimal" required>
+ <label>Montant mensuel (€)</label><input id="rMt" type="number" step="0.01" min="0" inputmode="decimal" required>
  <label>Catégorie</label><select id="rCat"></select>
  <div id="rGrpW"><label>Groupe (facultatif)</label><select id="rGrp"></select></div>
  <div id="rAccW"><label id="rAccL">Compte débité</label><select id="rAcc"></select></div>
+ <label style="display:flex;align-items:center;gap:10px;margin-top:12px;font-size:.85rem;color:var(--txt)"><input type="checkbox" id="rPause" style="width:22px;height:22px;padding:0;flex:none"> ⏸️ Non utilisée ce mois-ci (gardée en mémoire)</label>
+ <div class="d" style="margin-top:4px">Elle sort de la simulation pour ce mois et se remet toute seule le mois suivant.</div>
  <div class="rqn">Les champs encadrés en rouge sont obligatoires.</div>
  <div class="row" style="margin-top:14px"><button type="button" class="sec" id="rCancel" style="flex:1">Annuler</button><button type="submit" style="flex:2">Enregistrer</button></div>
  <button type="button" class="sec hide" id="rDel" style="width:100%;color:var(--rouge)">🗑 Supprimer cette récurrence</button>
@@ -2479,11 +2481,11 @@ function cashflow(L){
  return`<div class="sc"><svg width="${W.toFixed(0)}" height="${(Hm+20).toFixed(0)}">${rb}${nd}${lb}</svg></div><div class="lg"><span>Montants = moyennes mensuelles sur la période (${NM} mois) · touche un flux ou une étiquette pour le détail · fais glisser pour voir tout le schéma</span></div>`}
 
 /* ---------- Dépenses récurrentes (modifiables sur le téléphone) ---------- */
-function vRec(){const R=D.recurrentes,c=R.filter(r=>r.type==="Charge").reduce((a,r)=>a+r.montant,0),v=R.filter(r=>r.type==="Revenu").reduce((a,r)=>a+r.montant,0),
+function vRec(){const R=D.recurrentes,pm=TODAY().slice(0,7),RA=R.filter(r=>r.pause!==pm),c=RA.filter(r=>r.type==="Charge").reduce((a,r)=>a+r.montant,0),v=RA.filter(r=>r.type==="Revenu").reduce((a,r)=>a+r.montant,0),
  ls=[...(D.salaires||[])].filter(s=>s.date).sort((x,y)=>x.date<y.date?1:-1)[0],sv=ls?Math.max(0,(ls.net||0)-(ls.impot||0)):0,
- so=+((D.rec||{}).solde)||0,hasSo=so!==0,base=hasSo?so:(v>0?v:sv),vir=base-c,
+ RS=D.rec||{},so=+RS.solde||0,hasSo=RS.soldeOn===true||(RS.soldeOn===undefined&&so!==0),base=hasSo?so:(v>0?v:sv),vir=base-c,
  srcTxt=v>0?"revenus récurrents saisis ci-dessous":(ls?"dernier salaire reçu ("+mlabel(ls.date.slice(0,7))+", net après impôts)":"aucun salaire connu");
- const soldeCard=`<div class="card" style="margin-top:0"><div class="sh">💶 Somme sur le compte du salaire</div><label>Montant actuellement sur le compte (€)</label><input type="number" step="0.01" inputmode="decimal" data-d="rec.solde" value="${hasSo?so:""}" placeholder="${base>0?Math.round(base):"ex. 2500"}"><div class="d" style="margin-top:6px">Saisis le solde juste avant le passage des prélèvements du mois. Vide : on utilise le salaire (${srcTxt}).</div></div>`,
+ const soldeCard=`<div class="card" style="margin-top:0"><div class="sh">💶 Somme sur le compte du salaire</div><label>Montant actuellement sur le compte (€)</label><input type="number" step="0.01" inputmode="decimal" data-d="rec.solde" value="${hasSo?so:""}" placeholder="${base>0?Math.round(base):"ex. 2500"}"><div class="d" style="margin-top:6px">Saisis le solde juste avant le passage des prélèvements du mois. Vide : on utilise le salaire (${srcTxt}). Tu peux aussi saisir 0.</div></div>`,
   sd=v-c,
   recOv=ovCard("rec-ov","📊 Vue d'ensemble de la simulation",{lb:"Solde / mois",big:eur2(sd),chip:v>0?(sd/v*100).toFixed(1).replace(".",",")+" %":"",neg:sd<0,chipLb:"Part des revenus restante",
    split:{w:v+c>0?v/(v+c)*100:0,on:v+c>0,a:"#16a34a",b:"#dc2626"},kv:[["Revenus",eur2(v),"#16a34a"],["Dépenses",eur2(c),"#dc2626"],["Reste",eur2(Math.max(0,sd))]],
@@ -2494,7 +2496,7 @@ function vRec(){const R=D.recurrentes,c=R.filter(r=>r.type==="Charge").reduce((a
  return`${soldeCard}
  ${recOv}
  ${kp}
- ${card("rec-list","Prélèvements simulés · touche une ligne pour la modifier",`<div class="lst">${R.length?R.map((r,i)=>`<div class="op" data-rec="${i}"><div class="m"><b>${esc(r.libelle)}</b><small>${esc(r.categorie||"")} · ${r.type==="Revenu"?"Revenu":"Charge"}${r.groupe?" · 🧳 "+esc(r.groupe):""}${(()=>{const a=r.compte&&bkList().find(x=>x.id===r.compte);return a?" · 🏧 "+esc(hubNm(a)):""})()}</small></div><span class="am ${r.type==="Revenu"?"pos":"neg"}">${eur2(r.montant)}</span><span style="color:var(--mut)">✎</span></div>`).join(""):'<div class="empty">Aucune récurrence</div>'}</div>`)}`}
+ ${card("rec-list","Prélèvements simulés · touche une ligne pour la modifier",`<div class="lst">${R.length?R.map((r,i)=>`<div class="op" data-rec="${i}"${r.pause===pm?' style="opacity:.55"':""}><div class="m"><b>${esc(r.libelle)}</b><small>${esc(r.categorie||"")} · ${r.type==="Revenu"?"Revenu":"Charge"}${r.pause===pm?" · ⏸️ non utilisée ce mois-ci":""}${r.groupe?" · 🧳 "+esc(r.groupe):""}${(()=>{const a=r.compte&&bkList().find(x=>x.id===r.compte);return a?" · 🏧 "+esc(hubNm(a)):""})()}</small></div><span class="am ${r.type==="Revenu"?"pos":"neg"}">${eur2(r.montant)}</span><span style="color:var(--mut)">✎</span></div>`).join(""):'<div class="empty">Aucune récurrence</div>'}</div>`)}`}
 
 
 /* ---------- Suivi crédit (tous les prêts regroupés) ---------- */
@@ -2670,11 +2672,11 @@ function taxEst(y,noOv){
  D.salaires.forEach(s=>{if(s.date&&s.date.slice(0,4)<y){const a=s.date.slice(0,4),p=prev[a]??={n:0,m:new Set()};p.n+=s.net;p.m.add(s.date.slice(5,7))}});
  const pm=Object.values(prev).map(p=>p.n/p.m.size),moy=mr?recu/mr:(pm.length?pm.reduce((a,b)=>a+b,0)/pm.length:0),
  rest=y===cy?Math.max(0,12-mr):0,ov=false,pr=rest*moy,proj=recu+pr,R=irCalc(proj*ratio,parts,B,F.ded!==false),reste=Math.max(0,R.ir-imp),prNet=Math.max(0,pr-reste);
- return{recu,imp,rest,moy,pr,prNet,proj,netAp:Math.max(0,proj-R.ir),ir:R.ir,reste,taux:proj>0?R.ir/proj:0,tauxR:pr>0?Math.min(1,reste/(pr*ratio)):null,np:pm.length}}
+ return{recu,imp,rest,moy,pr,prNet,proj,netAp:Math.max(0,proj-R.ir),ir:R.ir,reste,taux:proj>0?R.ir/proj:0,tauxR:pr>0?Math.min(1,reste/(pr*ratio)):null,tauxA:proj>0?Math.min(1,R.ir/(proj*ratio)):null,np:pm.length}}
 function taxCard(y){const t=taxEst(y);if(!(t.proj>0))return"";
  const cy=y===TODAY().slice(0,4),du=t.taux*t.recu,
  suivi=ovBox("Impôt déjà payé",eur2(t.imp),"","r")+(cy?ovBox("Dû à ce jour",eur2(du)):"")+ovBox("Reste à payer estimé",eur2(t.reste),"",t.reste>0?"r":"g"),
- gouv=cy?`<div class="ov2-rows c1">${ovBox("Taux à indiquer sur impots.gouv",t.rest>0?(t.reste>0?fp(t.tauxR*100):"0 % (impôt déjà couvert)"):"—","pour le reste de l'année","g")}</div>`:"";
+ gouv=cy?`<div class="ov2-rows c1">${ovBox("Taux à indiquer sur impots.gouv",t.rest>0?(t.reste>0?fp(t.tauxR*100):"0 % (impôt déjà couvert)"):(t.tauxA!=null?fp(t.tauxA*100):"—"),t.rest>0?"pour le reste de l'année":"plus de salaire à venir : taux qui aurait dû s'appliquer sur toute l'année (impôt déjà payé + reste à payer)","g")}</div>`:"";
  return ovCard("sal-taxe","🧾 Impôt estimé en "+y,{lb:"Impôt estimé de l'année",big:eur2(t.ir),chip:fp(t.taux*100),neg:true,chipLb:"Taux moyen estimé de l'année",
   split:{w:Math.max(0,Math.min(100,t.proj>0?t.netAp/t.proj*100:0)),on:t.ir>0,a:"#0284c7",b:"#f97316"},kv:[["Net avant impôts",eur2(t.proj)],["Net après impôts",eur2(t.netAp),"#0284c7"],["Impôts estimés",eur2(t.ir),"#f97316"]],
   body:`<h4>📅 Moyennes par mois</h4><div class="ov2-per">${ovBox("Net avant impôts",eur2(t.proj/12))}${ovBox("Net après impôts",eur2(t.netAp/12))}${ovBox("Impôts",eur2(t.ir/12),"","r")}</div><h4>🧾 Suivi de l'année</h4><div class="ov2-rows">${suivi}</div>${gouv}`})}
@@ -3127,7 +3129,7 @@ function bind(){document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{
  const g=(id,f)=>{const e=$(id);if(e)e.onclick=f};
  document.querySelectorAll("[data-u]").forEach(el=>{const k=el.dataset.u,f=()=>{UI[k]=el.type==="number"?(el.value===""?"":parseFloat(el.value)):el.value;if(k==="hAct"){UI.hPrix=null;UI.hMon=null}if(k==="hg")UI.gt=""};
   if(el.dataset.live)el.oninput=()=>{f();const p=el.selectionStart;render();const n=document.querySelector('[data-u="'+k+'"]');n.focus();try{n.setSelectionRange(p,p)}catch(e){}};else el.onchange=()=>{f();render()}});
- document.querySelectorAll("[data-d]").forEach(el=>el.onchange=()=>{const[a,b]=el.dataset.d.split(".");D[a]=D[a]||{};D[a][b]=el.type==="checkbox"?el.checked:(el.type==="number"?(el.value===""?0:parseFloat(el.value)):el.value);save();render()});
+ document.querySelectorAll("[data-d]").forEach(el=>el.onchange=()=>{const[a,b]=el.dataset.d.split(".");D[a]=D[a]||{};D[a][b]=el.type==="checkbox"?el.checked:(el.type==="number"?(el.value===""?0:parseFloat(el.value)):el.value);if(a==="rec"&&b==="solde")D.rec.soldeOn=el.value!=="";save();render()});
  document.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>openAct(b.dataset.act));
  g("#sReset",()=>{q="";UI.scat="all";UI.hs="all";UI.hg="all";render()});
  g("#bGrp",()=>{const t=curTgt();if(t==="__new"&&!(UI.gn||"").trim())return alert("Saisis d'abord le nom du nouveau groupe.");UI.gt=t;UI.selMode=true;UI.sel=new Set();render();const e=$("#opList");if(e)e.scrollIntoView({behavior:"smooth"})});
@@ -3183,7 +3185,7 @@ function norm(p){const n=x=>parseFloat(x)||0;
  return{sante:p.sante,fisc:p.fisc,rec:p.rec,sim:p.sim,simbien:p.simbien,retraits_epargne:p.retraits_epargne,solde_epargne:p.solde_epargne,mouvements_epargne:p.mouvements_epargne,releves_epargne:p.releves_epargne,transferts:p.transferts,livrets_lignes:p.livrets_lignes,version:1,exporte_le:p.exporte_le||"",
  groupes:p.groupes?p.groupes.map(g=>({nom:String(g&&g.nom!=null?g.nom:g)})).filter(g=>g.nom):undefined,
  depenses:(p.depenses||[]).filter(o=>o.date).map(o=>({date:String(o.date).slice(0,10),libelle:String(o.libelle??""),categorie:String(o.categorie??"Divers"),montant:n(o.montant),sens:o.sens||(REV.includes(o.categorie)?"Revenu":"Dépense"),...(o.lien?{lien:String(o.lien)}:{}),...(o.groupe?{groupe:String(o.groupe)}:{}),...(o.compte?{compte:String(o.compte)}:{})})),
- recurrentes:(p.recurrentes||[]).map(r=>({libelle:String(r.libelle??""),categorie:String(r.categorie??""),montant:n(r.montant),type:r.type||"Charge",...(r.groupe?{groupe:String(r.groupe)}:{}),...(r.compte?{compte:String(r.compte)}:{})})),
+ recurrentes:(p.recurrentes||[]).map(r=>({libelle:String(r.libelle??""),categorie:String(r.categorie??""),montant:n(r.montant),type:r.type||"Charge",...(r.groupe?{groupe:String(r.groupe)}:{}),...(r.compte?{compte:String(r.compte)}:{}),...(r.pause?{pause:String(r.pause)}:{})})),
  sgroupes:p.sgroupes?p.sgroupes.map(g=>({nom:String(g.nom||""),groupes:(g.groupes||[]).map(String)})).filter(g=>g.nom):undefined,
  interessement:p.interessement?p.interessement.map(s=>({date:String(s.date||"").slice(0,10),type:String(s.type||"Intéressement"),montant:n(s.montant),brut:n(s.brut),dest:String(s.dest||""),employeur:String(s.employeur||""),...(s.plan?{plan:String(s.plan)}:{}),...(s.ref?{ref:String(s.ref)}:{})})):undefined,
  salaires:(p.salaires||[]).map(s=>({date:String(s.date||"").slice(0,10),employeur:String(s.employeur??""),type:String(s.type??""),net:n(s.net),impot:n(s.impot),brut:n(s.brut),notes:String(s.notes??""),...(s.lien?{lien:String(s.lien)}:{})})),
@@ -4540,13 +4542,14 @@ function openRec(i){rIdx=i;$("#frmR").reset();const r=i>=0?D.recurrentes[i]:null
  {const L=grpNames();if(r&&r.groupe&&!L.includes(r.groupe))L.push(r.groupe);$("#rGrpW").classList.toggle("hide",!L.length);
   $("#rGrp").innerHTML='<option value="">— Aucun —</option>'+L.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("");$("#rGrp").value=r&&r.groupe?r.groupe:""}
  {const L=bkList();$("#rAccW").classList.toggle("hide",!L.length);$("#rAcc").innerHTML='<option value="">— Aucun —</option>'+L.map(a=>`<option value="${esc(a.id)}">${esc((HIC[a.type]||"")+" "+hubNm(a)+(a.broker?" ("+a.broker+")":""))}</option>`).join("");$("#rAcc").value=r&&r.compte&&L.some(a=>a.id===r.compte)?r.compte:""}
- $("#rDel").classList.toggle("hide",!r);dlgR.showModal()}
+ $("#rPause").checked=!!(r&&r.pause===TODAY().slice(0,7));$("#rDel").classList.toggle("hide",!r);dlgR.showModal()}
 $("#rC").onclick=()=>setRT("Charge");$("#rV").onclick=()=>setRT("Revenu");$("#rCancel").onclick=()=>dlgR.close();
 $("#rDel").onclick=()=>{if(rIdx>=0&&confirm("Supprimer cette récurrence ?")){D.recurrentes.splice(rIdx,1);save();dlgR.close();render()}};
-$("#frmR").onsubmit=e=>{const m=parseFloat($("#rMt").value);if(!(m>0)){e.preventDefault();return}
+$("#frmR").onsubmit=e=>{const m=parseFloat($("#rMt").value);if(!(m>=0)){e.preventDefault();return}
  const r={libelle:$("#rLib").value.trim(),categorie:$("#rCat").value,montant:Math.round(m*100)/100,type:rType};
  {const gv=$("#rGrp").value;if(gv)r.groupe=gv}
  {const av=$("#rAcc").value;if(av)r.compte=av}
+ if($("#rPause").checked)r.pause=TODAY().slice(0,7);
  if(rIdx>=0)D.recurrentes[rIdx]=r;else D.recurrentes.push(r);save();render()};
 /* ---------- Livrets : intérêts en cours (lignes : relevé / taux / intérêts crédités) ---------- */
 const LVT={taux:["📈","Taux"],cred:["💰","Intérêts crédités"],rel:["🔎","Relevé des intérêts en cours"]},fpx=v=>(+(+v).toFixed(3)+"").replace(".",",")+" %";
