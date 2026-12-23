@@ -2406,8 +2406,21 @@ function trCsvRows(objs){
     else skip(ty)}
   return{rows,unknown:[...unknown],ignored,pea,crypto}}
 /* Ré-import d'un export plus récent : on n'ajoute que les opérations qui ne sont pas déjà enregistrées */
-function trNew(rows,old){const k=r=>[r.Type,String(r.Date_Heure).slice(0,10),r.Ticker,(+r['Quantité']||0).toFixed(6),(+r['Prix Unitaire (€)']||0).toFixed(2),(+r.Retenue_Source_Etrangere||0).toFixed(2)].join('|'),
-  c={};old.forEach(r=>{c[k(r)]=(c[k(r)]||0)+1});return rows.filter(r=>{const x=k(r);if(c[x]>0){c[x]--;return false}return true})}
+/* 1er passage : opération identique ; 2e passage : même opération enregistrée un peu différemment (date à quelques jours près, prix arrondi,
+   quantité ou montant quasi égaux). Chaque opération déjà enregistrée n'est rapprochée qu'une fois. */
+function trNew(rows,old){
+  const n=(r,k)=>+r[k]||0,q=r=>n(r,'Quantité'),p=r=>n(r,'Prix Unitaire (€)'),day=r=>Date.parse(String(r.Date_Heure).slice(0,10)),
+    near=(a,b,d)=>Math.abs(day(a)-day(b))<=d*864e5,tit=r=>!['APPORT','RETRAIT','INTERET'].includes(r.Type),
+    same=(a,b)=>a.Type===b.Type&&(!tit(a)||a.Ticker===b.Ticker||(a.Nom&&a.Nom===b.Nom)),
+    k=r=>[r.Type,day(r),r.Ticker,q(r).toFixed(6),p(r).toFixed(2),n(r,'Retenue_Source_Etrangere').toFixed(2)].join('|'),
+    close=(a,b)=>{const dq=Math.abs(q(a)-q(b));
+      if(!tit(a))return near(a,b,3)&&dq<.015;
+      if(a.Type==='DIVIDENDE')return near(a,b,7)&&Math.abs(p(a)-p(b))<.025&&(p(a)!==0||Math.abs(n(a,'Retenue_Source_Etrangere')-n(b,'Retenue_Source_Etrangere'))<.015);
+      return near(a,b,4)&&(dq<=Math.max(2e-6,.001*Math.abs(q(a)))||(Math.abs(q(a)*p(a)-q(b)*p(b))<.025&&p(a)>0&&dq<=.02*Math.abs(q(a))))};
+  const libre=old.slice(),ex={};libre.forEach((r,i)=>(ex[k(r)]=ex[k(r)]||[]).push(i));
+  const rest=rows.filter(r=>{const l=ex[k(r)];if(l&&l.length){libre[l.shift()]=null;return false}return true});
+  return rest.filter(r=>{let best=-1,bd=1e18;libre.forEach((o,i)=>{if(o&&same(r,o)&&close(r,o)){const d=Math.abs(day(r)-day(o));if(d<bd){bd=d;best=i}}});
+    if(best<0)return true;libre[best]=null;return false})}
 /* lignes [{colonne:valeur}] -> {rows} ou {err} */
 function impCsvRows(objs,X){
   const have=new Set(objs.length?Object.keys(objs[0]):[]),miss=IMP_COLS.filter(c=>!have.has(c));
@@ -2899,7 +2912,7 @@ async function impCsvFile(f){
 function impCsvHtml(I){const c=I.csv,hd=`<div class="imp-hd"><span class="cap" style="margin:0">📄 ${esc(I.name)}</span><button type="button" id="imp_forget" class="sbtn2" style="height:32px;padding:0 12px;font-size:.85rem">Oublier</button></div>`,
     warn=x=>`<div class="warn" style="margin:6px 0">${x}</div>`;
   if(c.err)return hd+warn(esc(c.err));
-  if(c.fait!=null)return hd+`<div class="cap">✅ ${c.fait} opération(s) importée(s).</div>`;
+  if(c.fait!=null)return hd+`<div class="cap">✅ ${c.remplace?`Compte reconstruit à partir du fichier : ${c.fait} opération(s).`:`${c.fait} opération(s) importée(s).`}</div><button type="button" id="imp_undo" class="sbtn2" style="width:100%;margin-top:8px">↩️ Annuler et revenir à l’état précédent</button>`;
   const n=trNew(c.rows,rawOf(c.to)).length;
   let h=hd;
   if(c.choix)h+=`<label class="cap" for="imp_to">Compte de destination</label><select id="imp_to" style="width:100%">${CTOS.map(x=>`<option value="${esc(x.id)}"${x.id===c.to?' selected':''}>${esc(x.l)}</option>`).join('')}</select>`;
@@ -2908,20 +2921,28 @@ function impCsvHtml(I){const c=I.csv,hd=`<div class="imp-hd"><span class="cap" s
   if(c.unknown&&c.unknown.length)h+=warn('Ticker inconnu, à corriger après import : '+esc(c.unknown.join(', ')));
   if(c.ignored&&Object.keys(c.ignored).length)h+=warn('Types non pris en charge : '+esc(Object.entries(c.ignored).map(([k,v])=>k+' ×'+v).join(', ')));
   if(c.msg)h+=warn(esc(c.msg));
-  return h+(n?`<button type="button" id="imp_csvok" class="sbtn primary">✅ Importer les ${n} nouvelle(s) opération(s)</button>`:'<div class="cap">✅ Tout est déjà enregistré.</div>')}
-async function impCsvOk(){const I=S.imp,c=I&&I.csv;if(!c||!c.rows||c.busy)return;c.busy=true;
+  h+=n?`<button type="button" id="imp_csvok" class="sbtn primary">✅ Importer les ${n} nouvelle(s) opération(s)</button>`:'<div class="cap">✅ Tout est déjà enregistré.</div>';
+  const o=rawOf(c.to).length;
+  if(c.tr&&o)h+=`<div class="cap" style="margin-top:14px">Positions fausses ou en double ? Reconstruis le compte à partir de ce seul fichier.</div><button type="button" id="imp_repl" class="sbtn2" style="width:100%">♻️ Remplacer les ${o} opérations du compte</button>`;
+  return h}
+async function impCsvOk(mode){const I=S.imp,c=I&&I.csv;if(!c||!c.rows||c.busy)return;
+  if(mode==='repl'&&!confirm(`Remplacer les ${rawOf(c.to).length} opérations du compte par les ${c.rows.length} de ce fichier ?\n\nLes opérations saisies à la main et absentes du fichier seront supprimées.`))return;
+  c.busy=true;
   const to=c.to;
   try{let old=rawOf(to),tok=null;
     /* on repart de la version en ligne, pour ne rien écraser */
     if(connected()){tok=await ensure();const j=await raw(`/rest/v1/app_storage?select=value&key=eq.transactions_${to}&user_id=eq.${SB.s.uid}`,{},tok);if(j.length&&Array.isArray(j[0].value))old=j[0].value}
-    const neu=trNew(c.rows,old),all=[...old,...neu];
+    const bak=to+'_raw_bak';
+    if(mode==='undo'){const b=LS.g(bak);if(!b)throw new Error('aucune sauvegarde')}else LS.s(bak,old);
+    const neu=mode==='add'?trNew(c.rows,old):c.rows,all=mode==='undo'?LS.g(bak):mode==='repl'?c.rows:[...old,...neu];
     if(tok)await raw('/rest/v1/app_storage?on_conflict=user_id,key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:SB.s.uid,key:'transactions_'+to,value:all})},tok);
     LS.s(to+'_raw',all);if(to===ACC)S.synced=true;
-    c.fait=neu.length;c.msg='';load();draw();refreshPrices();toast(`${neu.length} transactions importées.`)}
-  catch(e){c.msg='Rien n’a été importé : synchronisation en ligne impossible ('+e.message+').'}
+    c.fait=mode==='undo'?null:neu.length;c.remplace=mode==='repl';c.msg=mode==='undo'?'Import annulé : le compte est revenu à son état précédent.':'';load();draw();refreshPrices();
+    toast(mode==='undo'?'Import annulé.':`${neu.length} transactions ${mode==='repl'?'enregistrées':'importées'}.`)}
+  catch(e){c.msg='Rien n’a été modifié : synchronisation en ligne impossible ('+e.message+').'}
   c.busy=false;impRender()}
 document.addEventListener('change',e=>{if(e.target.id=='imp_to'&&S.imp&&S.imp.csv){S.imp.csv.to=e.target.value;impRender()}});
-document.addEventListener('click',e=>{if(e.target.closest('#imp_csvok'))impCsvOk()});
+document.addEventListener('click',e=>{if(e.target.closest('#imp_csvok'))impCsvOk('add');else if(e.target.closest('#imp_repl'))impCsvOk('repl');else if(e.target.closest('#imp_undo'))impCsvOk('undo')});
 function impApply(){const I=S.imp,op=I.res.ops[I.idx],t=op.type,a=t=='ACHAT',ap=t=='APPORT'||t=='RETRAIT',al=impAlias(op.name),pool=impNames(t),
     nm=ap?null:(al&&pool.includes(al.nom)?al.nom:impMatchName(op.name,pool)[0]),set=(id,v)=>{$('#'+id).value=v==null?'':String(v)};
   opClear();$('#o_err').innerHTML='';$('#o_type').value=t;opSelFill(t,'');

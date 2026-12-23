@@ -747,7 +747,13 @@ function twrAsset(keys,s0,e0,v1){
   ds.concat([e0]).forEach(d=>{const last=d===e0,x=last?[v1,val(e0)[1]]:val(d),fl=x[1]-pc;
     if(pv>=1&&Math.abs(fl)<=20*pv){const r=(x[0]-fl)/pv;if(r>0){f*=r;any=true}}
     pv=x[0];pc=x[1];cEnd=x[1]});
-  return{pct:any?(f-1)*100:null,gain:v1-S0[0]-(cEnd-S0[1])}}
+  const gain=v1-S0[0]-(cEnd-S0[1]);
+  /* compte vidé (ou presque) pendant la période : le rendement chaîné porterait sur quelques euros restants et n'a plus de sens
+     (ex. −90 % de 6 € à 0,60 €). On rapporte alors le gain à l'argent réellement investi : valeur au début + versements. */
+  let max=S0[0],prev=S0[1],dep=0,vide=false;
+  ds.concat([e0]).forEach(d=>{const x=d===e0?[v1,val(e0)[1]]:val(d);if(x[0]<.05*max)vide=true;max=Math.max(max,x[0]);dep+=Math.max(0,x[1]-prev);prev=x[1]});
+  if(vide){const base=S0[0]+dep;return{pct:base>1?gain/base*100:null,gain}}
+  return{pct:any?(f-1)*100:null,gain}}
 function perfAct(A,D,cf,net_,s0,e0,endItems,fz){
   const T0=new Date(s0+'T12:00:00').getTime(),T1=new Date(e0+'T12:00:00').getTime(),sp=Math.max(T1-T0,864e5),
     st0=stateAt(s0,A,D,cf,net_).items,F={};
@@ -794,9 +800,10 @@ function accPerfHTML(AC,byN,HS_,d0,d1,keep){
   const pcs=x=>{if(!x)return'';const hp=x.pct!=null&&isFinite(x.pct),hg=x.gain!=null&&Math.abs(x.gain)>=.005;if(!hp&&!hg)return'';const s=hp?x.pct:x.gain,c=s>0.004?'up':s<-0.004?'dn':'';
       return`<div class="pc ${c}">${c==='up'?'▲ ':c==='dn'?'▼ ':''}${hp?sg(x.pct)+f2(x.pct)+' %':''}${hp&&hg?' · ':''}${hg?eu(x.gain):''}</div>`},
     agg=sers=>{let g=0,b=0,any=false;sers.forEach(n=>{const x=byN[n];if(!x||x.closed)return;g+=x.gain||0;const bs=x.pct!=null&&Math.abs(x.pct)>1e-6?x.gain/(x.pct/100):(x.v0>0?x.v0:0);if(bs>0){b+=bs;any=true}});return any&&b>0?{pct:g/b*100,gain:g}:(Math.abs(g)>=.005?{pct:null,gain:g}:null)},
-    /* Immobilier et crypto : si la période ne donne rien (valeur du bien inchangée, pas d'historique un an plus tôt), on affiche la plus-value depuis l'achat */
-    lat=(perf,L)=>{if(perf&&Math.abs(perf.gain||0)>=.005)return pcs(perf);if(!L.every(x=>x.ser==='Immobilier'||x.ser==='Crypto'))return pcs(perf);
-      const R=L.filter(x=>x.g!=null&&x.b>0);if(!R.length)return pcs(perf);const g=R.reduce((s,x)=>s+x.g,0),b=R.reduce((s,x)=>s+x.b,0);
+    /* Immobilier : toujours la plus-value depuis l'achat (pas d'historique des estimations, et un remboursement de crédit n'est pas un gain).
+       Crypto : seulement si la période ne donne rien (pas d'historique). */
+    lat=(perf,L)=>{const im=L.every(x=>x.ser==='Immobilier');if(!im&&perf&&Math.abs(perf.gain||0)>=.005)return pcs(perf);if(!L.every(x=>x.ser==='Immobilier'||x.ser==='Crypto'))return pcs(perf);
+      const R=L.filter(x=>x.g!=null&&x.b>0);if(!R.length)return im?'':pcs(perf);const g=R.reduce((s,x)=>s+x.g,0),b=R.reduce((s,x)=>s+x.b,0);
       return pcs({pct:g/b*100,gain:g})},
     ck=(k,on)=>`<i class="ck ${on}" ${k} role="checkbox" aria-checked="${on!=='off'}" title="Afficher / masquer dans la courbe">${on==='on'?'✓':on==='part'?'–':''}</i>`,
     posL=x=>(x.pos||[]).filter(q=>q&&q.v>0).sort((a,b)=>b.v-a.v),
@@ -812,7 +819,7 @@ function accPerfHTML(AC,byN,HS_,d0,d1,keep){
   if(view==='c')body=GR.map(grpH).join('')+`<div class="pfh"><button type="button" class="pfa" data-all="1">${[...new Set(GR.flatMap(g=>g[3].map(x=>x.ser)))].some(n=>HS_.has(n))?'Tout afficher':'Tout masquer'}</button><span>Coche un compte pour l'afficher ou le masquer dans la courbe</span></div>`;
   else if(view==='g'){sub='';
     const R=GR.flatMap(g=>g[3]).filter(x=>x.g!=null&&x.b>0).sort((a,b)=>b.g-a.g),G=R.reduce((s,x)=>s+x.g,0),B=R.reduce((s,x)=>s+x.b,0),V=R.reduce((s,x)=>s+x.v,0);
-    body=!R.length?'<div class="empty">Aucune plus-value à afficher pour le moment.</div>':`<div class="fg"><div class="gh" style="cursor:default"><span class="gt">📈 Plus-values</span><span class="nb">${R.length}</span><div class="gv"><b class="${G<0?'dn':'up'}">${sg(G)}${f2(G)} €</b><div class="pc ${G<0?'dn':'up'}">${G<0?'▼':'▲'} ${sg(G)}${f2(G/B*100)} %</div></div></div><div class="fb">${R.map(x=>rowH(x,true)).join('')}</div></div><div class="pfh"><span>Plus-value latente depuis l'investissement${GR.some(g=>g[0]==='im')?' (immobilier : valeur du bien − crédit restant dû − sommes déjà versées)':''}</span></div>`}
+    body=!R.length?'<div class="empty">Aucune plus-value à afficher pour le moment.</div>':`<div class="fg"><div class="gh" style="cursor:default"><span class="gt">📈 Plus-values</span><span class="nb">${R.length}</span><div class="gv"><b class="${G<0?'dn':'up'}">${sg(G)}${f2(G)} €</b><div class="pc ${G<0?'dn':'up'}">${G<0?'▼':'▲'} ${sg(G)}${f2(G/B*100)} %</div></div></div><div class="fb">${R.map(x=>rowH(x,true)).join('')}</div></div><div class="pfh"><span>Plus-value latente depuis l'investissement${GR.some(g=>g[0]==='im')?' (immobilier : valeur estimée − apport − montant emprunté)':''}</span></div>`}
   else{sub='';
     const LN={};GR.forEach(g=>g[3].forEach(x=>{const P=posL(x);P.forEach(q=>{const k=String(q.t||q.n).toUpperCase(),o=LN[k]=LN[k]||{k,n:q.n,v:0,q:0,cost:0,cq:0,parts:[]};o.v+=q.v;if(q.q>0){o.q+=q.q;if(q.u>0){o.cost+=q.q*q.u;o.cq+=q.q}}o.parts.push({a:x.n,q:q.q,u:q.u,v:q.v})});
       if(!P.length&&g[0]==='im')LN['IMMO:'+x.id]={k:'IMMO:'+x.id,n:x.n,v:x.v,fixed:true,g:x.g,b:x.b,ic:x.ic,s:x.s,parts:[]}}));
@@ -1008,7 +1015,7 @@ function renderHome(){
   const cl=v=>v>0?'up':v<0?'dn':'';
   const pct=v=>v==null||!isFinite(v)?'':`<div class="m"><b class="${cl(v)}">${v>0?'▲':v<0?'▼':'■'} ${v<0?'−':'+'}${Math.abs(v).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})} %</b></div>`,
     acct=c=>c?`<div class="v">${eur2(c.total)}</div>`+pct((c.apportsB>0?c.apportsB:c.apports)>0?c.gain/(c.apportsB>0?c.apportsB:c.apports)*100:null):`<div class="m">${past?'Aucune donnée à cette date':'Pas encore de données'}</div>`,
-    cashOut=ia+di.paid+di.ip+di.ass,imR=iv>0&&cashOut>0?(iv-di.crd-cashOut)/cashOut*100:null;
+    cashOut=ia+di.paid+di.ip+di.ass,imR=iv>0&&ia+di.cap>0?(iv-(ia+di.cap))/(ia+di.cap)*100:null;
   const legacyImmo=['immo','🏡',im.nom?esc(im.nom):'Immobilier',!imOk?'<div class="m">Pas encore acquis à cette date</div>':(di.n||iv||ia)?`<div class="v">${eur2(iv||immoBrut)}</div>`+(im.type?`<div class="m">${esc(im.type)}${+im.loyer>0?' · loyers '+eur2(+im.loyer)+'/mois':''}</div>`:'')+(imR==null?(iv?'':'<div class="m">Valeur estimée à saisir</div>'):pct(imR)):'<div class="m">Aucun bien ni prêt saisi</div>'];
   const immoTiles=()=>{const AB_=Array.isArray(D.biens)?D.biens:[],PR=Dv.prets||[],BX=AB_.filter(b=>owned(b,(D.prets||[]).filter(p=>p.bien===b.id)));if(!AB_.length)return[legacyImmo];
     const crdL=L=>crdPrets({...Dv,prets:L},at),out=[];
@@ -1058,11 +1065,11 @@ fb=(()=>{const NC=NCOL,R=[];
    FCHIP=chip.replace(/<span class="l"[\s\S]*$/,'');}
   /* Mes comptes : données affichées sous les graphiques d'évolution (accueil et placements), à la place des tuiles */
   {const POSK=k=>{const o=past?null:LS.g(k);return o&&Array.isArray(o.pos)?o.pos:[]},ba=c=>+(c.apportsB>0?c.apportsB:c.apports)||0,gb=(g,b)=>b>0&&isFinite(g)?{g,b}:{},EC=epCourt(Dv),IMR=[],INV=[],CRY=[],SAV=[],BNK=[];
-   /* Immobilier : valeur nette si le bouton du tableau de bord est sur « net », valeur brute sinon ; plus-value = valeur − crédit restant dû − sommes déjà versées */
+   /* Immobilier : valeur nette si le bouton du tableau de bord est sur « net », valeur brute sinon ; plus-value = valeur − (apport + montant emprunté), comme dans le module Immobilier */
    {const AB_=Array.isArray(D.biens)?D.biens:[],PR_=Dv.prets||[],crdL=L=>crdPrets({...Dv,prets:L},at);
-    if(AB_.length)AB_.filter(b=>owned(b,(D.prets||[]).filter(q=>q.bien===b.id))).forEach(b=>{const L=PR_.filter(q=>q.bien===b.id),d=crdL(L),pt=+b.part>0&&+b.part<=100?+b.part:100,vb=(+b.valeur||0)*pt/100,ap=+b.apport||0,co=ap+d.paid+d.ip+d.ass,vn=ap+d.paid;
-      IMR.push({id:'immo-'+b.id,ic:'🏡',ser:'Immobilier',n:(b.nom||b.type||'Bien immobilier')+(pt<100?' · '+pt.toLocaleString('fr-FR')+' %':''),s:net_?('Valeur du bien '+eur2(vb)+(d.crd>.005?' · reste dû '+eur2(d.crd):'')):(d.crd>.005?'Reste dû '+eur2(d.crd):(b.type&&b.nom?b.type:'')),v:net_?vn:vb,go:'immo',...(vb>0?gb(vb-d.crd-co,co):{})})});
-    else if(imOk&&(di.n||iv||ia)){const vb=iv||immoBrut;IMR.push({id:'immo',ic:'🏡',ser:'Immobilier',n:im.nom||'Immobilier',s:net_?('Valeur du bien '+eur2(vb)+(di.crd>.005?' · reste dû '+eur2(di.crd):'')):(di.crd>.005?'Reste dû '+eur2(di.crd):(im.type||'')),v:net_?immoNet:vb,go:'immo',...(iv>0?gb(iv-di.crd-cashOut,cashOut):{})})}}
+    if(AB_.length)AB_.filter(b=>owned(b,(D.prets||[]).filter(q=>q.bien===b.id))).forEach(b=>{const L=PR_.filter(q=>q.bien===b.id),d=crdL(L),pt=+b.part>0&&+b.part<=100?+b.part:100,vb=(+b.valeur||0)*pt/100,ap=+b.apport||0,vn=ap+d.paid;
+      IMR.push({id:'immo-'+b.id,ic:'🏡',ser:'Immobilier',n:(b.nom||b.type||'Bien immobilier')+(pt<100?' · '+pt.toLocaleString('fr-FR')+' %':''),s:net_?('Valeur du bien '+eur2(vb)+(d.crd>.005?' · reste dû '+eur2(d.crd):'')):(d.crd>.005?'Reste dû '+eur2(d.crd):(b.type&&b.nom?b.type:'')),v:net_?vn:vb,go:'immo',...(vb>0?gb(vb-(ap+d.cap),ap+d.cap):{})})});
+    else if(imOk&&(di.n||iv||ia)){const vb=iv||immoBrut;IMR.push({id:'immo',ic:'🏡',ser:'Immobilier',n:im.nom||'Immobilier',s:net_?('Valeur du bien '+eur2(vb)+(di.crd>.005?' · reste dû '+eur2(di.crd):'')):(di.crd>.005?'Reste dû '+eur2(di.crd):(im.type||'')),v:net_?immoNet:vb,go:'immo',...(iv>0?gb(iv-(ia+di.cap),ia+di.cap):{})})}}
    if(p&&p.total>.005)INV.push({id:'pea',ic:'📈',ser:'PEA',n:'PEA',s:brokerOf(AB('PEA')||{},A),v:p.total,go:'pea',pos:POSK('hub_pea'),...gb(+p.gain||0,ba(p))});
    ctos.forEach((a,i)=>{const c=cd[i];if(c&&c.total>.005)INV.push({id:a.id,ic:'🏦',ser:'CTO',n:nm(a),s:brokerOf(a,A),v:c.total,go:'cto@'+a.id,pos:POSK('hub_'+a.id),...gb(+c.gain||0,ba(c))})});
    if(EC.length>1)EC.forEach(([n,v])=>{if(Math.abs(v)>=.005)INV.push({id:'ep-'+n,ic:'🎁',ser:'Épargne salariale',n:'Épargne salariale',s:n,v,go:'epargne'})});
