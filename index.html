@@ -464,17 +464,7 @@ function syncBar(){const g=GRP.find(x=>x.m.some(y=>y[0]===cur))||GRP[0];LASTG[g.
   const o=chips.querySelector('button.on'),sl=chips.querySelector('.sl');
   if(o&&sl){if(fresh)sl.style.transition='none';sl.style.width=o.offsetWidth+'px';sl.style.transform='translateX('+o.offsetLeft+'px)';if(fresh){void sl.offsetWidth;sl.style.transition=''}
     chips.scrollTo({left:o.offsetLeft-(chips.clientWidth-o.offsetWidth)/2,behavior:fresh?'auto':'smooth'})}
-  swAttach()}
-/* Balayage gauche / droite pour changer de sous-onglet (ignoré sur les graphiques, tableaux défilants, champs et fenêtres ouvertes) */
-function swNo(el){for(;el&&el.nodeType===1;el=el.parentElement){const t=el.tagName;if(t==='svg'||t==='CANVAS'||t==='INPUT'||t==='TEXTAREA'||t==='SELECT')return true;const v=el.ownerDocument.defaultView;if(v){const c=v.getComputedStyle(el);if(/(auto|scroll)/.test(c.overflowX)&&el.scrollWidth>el.clientWidth+2)return true}}return false}
-function swAttach(){const ds=[document];document.querySelectorAll('iframe').forEach(f=>{try{ds.push(f.contentDocument)}catch(e){}});
-  ds.forEach(d=>{if(!d||!d.body||d.__sw)return;d.__sw=1;let s=null;
-    d.addEventListener('touchstart',e=>{s=null;if(e.touches.length!==1||swNo(e.target)||d.querySelector('dialog[open]'))return;s={x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now()}},{passive:true});
-    d.addEventListener('touchmove',e=>{if(s&&e.touches.length!==1)s=null},{passive:true});
-    d.addEventListener('touchend',e=>{const q=s;s=null;if(!q||!e.changedTouches.length)return;const dx=e.changedTouches[0].clientX-q.x,dy=e.changedTouches[0].clientY-q.y;
-      if(Math.abs(dx)<70||Math.abs(dx)<2*Math.abs(dy)||Date.now()-q.t>600)return;
-      const g=GRP.find(x=>x.m.some(y=>y[0]===cur));if(!g||g.m.length<2)return;const i=g.m.findIndex(y=>y[0]===cur),n=i+(dx<0?1:-1);if(n<0||n>=g.m.length)return;go(g.m[n][0],undefined,true)},{passive:true})})}
-document.addEventListener('load',e=>{if(e.target&&e.target.tagName==='IFRAME')setTimeout(swAttach,30)},true);
+}
 bb.onclick=e=>{const b=e.target.closest('button');if(!b)return;const g=GRP.find(x=>x.id===b.dataset.g);
   if(g.id==='more'){const d=$('#demo'),dt=$('#dot');$('#mds').textContent=d&&d.getAttribute('aria-pressed')==='true'?'activé':'désactivé';$('#mst').textContent=(dt&&dt.title)||'Synchronisation';$('#msd').className=dt?dt.className:'';mo.classList.add('on');return}
   go(g.m.some(y=>y[0]===cur)?g.m[0][0]:(LASTG[g.id]||g.m[0][0]),undefined,true)};
@@ -807,7 +797,7 @@ function accPerfHTML(AC,byN,HS_,d0,d1,keep){
     /* Immobilier et crypto : si la période ne donne rien (valeur du bien inchangée, pas d'historique un an plus tôt), on affiche la plus-value depuis l'achat */
     lat=(perf,L)=>{if(perf&&Math.abs(perf.gain||0)>=.005)return pcs(perf);if(!L.every(x=>x.ser==='Immobilier'||x.ser==='Crypto'))return pcs(perf);
       const R=L.filter(x=>x.g!=null&&x.b>0);if(!R.length)return pcs(perf);const g=R.reduce((s,x)=>s+x.g,0),b=R.reduce((s,x)=>s+x.b,0);
-      return pcs({pct:g/b*100,gain:g}).replace('</div>','<small style="font-weight:500;color:var(--mut)"> depuis l’achat</small></div>')},
+      return pcs({pct:g/b*100,gain:g})},
     ck=(k,on)=>`<i class="ck ${on}" ${k} role="checkbox" aria-checked="${on!=='off'}" title="Afficher / masquer dans la courbe">${on==='on'?'✓':on==='part'?'–':''}</i>`,
     posL=x=>(x.pos||[]).filter(q=>q&&q.v>0).sort((a,b)=>b.v-a.v),
     gOf=q=>{const cost=q.q>0&&q.u>0?q.q*q.u:0;return cost>0?{g:q.v-cost,gp:(q.v-cost)/cost*100}:null},

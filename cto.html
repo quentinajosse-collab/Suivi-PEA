@@ -2347,7 +2347,7 @@ function drawOrd(v){
   v.innerHTML=`<div style="display:flex;gap:6px;margin-top:14px">${K.map(([k,l])=>btn(`data-ordk="${k}"`,l,O.k==k)).join('')}</div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">${sel('y','Année',[['','Toutes'],...ys.map(y=>[y,y])])}${O.k=='APPORT'?'':sel('tk','Action',[['','Toutes'],...tks])}</div>
   <p style="margin:8px 0"><b>${L.length}</b> ligne${L.length>1?'s':''} · total <b>${fE(tot)}</b></p>
-  ${L.length?`<table style="width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;font-size:clamp(10px,2.8vw,12.5px)"><colgroup><col style="width:18%"><col style="width:36%"><col style="width:23%"><col style="width:23%"></colgroup><thead><tr>${[['d','Date'],['a','Action'],['m','Montant'],['p','% compte']].map(([k,l],i)=>`<th data-ordh="${k}" title="Trier cette colonne" aria-sort="${O.s!=k?'none':(k=='a')!=!!O.r?'ascending':'descending'}" ${i<2?th.replace('right','left').replace('style="','style="position:static;background:transparent;text-transform:none;'):th.replace('style="','style="position:static;background:transparent;text-transform:none;')} ><span style="cursor:pointer;user-select:none;${O.s==k?'color:#0284c7;font-weight:800':''}">${l} ${O.s!=k?'↕':(k=='a')!=!!O.r?'↑':'↓'}</span></th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`:'<p class="hint">Aucune opération pour ces filtres.</p>'}
+  ${L.length?`<style>.ordc{margin-top:4px;padding:2px clamp(6px,2.6vw,12px);background:var(--card,#fff);border:1px solid var(--line,#e2e8f0);border-radius:16px;box-shadow:0 2px 10px rgba(15,23,42,.05)}.ordc table{margin:0}.ordc tr,.ordc th,.ordc td{background:transparent!important}.ordc td{padding:10px 3px!important;line-height:1.35}.ordc tbody tr:last-child td{border-bottom:0!important}</style><div class="ordc"><table style="width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;font-size:clamp(10px,2.9vw,13px)"><colgroup><col style="width:18%"><col style="width:36%"><col style="width:23%"><col style="width:23%"></colgroup><thead><tr>${[['d','Date'],['a','Action'],['m','Montant'],['p','% compte']].map(([k,l],i)=>`<th data-ordh="${k}" title="Trier cette colonne" aria-sort="${O.s!=k?'none':(k=='a')!=!!O.r?'ascending':'descending'}" ${i<2?th.replace('right','left').replace('style="','style="position:static;background:transparent;text-transform:none;'):th.replace('style="','style="position:static;background:transparent;text-transform:none;')} ><span style="cursor:pointer;user-select:none;${O.s==k?'color:#0284c7;font-weight:800':''}">${l} ${O.s!=k?'↕':(k=='a')!=!!O.r?'↑':'↓'}</span></th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="hint">Aucune opération pour ces filtres.</p>'}
   ${L.length>O.n?`<div style="display:flex;gap:6px;margin-top:10px">${btn('data-ordm="1"',`Afficher plus (${L.length-O.n} restantes)`)}</div>`:''}
   <p class="hint" style="font-size:.75rem">Touchez un titre de colonne pour trier, une seconde fois pour inverser. % = montant ÷ valeur du compte (titres + espèces) juste après l’ordre.${O.k=='ACHAT'?' Achats frais inclus.':O.k=='VENTE'?' Ventes nettes de frais.':O.k=='DIVIDENDE'?' Dividendes nets.':''}${Object.keys(S.hist||{}).length?' Titres valorisés au cours de clôture du jour.':' Historique des cours non chargé : les autres titres sont valorisés à leur dernier prix d’opération.'}</p>`;
   setTimeout(ensureHist,0)}
@@ -2856,9 +2856,10 @@ function impKnown(op){const a=impAlias(op.name),pool=impNames(op.type);
   return op.type=='APPORT'||op.type=='RETRAIT'?null:(a&&pool.includes(a.nom)?a.nom:impMatchName(op.name,pool)[0])}
 function impRender(){const box=$('#imp_box');if(!box)return;const I=S.imp;
   const cap=`<div class="cap">Reconnu automatiquement : avis d'opéré, relevé de coupons/dividendes, avis d'opération sur titres (attribution gratuite), virements d'un relevé espèces (Boursorama). Trade Republic : relevé de transaction, investissement programmé (actions et crypto), dividende, confirmation de virement. Le PDF est lu dans ton navigateur, il n'est envoyé nulle part. Les autres courtiers ne sont pas pris en charge.</div>`;
-  let h=`<details id="imp_d"${I&&I.open?' open':''}><summary>📎 Importer un document (avis d'opéré, dividendes, virement, split…)</summary><div class="imp-in"><input type="file" id="imp_f" accept="application/pdf,.pdf" aria-label="Document PDF du courtier">`;
+  let h=`<details id="imp_d"${I&&I.open?' open':''}><summary>📎 Importer un document (PDF) ou un export Trade Republic (CSV / Excel)</summary><div class="imp-in"><input type="file" id="imp_f" accept=".pdf,.csv,.xlsx,.xls,application/pdf,text/csv,text/comma-separated-values,application/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-label="Document du courtier (PDF) ou export Trade Republic (CSV / Excel)">`;
   if(!I)h+=cap;
   else if(I.busy)h+=`<div class="cap">Lecture du document…</div>`;
+  else if(I.csv)h+=impCsvHtml(I);
   else{const R_=I.res;
     h+=`<div class="imp-hd"><span class="cap" style="margin:0">📄 ${esc(I.name)} — ${esc(R_.doc_label)}</span><button type="button" id="imp_forget" class="sbtn2" style="height:32px;padding:0 12px;font-size:.85rem">Oublier</button></div>`;
     R_.warnings.forEach(w=>h+=`<div class="warn" style="margin:6px 0">${esc(w)}</div>`);
@@ -2872,11 +2873,55 @@ function impRender(){const box=$('#imp_box');if(!box)return;const I=S.imp;
       h+=`<button type="button" id="imp_apply" class="sbtn primary">✨ Pré-remplir le formulaire</button>`}}
   box.innerHTML=h+`</div></details>`}
 async function impFile(f){if(!f)return;
+  if(/\.(csv|xlsx|xls)$/i.test(f.name)||/csv|excel|spreadsheet|comma-separated/i.test(f.type||''))return impCsvFile(f);
   S.imp={id:'',name:f.name,res:null,done:new Set(),idx:null,open:true,busy:true,cur:null};impRender();
   try{const buf=await f.arrayBuffer(),id=impHash(new Uint8Array(buf)),res=await impParse(buf);
     S.imp={id,name:f.name,res,done:new Set(),idx:null,open:true,busy:false,cur:null}}
   catch(e){S.imp={id:'',name:f.name,res:impRes('illisible',{doc_label:'Fichier illisible',recognized:false,warnings:[e.message]}),done:new Set(),idx:null,open:true,busy:false,cur:null}}
   impRender()}
+/* Export CSV / Excel (Trade Republic ou export de l'app) depuis « Nouvelle opération » : ajoute seulement les opérations absentes du compte choisi */
+async function impCsvFile(f){
+  const base={id:'',name:f.name,res:null,done:new Set(),idx:null,open:true,cur:null};
+  S.imp={...base,busy:true};impRender();
+  try{let t;
+    if(/\.(xlsx|xls)$/i.test(f.name)){const X=await xlsxLoad(),wb=X.read(await f.arrayBuffer(),{type:'array'});t=X.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]],{rawNumbers:true,blankrows:false})}
+    else t=await f.text();
+    const objs=parseCSV(t);let c;
+    if(isTrCsv(objs))c={...trCsvRows(objs),tr:true};
+    else{const r=impCsvRows(objs,null);if(r.err)throw new Error('Fichier non reconnu. Prends le CSV tel que téléchargé depuis Trade Republic, sans le réenregistrer. ('+r.err+')');c=r}
+    /* compte de destination : le compte affiché ; en vue « Tous les comptes » (ou compte crypto séparé) on le choisit */
+    const ids=CTOS.map(x=>x.id),sel=LS.g('hub_cto_sel'),tradeRep=CTOS.find(x=>/trade/i.test(x.l));
+    c.choix=ALL||(CRY&&!SHR);
+    c.to=!c.choix?ACC:CRYACC&&ids.includes(CRYACC)?CRYACC:tradeRep?tradeRep.id:ids.includes(sel)?sel:ids[0];
+    S.imp={...base,csv:c}}
+  catch(e){S.imp={...base,csv:{err:e.message}}}
+  impRender()}
+function impCsvHtml(I){const c=I.csv,hd=`<div class="imp-hd"><span class="cap" style="margin:0">📄 ${esc(I.name)}</span><button type="button" id="imp_forget" class="sbtn2" style="height:32px;padding:0 12px;font-size:.85rem">Oublier</button></div>`,
+    warn=x=>`<div class="warn" style="margin:6px 0">${x}</div>`;
+  if(c.err)return hd+warn(esc(c.err));
+  if(c.fait!=null)return hd+`<div class="cap">✅ ${c.fait} opération(s) importée(s).</div>`;
+  const n=trNew(c.rows,rawOf(c.to)).length;
+  let h=hd;
+  if(c.choix)h+=`<label class="cap" for="imp_to">Compte de destination</label><select id="imp_to" style="width:100%">${CTOS.map(x=>`<option value="${esc(x.id)}"${x.id===c.to?' selected':''}>${esc(x.l)}</option>`).join('')}</select>`;
+  h+=`<div class="cap">${c.tr?'Export Trade Republic reconnu : ':''}${c.rows.length} opération(s), dont <b>${n} nouvelle(s)</b>.${c.rows.length>n?` ${c.rows.length-n} déjà enregistrée(s), ignorée(s).`:''}${c.pea?` ${c.pea} ligne(s) du PEA non importée(s).`:''}</div>`;
+  if(c.crypto&&CRYACC!==c.to)h+=warn('⚠️ Ce fichier contient des cryptos. Avant d’importer : ⚙️ Réglages de la page Général → Crypto → « Dans le CTO » (le compte choisi).');
+  if(c.unknown&&c.unknown.length)h+=warn('Ticker inconnu, à corriger après import : '+esc(c.unknown.join(', ')));
+  if(c.ignored&&Object.keys(c.ignored).length)h+=warn('Types non pris en charge : '+esc(Object.entries(c.ignored).map(([k,v])=>k+' ×'+v).join(', ')));
+  if(c.msg)h+=warn(esc(c.msg));
+  return h+(n?`<button type="button" id="imp_csvok" class="sbtn primary">✅ Importer les ${n} nouvelle(s) opération(s)</button>`:'<div class="cap">✅ Tout est déjà enregistré.</div>')}
+async function impCsvOk(){const I=S.imp,c=I&&I.csv;if(!c||!c.rows||c.busy)return;c.busy=true;
+  const to=c.to;
+  try{let old=rawOf(to),tok=null;
+    /* on repart de la version en ligne, pour ne rien écraser */
+    if(connected()){tok=await ensure();const j=await raw(`/rest/v1/app_storage?select=value&key=eq.transactions_${to}&user_id=eq.${SB.s.uid}`,{},tok);if(j.length&&Array.isArray(j[0].value))old=j[0].value}
+    const neu=trNew(c.rows,old),all=[...old,...neu];
+    if(tok)await raw('/rest/v1/app_storage?on_conflict=user_id,key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:SB.s.uid,key:'transactions_'+to,value:all})},tok);
+    LS.s(to+'_raw',all);if(to===ACC)S.synced=true;
+    c.fait=neu.length;c.msg='';load();draw();refreshPrices();toast(`${neu.length} transactions importées.`)}
+  catch(e){c.msg='Rien n’a été importé : synchronisation en ligne impossible ('+e.message+').'}
+  c.busy=false;impRender()}
+document.addEventListener('change',e=>{if(e.target.id=='imp_to'&&S.imp&&S.imp.csv){S.imp.csv.to=e.target.value;impRender()}});
+document.addEventListener('click',e=>{if(e.target.closest('#imp_csvok'))impCsvOk()});
 function impApply(){const I=S.imp,op=I.res.ops[I.idx],t=op.type,a=t=='ACHAT',ap=t=='APPORT'||t=='RETRAIT',al=impAlias(op.name),pool=impNames(t),
     nm=ap?null:(al&&pool.includes(al.nom)?al.nom:impMatchName(op.name,pool)[0]),set=(id,v)=>{$('#'+id).value=v==null?'':String(v)};
   opClear();$('#o_err').innerHTML='';$('#o_type').value=t;opSelFill(t,'');
