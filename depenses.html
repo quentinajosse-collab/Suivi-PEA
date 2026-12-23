@@ -1077,17 +1077,24 @@ function anUlt(q,V,dd,T){const R=20+80*clp(-dd/.3),P=V==null?R:.6*V+.4*R,base=Ma
 const anPct=(L,f)=>{const mx=L.reduce((s,x)=>s+x.max,0);return mx?L.reduce((s,x)=>s+f(x),0)/mx*100:null};
 const isQ=x=>['Revenus','Bénéfices','Marges','Solidité'].includes(x.sh),isT=x=>x.sh==='Tendance'||x.sh==='Entrée';
 function anFair(N,p,fair){if(!N.ult||!fair)return N;const gap=p/fair-1,u={...N.ult,gap,fair};let total=N.total;if(gap>.1&&total>69){total=69;u.fairCap=true}return{...N,ult:u,total}}
+/* note qu'aurait la valeur au cours q : la valorisation et le recul suivent le prix, le reste (comptes, tendance, point d'entrée) est inchangé */
+function anAt(N,p,fair){const max=N.parts.reduce((s,x)=>s+x.max,0),U=N.ult;
+  return q=>{const pts=x=>x.at?x.max*clp(x.at(q)):x.pts;let t;
+    if(!U)t=N.parts.reduce((s,x)=>s+pts(x),0)/max*100;
+    else{t=anUlt(U.q,anPct(N.parts.filter(x=>x.sh==='Valorisation'),pts),Math.min(0,(1+U.dd)*q/p-1),U.T).total;
+      if(U.q<60)t=Math.min(49,t);if(fair&&q>fair*1.1)t=Math.min(69,t)}
+    return N.cap?Math.min(40,t):t}}
+/* prix le plus haut (entre 5 % et 300 % du cours) auquel la note arrondie atteint n : la note ne monte jamais quand le prix monte */
+function anPriceFor(at,p,n){const ok=q=>Math.round(at(q))>=n;let lo=p*.05,hi=p*3;
+  if(ok(hi))return{price:hi,far:true};if(!ok(lo))return null;
+  for(let k=0;k<40;k++){const m=(lo+hi)/2;if(ok(m))lo=m;else hi=m}
+  return{price:lo}}
 function anTarget(N,p,F,fair){
   if(!N.stock||!F)return null;if(N.cap)return{why:'la note est plafonnée ('+N.cap+')'};
   if(!N.parts.some(x=>x.at))return{why:'aucune donnée de valorisation'};
-  const max=N.parts.reduce((s,x)=>s+x.max,0),U=N.ult,at=k=>{const q=p*k,pts=x=>x.at?x.max*clp(x.at(q)):x.pts;
-    if(!U)return N.parts.reduce((s,x)=>s+pts(x),0)/max*100;
-    let t=anUlt(U.q,anPct(N.parts.filter(x=>x.sh==='Valorisation'),pts),Math.min(0,(1+U.dd)*k-1),U.T).total;
-    if(U.q<60)t=Math.min(49,t);if(fair&&q>fair*1.1)t=Math.min(69,t);return t};
-  const ok=k=>Math.round(at(k))>=70;
-  if(ok(1)){let k=1;while(k<3&&ok(k+.005))k+=.005;return{now:true,price:p*k,far:k>=3}}
-  for(let k=.995;k>=.3;k-=.005)if(ok(k))return{price:p*k,down:k-1};
-  return{why:'même 70 % moins cher, elle n’atteindrait que '+Math.round(at(.3))+'/100'}}
+  const at=anAt(N,p,fair),T=anPriceFor(at,p,70);
+  if(!T)return{why:'même à 5 % du cours actuel, elle n’atteindrait que '+Math.round(at(p*.05))+'/100'};
+  return Math.round(at(p))>=70?{now:true,price:T.price,far:!!T.far}:{price:T.price,down:T.price/p-1}}
 function anNote(t,c,F,crypto,D,bm){
   const i=c.length-1,p=c[i],P=[],num=v=>typeof v==='number'&&isFinite(v),pc=v=>(v>0?'+':v<0?'−':'')+Math.abs(v*100).toFixed(0)+' %';
   const add=(k,lb,sh,max,f,tx)=>P.push({k,lb,sh,max,pts:max*clp(f),tx});
@@ -1359,6 +1366,23 @@ function dcfHtml(A,d,box){const ov=A.F&&A.F.ov||{},au=d.auto;
   if(!au)return head;
   const inp=(k,l,dv)=>`<label>${l}<input type="text" inputmode="decimal" data-dcf="${k}" value="${ov[k]!=null?String(+(ov[k]*100).toFixed(2)).replace('.',','):''}" placeholder="auto : ${dv==null||!isFinite(dv)?'–':nfr(0,1).format(dv*100)}"></label>`;
   return head+`<details class="dcfe"${DCFOPEN?' open':''}><summary>⚙️ Ajuster les hypothèses de cette valeur</summary><div class="dcfg">${inp('g','Croissance 5 ans (%)',au.g)}${au.m!=null?inp('m','Marge de trésorerie (%)',au.m):''}${inp('r','Taux d’actualisation (%)',au.r)}${inp('tg','Croissance finale (%)',au.tg)}</div><div class="dcfe-err" hidden></div><div class="dcfb"><button type="button" data-dcfok>Recalculer</button><button type="button" data-dcfauto${d.manual||Object.keys(ov).length?'':' disabled'}>Revenir à l’automatique</button></div><div class="sub2">Case vide = valeur automatique. Tes réglages restent sur cet appareil et changent la note de cette valeur.</div></details>`}
+/* tableau complet : prix -> note, puis note -> prix */
+function anGridHtml(A){const N=A.NS,p=A.p;if(!N.stock)return'';
+  if(!N.ult&&!N.parts.some(x=>x.at))return'<div class="ac"><h3>Prix et notes</h3><div class="sub">Aucune donnée dépendant du prix : le tableau ne peut pas être calculé pour cette valeur.</div></div>';
+  const at=anAt(N,p,A.fair),note=q=>Math.round(at(q)),lab=n=>n>=70?'Opportunité':n>=45?'À surveiller':'Pas d’opportunité',
+    ec=q=>Math.abs(q/p-1)<.0005?'0 %':sg1((q/p-1)*100),
+    tb=(h,r)=>`<div class="tw2"><table class="nt"><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${r}</tbody></table></div>`,
+    tr=(cur,cells)=>`<tr${cur?' style="font-weight:800;background:var(--alt)"':''}>${cells}</tr>`;
+  const byPrice=[50,30,20,15,10,5,0,-5,-10,-15,-20,-25,-30,-40,-50].map(v=>{const q=p*(1+v/100),n=note(q);
+    return tr(!v,`<td>${fe(q)}${v?'':' (actuel)'}</td><td>${ec(q)}</td><td class="${zcls(n)}">${n}</td><td class="${zcls(n)}">${lab(n)}</td>`)}).join('');
+  const byNote=[90,85,80,75,70,65,60,55,50,45,40,35,30,25,20].map(n=>{const T=anPriceFor(at,p,n),c=`<td class="${zcls(n)}">${n}</td>`;
+    if(!T)return tr(false,c+'<td>Inatteignable</td><td>–</td>');
+    if(T.far)return tr(false,c+`<td>${fe(T.price)} et plus</td><td>–</td>`);
+    return tr(false,c+`<td>${fe(T.price)}</td><td>${ec(T.price)}</td>`)}).join('');
+  return`<div class="ac"><h3>Prix et notes</h3><div class="sub2">Seuls la valorisation et le recul depuis le plus haut suivent le prix ; les comptes, la tendance et le point d’entrée restent ceux d’aujourd’hui.</div>
+    <h4 class="h4">Si le prix change, quelle note ?</h4>${tb(['Prix','Écart','Note','Signal'],byPrice)}
+    <h4 class="h4">Pour une note, quel prix ?</h4>${tb(['Note au moins','Prix maximum','Écart'],byNote)}
+    <div class="sub2">« Inatteignable » : même à 5 % du cours actuel, la note reste plus basse.${N.cap?' Note plafonnée à 40 : '+N.cap+'.':''}</div></div>`}
 let DCFOPEN=false,NOTEOPEN=false,NOTETK=null;
 const noteOpen=()=>{const k=ANA&&ANA.tk;if(NOTETK!==k){NOTETK=k;NOTEOPEN=false}return NOTEOPEN?' open':''};
 const DCFLIM={g:[-30,50,'La croissance'],m:[.5,70,'La marge'],r:[5,25,'Le taux d’actualisation'],tg:[-2,4,'La croissance finale']};
@@ -1403,6 +1427,7 @@ function renderAna(){const A=ANA;if(!A)return;const S=A.S,N=A.NS,p=A.p;
   const stDiv=A.F&&A.F.divs&&A.F.divs.length;
   $('#ana').innerHTML=`<div class="fh"><div class="fi">${esc(ini)}${logoImg(A.F)}</div><div class="fx"><div class="fk">${esc(mY(A.t[A.i]))}</div><h2>${esc(nomA)}</h2><div class="fpx"><b>${fe(p)}</b> <small>cours au ${dFr(A.t[A.i])}</small></div>${secL}</div><div class="fr">${ring}</div></div>
   <div class="ac"><h3>Note finale : ${tot}/100 · <span class="${zcls(tot)}">${zl}</span></h3>${ultHtml(A)}<div class="nr"><div class="rd">${radar}</div><div class="nd"><h4 class="h4" style="margin-top:0">Le détail de la note</h4><details class="ndet"${noteOpen()}><summary><span class="so1">Afficher le détail</span><span class="so2">Masquer le détail</span></summary>${anTargetHtml(A)}${N.cap?`<div class="sub2 dn">Note plafonnée à 40 : ${N.cap}.</div>`:''}${rows}<div class="sub2">Fiabilité des données : ${N.conf} % des critères disponibles.${N.stock&&!(A.F&&A.F.fin)?' Comptes de l’entreprise absents : redéploie le script Google.':''}</div></details></div></div></div>
+  ${anGridHtml(A)}
   <div class="ac" data-st="note"></div>
   <h2 class="sth">📈 Analyse technique</h2>
 <div class="chips ap" id="apers">${APER.map(([k,l])=>`<button data-p="${k}" class="${k===ANP?'on':''}">${l}</button>`).join('')}</div>${A.days<366?'<div class="sub2">Prix juste et lecture rapide : calculés sur 1 an minimum de recul.</div>':''}
