@@ -840,6 +840,43 @@ const pfSeries=tk=>S.ih[tk]||null;
 /* aligne une série d'indice sur des dates : ffill puis bfill, fenêtre [a,b] */
 function alignIdx(sr,a,b,dates){if(!sr)return null;const w=[];sr.d.forEach((d,i)=>{if(d>=a&&d<=b&&sr.c[i]!=null)w.push([d,sr.c[i]])});if(!w.length)return null;
   let j=-1;return dates.map(d=>{while(j+1<w.length&&w[j+1][0]<=d)j++;return j>=0?w[j][1]:w[0][1]})}
+/* Performance comparée : plus haut / plus bas et lecture au doigt, comme la watchlist et l'évolution du patrimoine */
+function pfxHL(ds,fdate,valTxt){
+  const main=ds.find(d=>d.label==='Mon Portefeuille'),m=main.data.map(p=>p.y),n=m.length,mx=Math.max(...m),mn=Math.min(...m),imx=m.indexOf(mx),imn=m.indexOf(mn);
+  const f=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%',
+    f2=v=>(v>0?'▲ +':v<0?'▼ −':'▬ ')+Math.abs(v).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' %',
+    cl=v=>v>0?'#16a34a':v<0?'#dc2626':'#64748b';
+  let hov=null;
+  const near=(ch,v)=>{const Y=ch.scales.y,y=Y.getPixelForValue(v);return Math.abs(y-Y.getPixelForValue(mx))<14||Math.abs(y-Y.getPixelForValue(mn))<14};
+  /* id « spike » : remplace le trait vertical automatique */
+  const plugin={id:'spike',afterDatasetsDraw(ch){const{ctx,chartArea:a,scales:{x:X,y:Y}}=ch,i=hov;let hi=mx,lo=mn;
+    if(i!=null){const p=m[Math.max(0,i-1)];hi=Math.max(p,m[i]);lo=Math.min(p,m[i])}
+    ctx.save();const two=hi-lo>.005;let th=Y.getPixelForValue(hi),tl=Y.getPixelForValue(lo);if(two&&tl-th<12){const c=(th+tl)/2;th=c-6;tl=c+6}
+    [[hi,th,'#16a34a',true],[lo,tl,'#dc2626',two]].forEach(([v,ty,c,vis])=>{if(!vis)return;const y=Y.getPixelForValue(v);
+      ctx.strokeStyle=c;ctx.lineWidth=1.4;ctx.lineCap='round';ctx.setLineDash([1.5,4]);ctx.beginPath();ctx.moveTo(a.left,y);ctx.lineTo(a.right,y);ctx.stroke();
+      ctx.fillStyle=c;ctx.font='bold 11px Manrope, Inter, sans-serif';ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillText(f(v),a.left-5,ty)});
+    ctx.setLineDash([]);
+    const dot=(j,v,c,r)=>{ctx.beginPath();ctx.arc(X.getPixelForValue(main.data[j].x),Y.getPixelForValue(v),r,0,7);ctx.fillStyle=c;ctx.fill()};
+    if(i==null){dot(imx,mx,'#16a34a',3.5);if(mx-mn>.005)dot(imn,mn,'#dc2626',3.5)}
+    else{const x=X.getPixelForValue(main.data[i].x);ctx.strokeStyle='#64748b';ctx.lineWidth=1;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(x,a.top);ctx.lineTo(x,a.bottom);ctx.stroke();ctx.setLineDash([]);
+      ds.forEach(d=>{if(d!==main)dot(i,d.data[i].y,d.borderColor,3.5)});dot(i,m[i],'#fff',6);dot(i,m[i],cl(m[i]),4.5)}
+    ctx.restore()}};
+  const yAxis={grid:{color:c=>hov!=null||(c.tick&&near(c.chart,c.tick.value))?'transparent':'#e2e8f0',borderDash:[2,3]},border:{display:false},
+    afterFit:s=>{s.width=Math.max(s.width,54)},
+    ticks:{callback:v=>v.toLocaleString('fr-FR',{maximumFractionDigits:0}),color:c=>hov!=null||(c.tick&&near(c.chart,c.tick.value))?'transparent':'#334155'}};
+  const bind=cv=>{if(!cv)return;const box=cv.parentNode;let b=box.previousElementSibling;
+    if(!b||!b.classList.contains('pfx-bar')){b=document.createElement('div');b.className='pfx-bar';b.setAttribute('aria-live','polite');box.before(b)}
+    b.style.cssText='background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:6px 8px;margin-top:6px';
+    const cell=(l,v,c)=>`<div style="min-width:0;text-align:center"><div style="font-size:11px;color:#64748b;font-weight:600">${l}</div><div style="font-size:min(.85rem,3.4vw);font-weight:800;color:${c||'#0f172a'};white-space:nowrap">${v}</div></div>`;
+    const show=i=>{b.innerHTML=`<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px">${cell('Date',fdate(main.data[i].x))}${cell('Valorisation',valTxt(i))}${cell('Performance',f2(m[i]),cl(m[i]))}</div>`
+      +(ds.length>1?`<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:2px 12px;margin-top:4px;font-size:12px">${ds.filter(d=>d!==main).map(d=>`<span style="white-space:nowrap;color:${d.borderColor};font-weight:700">${d.label} <span style="color:${cl(d.data[i].y)}">${f2(d.data[i].y)}</span></span>`).join('')}</div>`:'')};
+    const redraw=()=>{const ch=window.Chart&&Chart.getChart(cv);if(ch)ch.update('none')};
+    const mv=e=>{const ch=Chart.getChart(cv);if(!ch)return;const x=e.clientX-cv.getBoundingClientRect().left,X=ch.scales.x;let i=0,best=1e9;
+      main.data.forEach((p,j)=>{const d=Math.abs(X.getPixelForValue(p.x)-x);if(d<best){best=d;i=j}});if(i!==hov){hov=i;show(i);redraw()}};
+    const rel=()=>{hov=null;show(n-1);redraw()};
+    cv.style.touchAction='pan-y';show(n-1);
+    cv.onpointermove=mv;cv.onpointerdown=mv;cv.onpointerleave=e=>{if(e.pointerType!=='touch')rel()};cv.onpointerup=cv.onpointercancel=e=>{if(e.pointerType==='touch')rel()}};
+  return{plugin,yAxis,bind}}
 function drawPerf(v){
   S.txf.pidx=S.txf.pidx||[];
   let body='';
@@ -912,6 +949,7 @@ function drawPerf(v){
   v.innerHTML=exp2('pg','📈 Graphique de Performance Comparée (%)',g)+exp2('pc','⚖️ Comparateur de performance du portefeuille par rapport aux indices',cmp);
   /* Courbes */
   const n=dates.length,pas=Math.max(1,Math.ceil(n/400)),keep=[];for(let i=0;i<n;i+=pas)keep.push(i);if(keep[keep.length-1]!=n-1)keep.push(n-1);
+  {const s=ser["Mon Portefeuille"];[s.indexOf(Math.max(...s)),s.indexOf(Math.min(...s))].forEach(i=>{if(i>=0&&!keep.includes(i))keep.push(i)});keep.sort((a,b)=>a-b)}
   const xs=keep.map(i=>dayN(dates[i])),fut=xs[xs.length-1],srt=names.map(k=>[k,fin[k]]).sort((a,b)=>b[1]-a[1]),pos={};let lv=null,st=0;
   srt.forEach(([k,x])=>{st=lv!==null&&Math.abs(x-lv)<8?(st+1)%4:0;pos[k]=['mr','tr','br','tc'][st];lv=x});
   const ds=names.map(k=>{const[c,w]=meta(k),ys=keep.map(i=>Math.round(ser[k][i]*100)/100);return{label:k,borderColor:c,borderWidth:w,pointRadius:0,pointHoverRadius:0,tension:0,
@@ -922,15 +960,12 @@ function drawPerf(v){
     ds.slice(0,0).forEach((d,i)=>{const pt=d.data[d.data.length-1],px=X.getPixelForValue(pt.x),py=Y.getPixelForValue(pt.y),k=names[i],p=pos[k],tx=`${pArr(fin[k])} ${pSgn(fin[k])}%`;
       ctx.fillStyle=k==='Mon Portefeuille'?(fin[k]>=0?'#16a34a':'#dc2626'):d.borderColor;ctx.font='bold 12px Manrope, Inter, sans-serif';ctx.textBaseline='middle';ctx.textAlign=p=='tc'?'center':'left';
       ctx.fillText(tx,p=='tc'?px:px+5,p=='tr'?py-10:p=='br'?py+10:p=='tc'?py-12:py)});ctx.restore()}};
-  const tip={enabled:false,external:({chart,tooltip:t})=>{const e=tipEl();if(t.opacity===0||!t.dataPoints||!t.dataPoints.length){e.style.opacity=0;return}
-    const i=t.dataPoints[0].dataIndex,x=ds[0].data[i].x;
-    e.innerHTML=`<div style="margin-bottom:2px">${fdd(x)}</div>`+ds.map(d=>{const y=d.data[i].y,c=y>=0?'#4ade80':'#f87171';return`<span style="color:${c}"><b>${esc(d.label)}</b><br>${d.label=='Mon Portefeuille'?'Valorisation : '+pEur(i<keep.length?V[sub[keep[i]]]:V[lastS])+'<br>':''}Performance : ${pPct(y)}</span>`}).join('<br>');
-    const r=chart.canvas.getBoundingClientRect(),w=e.offsetWidth,h=e.offsetHeight;let px=r.left+scrollX+t.caretX+14,py=r.top+scrollY+t.caretY-h/2;
-    if(px+w>scrollX+innerWidth-4)px=r.left+scrollX+t.caretX-w-14;px=Math.max(scrollX+4,px);py=Math.max(scrollY+4,py);e.style.transform=`translate(${px}px,${py}px)`;e.style.opacity=1}};
-  chart('c5',{type:'line',data:{datasets:ds},plugins:[plug],options:{maintainAspectRatio:false,animation:false,interaction:{intersect:false,mode:'index',axis:'x'},layout:{padding:{right:12,top:10,bottom:8,left:8}},
-    plugins:{legend:{display:false},tooltip:tip},
+  const HL=pfxHL(ds,fdd,i=>pEur(V[sub[keep[i]]]));
+  chart('c5',{type:'line',data:{datasets:ds},plugins:[plug,HL.plugin],options:{maintainAspectRatio:false,animation:false,events:[],interaction:{intersect:false,mode:'index',axis:'x'},layout:{padding:{right:12,top:10,bottom:8,left:8}},
+    plugins:{legend:{display:false},tooltip:{enabled:false}},
     scales:{x:{type:'linear',min:xs[0],max:fut,afterBuildTicks:a=>{const mn=Math.round(a.min),mx=Math.round(a.max),n=Math.max(1,Math.min(7,mx-mn)),t=[];for(let i=0;i<=n;i++){const v=Math.round(mn+(mx-mn)*i/n);if(!t.length||t[t.length-1].value!==v)t.push({value:v})}a.ticks=t},grid:{color:'#e2e8f0',borderDash:[2,3]},border:{color:'#cbd5e1'},ticks:{maxTicksLimit:10,minRotation:45,maxRotation:45,callback:x=>fdd(x),color:'#334155'}},
-      y:{grid:{color:'#e2e8f0',borderDash:[2,3]},border:{display:false},ticks:{callback:x=>pyN(x,0),color:'#334155'}}}}})}
+    y:HL.yAxis}}});
+  HL.bind(document.getElementById('c5'))}
 
 let _pubS='';
 /* Historique mensuel de la valeur du compte, pour le graphique d'évolution du patrimoine de la page Général */
@@ -2106,8 +2141,8 @@ function qStyles(vals){
     return`background-color:${(p?HG_B:HR_B)[l]};color:${(p?HG_T:HR_T)[l]};font-weight:600;`})}
 /* items : lignes déjà triées (la plus récente en haut) */
 function hisTable(items,lbl,valCol){
-  const cols=[lbl,'Nb Mouvements','PV actées','PV latente','Dividendes','Performance',valCol,'Achats','Ventes','Frais','Apport'],eq=['PV latente','Performance'],n=items.length;
-  const rows=items.map(x=>{const r=[x.lab,String(x.nb),pEur(x.real),pEur(x.lat),pEur(x.div),pPerf(x.perf),pEur(x.val),pEur(x.ach),pEur(x.vte),pEur(x.fra),x.app>0?pEur(x.app):'N/A'];
+  const cols=[lbl,'Nb Mouvements','PV actées','PV latente','Dividendes','Performance',valCol,'Achats','Ventes','Frais','Apport','Total Compte '+valCol.slice(valCol.indexOf('Fin'))],eq=['PV latente','Performance'],n=items.length;
+  const rows=items.map(x=>{const r=[x.lab,String(x.nb),pEur(x.real),pEur(x.lat),pEur(x.div),pPerf(x.perf),pEur(x.val),pEur(x.ach),pEur(x.vte),pEur(x.fra),x.app>0?pEur(x.app):'N/A',pEur(x.tot)];
     return r.map((c,ci)=>{const col=cols[ci];
       if(col=='PV actées'){const t=String(c).trim();return(ZERO_RE.test(t)&&x.sale)?'= '+t.replace(/^[▬▲▼\s+\-−]+/,''):dashV(c,false)}
       return dashV(c,eq.includes(col))})});
@@ -2129,20 +2164,20 @@ function drawHis(v){
   const dq=[];
   for(let i=0;i<D.length;i++){const e=row(i),p=i?row(i-1):row(-1),g=gain(e,p),x=ad[D[i]]||Z;
     
-    dq.push({k:D[i],lab:D[i].split('-').reverse().join('-'),nb:x.nb,real:e.r-p.r,lat:(e.act-e.iv)-(p.act-p.iv),div:e.d-p.d,perf:PCh.ch(i-1,i),val:e.act,ach:x.ach,vte:x.vte,fra:x.fra,app:x.app,sale:x.sale})}
+    dq.push({k:D[i],lab:D[i].split('-').reverse().join('-'),nb:x.nb,real:e.r-p.r,lat:(e.act-e.iv)-(p.act-p.iv),div:e.d-p.d,perf:PCh.ch(i-1,i),val:e.act,tot:e.v,ach:x.ach,vte:x.vte,fra:x.fra,app:x.app,sale:x.sale})}
   dq.reverse();
   /* mensuel */
   const MOISF=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
   const mo=[],m0=D[0].slice(0,7),m1=D[D.length-1].slice(0,7);
   for(let y=+m0.slice(0,4),m=+m0.slice(5,7);;){const k=y+'-'+pad(m);if(k>m1)break;
     const end=dstr(new Date(y,m,0)),st=k+'-01',f=lastLE(end),pi=lastLE(addD(st,-1)),e=row(f),p=row(pi),g=gain(e,p),x=am[k]||Z;
-    mo.push({lab:MOISF[m-1]+' '+y,nb:x.nb,real:e.r-p.r,lat:(e.act-e.iv)-(p.act-p.iv),div:e.d-p.d,perf:PCh.ch(pi,f),val:e.act,ach:x.ach,vte:x.vte,fra:x.fra,app:x.app,sale:x.sale});
+    mo.push({lab:MOISF[m-1]+' '+y,nb:x.nb,real:e.r-p.r,lat:(e.act-e.iv)-(p.act-p.iv),div:e.d-p.d,perf:PCh.ch(pi,f),val:e.act,tot:e.v,ach:x.ach,vte:x.vte,fra:x.fra,app:x.app,sale:x.sale});
     if(++m>12){m=1;y++}}
   mo.reverse();
   /* annuel */
   const an=[],y0=+D[0].slice(0,4),y1=+D[D.length-1].slice(0,4),cy=new Date().getFullYear();
   for(let y=y0;y<=y1;y++){const end=y==cy?dstr(new Date()):y+'-12-31',e=row(lastLE(y+'-12-31')),ei=lastLE(end),pi=lastLE((y-1)+'-12-31'),e2=row(ei),p=row(pi),g=gain(e2,p),x=ay[y]||Z;
-    an.push({lab:String(y),nb:x.nb,real:e2.r-p.r,lat:(e2.act-e2.iv)-(p.act-p.iv),div:e2.d-p.d,perf:PCh.ch(pi,ei),val:e.act,ach:x.ach,vte:x.vte,fra:x.fra,app:x.app,sale:x.sale})}
+    an.push({lab:String(y),nb:x.nb,real:e2.r-p.r,lat:(e2.act-e2.iv)-(p.act-p.iv),div:e2.d-p.d,perf:PCh.ch(pi,ei),val:e.act,tot:e.v,ach:x.ach,vte:x.vte,fra:x.fra,app:x.app,sale:x.sale})}
   an.reverse();
   v.innerHTML=(S.hmsg?'<div class="info">'+S.hmsg+'</div>':'')+exp2('h1','📅 Historique des performances quotidienne',dq.length?hisTable(dq,'Jour','Valeur Actions Fin Jour'):'<div class="info">Pas encore assez d\'historique pour établir ce tableau.</div>')
     +exp2('h2','📅 Historique des performances mensuelles',hisTable(mo,'Mois','Valeur Actions Fin Mois'))
