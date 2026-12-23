@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
+<script>/* script de cours par défaut ; une adresse saisie dans les réglages reste prioritaire */try{if(!JSON.parse(localStorage.getItem('url')))localStorage.setItem('url',JSON.stringify('https://script.google.com/macros/s/AKfycbz4o3PaGMgtMV8Q2XqcKd6jwLvGReahAtDZSpd8Py_mCFsKLwzw4S-dRRIhfWcAMkrp/exec'))}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0284c7">
@@ -3472,11 +3473,11 @@ function parseRel(T,DP,DC){
   if(ks.length>1&&Math.abs(ks.reduce((t,k)=>t+g[k],0)-r.op.montant)<.05){const o0=r.op;r.ops=ks.map(k=>({...o0,plan:k,montant:Math.round(g[k]*100)/100,brut:o0.brut>0?Math.round(o0.brut*g[k]/o0.montant*100)/100:0,dest:DP}));r.op=r.ops[0]}}
  return r}
 /*PDFPARSE-END*/
-/* ---------- Relevés Natixis Interépargne (PEG Safran…) ---------- */
+/* ---------- Relevés Natixis Interépargne ---------- */
 /*NXPARSE-START*/
 const NXN="\\d{1,3}(?: \\d{3})+,\\d{2}|\\d+,\\d{2}",nxP=s=>parseFloat(String(s).replace(/ /g,"").replace(",","."))||0,nxD=s=>s?s.slice(6)+"-"+s.slice(3,5)+"-"+s.slice(0,2):"";
 const nxPL=p=>/^PEG$/i.test(p)?"PEG":/^PEE$/i.test(p)?"PEE":"PERCO";
-const nxFd=n=>{n=String(n).replace(/\s+/g," ").trim().toUpperCase();return/SAFRAN INVESTISSEMENT CLASS/.test(n)?"SAFRAN INVESTISSEMENT CLASSIQUE":n};
+const nxFd=n=>{n=String(n).replace(/\s+/g," ").trim().toUpperCase();const c=/^(.*?INVESTISSEMENT) CLASS/.exec(n);return c?c[1]+" CLASSIQUE":n};
 function isNatixis(T){return/NATIXIS INTER[ÉE]PARGNE/i.test(T)||/interepargne\.natixis\.com/i.test(T)}
 function parseNatixis(T,DP,DC){
  const R=re=>T.match(re),PLX="(PEG|PEE|PERCOI?|PERECO|PER COL)",
@@ -3485,7 +3486,7 @@ function parseNatixis(T,DP,DC){
   pm=R(new RegExp("\\b"+PLX+" - [A-Z]"));
  let plan=pm?nxPL(pm[1]):"";
  const r={ref:"",typ:"",avDate:av?nxD(av[1]):"",av:av?nxP(av[4]):null,sup:[],lots:[],mv:[],op:null,ret:null,warn:[],gest:"Natixis",plan,div:null};
- /* employeur : « SAFRAN SAFRAN AIRCRAFT ENGINES SAFRAN » → « SAFRAN AIRCRAFT ENGINES » */
+ /* employeur : le nom répété autour du libellé n’est gardé qu’une fois */
  const es=R(/(?:Epargne Salariale|MONTANT TOTAL\*?|Avis d.op[ée]ration) ([A-Z0-9À-Ý&'.\- ]+?) (?:Arbitrage de|Votre |Les parts cr|Remboursement)/);
  let emp="";if(es){let s=es[1].replace(/\s+/g," ").trim();const g=s.split(" ")[0];
   if(s.startsWith(g+" "+g+" "))s=s.slice(g.length+1);
@@ -3497,14 +3498,14 @@ function parseNatixis(T,DP,DC){
  /* tableau « Situation de vos avoirs » : une ligne par fonds et par date de disponibilité */
  const si=T.search(/Situation de vos avoirs au/i),sit=[];
  if(si>=0){const seg=T.slice(si).replace(new RegExp("\\b"+PLX+" - [A-Z]+ ","g"),""),
-   re=new RegExp("((?:SAFRAN|NATIXIS|[A-Z])[A-Z0-9' .\\-]*?) (\\d{2}/\\d{2}/\\d{4}) (\\d+,\\d{5}) (\\d+,\\d{4}) ("+NXN+") (\\d{2}/\\d{2}/\\d{4})","g");let m;
+   re=new RegExp("((?:NATIXIS|[A-Z])[A-Z0-9' .\\-]*?) (\\d{2}/\\d{2}/\\d{4}) (\\d+,\\d{5}) (\\d+,\\d{4}) ("+NXN+") (\\d{2}/\\d{2}/\\d{4})","g");let m;
   while((m=re.exec(seg)))sit.push({nom:nxFd(m[1]),dispo:nxD(m[2]),vp:nxP(m[3]),qte:nxP(m[4]),val:nxP(m[5]),dv:nxD(m[6])});
   const tot=R(new RegExp("TOTAL\\* ("+NXN+") [¤€]"));
   if(sit.length&&tot&&Math.abs(sit.reduce((t,x)=>t+x.val,0)-nxP(tot[1]))<=.05){
    const by={};sit.forEach(x=>by[x.nom]=(by[x.nom]||0)+x.val);r.sup=Object.entries(by).map(([nom,val])=>({nom,val:Math.round(val*100)/100}));
    r.lots=sit.map(x=>({nom:x.nom,dispo:x.dispo,qte:x.qte,val:x.val}))}}
  if(!typ){r.warn.push("Type de relevé non reconnu");return r}
- const rowRe=new RegExp("((?:SAFRAN|NATIXIS|[A-Z])[A-Z0-9' .\\-]*?) (\\d{2}/\\d{2}/\\d{4}) (\\d+,\\d{5}) (\\d+,\\d{4}) ("+NXN+")","g"),
+ const rowRe=new RegExp("((?:NATIXIS|[A-Z])[A-Z0-9' .\\-]*?) (\\d{2}/\\d{2}/\\d{4}) (\\d+,\\d{5}) (\\d+,\\d{4}) ("+NXN+")","g"),
   strip=s=>s.replace(new RegExp("\\b"+PLX+" - [A-Z]+ ","g"),""),
   rows=(seg,sens)=>{const o=[];let m;rowRe.lastIndex=0;seg=strip(seg);while((m=rowRe.exec(seg)))o.push({date:nxD(m[2]),fond:nxFd(m[1]),sens,qte:nxP(m[4]),prix:nxP(m[3]),montant:nxP(m[5])});return o};
  const pl=()=>plan||"";
@@ -3529,7 +3530,7 @@ function parseNatixis(T,DP,DC){
   r.av=r.av==null?0:r.av;if(r.av===0)r.zero=true;
  }
  else if(typ==="Dividende"){
-  const fm=R(/Les parts cr[ée]+s sur le FCPE (SAFRAN INVESTISSEMENT CLASSIQUE|[A-Z][A-Z0-9' \-]+?) suite au versement/),
+  const fm=R(/Les parts cr[ée]+s sur le FCPE ([A-Z][A-Z0-9' \-]+?) suite au versement/),
    tb=R(new RegExp("(\\d{4}) (\\d+,\\d{4}) (\\d+,\\d{4,7}) ("+NXN+") (\\d+,\\d{4}) Valeur de la part")),
    vp=R(/[àa] la date du (\d{2}\/\d{2}\/\d{4}) : (\d+,\d{5})/);
   if(fm&&tb&&vp){const q=nxP(tb[5]),p=nxP(vp[2]);r.mv=[{date:nxD(vp[1]),fond:nxFd(fm[1]),sens:"achat",div:true,qte:q,prix:p,montant:nxP(tb[4])}];
@@ -3539,7 +3540,7 @@ function parseNatixis(T,DP,DC){
  }
  else{ /* Participation / Intéressement / Supplément / Abondement */
   const net=R(new RegExp("Total net en euros ("+NXN+")")),brut=R(new RegExp("Montant attribu[ée] ("+NXN+")")),
-   tre=new RegExp("\\b"+PLX+" - [A-Z]+ ((?:SAFRAN|NATIXIS|[A-Z])[A-Z0-9' .\\-]*?) ("+NXN+") (?:(\\d{2}/\\d{2}/\\d{4}) )?(\\d+,\\d{5}) (\\d+,\\d{4}) (\\d{2}/\\d{2}/\\d{4})"),
+   tre=new RegExp("\\b"+PLX+" - [A-Z]+ ((?:NATIXIS|[A-Z])[A-Z0-9' .\\-]*?) ("+NXN+") (?:(\\d{2}/\\d{2}/\\d{4}) )?(\\d+,\\d{5}) (\\d+,\\d{4}) (\\d{2}/\\d{2}/\\d{4})"),
    m=R(tre);
   if(net&&m){const n=nxP(net[1]);plan=nxPL(m[1]);r.plan=plan;const vers=nxP(m[3]),vp=nxP(m[5]),q=nxP(m[6]);
    let dv=m[4]?nxD(m[4]):"";
@@ -3569,8 +3570,8 @@ async function pdfTexte(f){const L=await pdfjs(),doc=await L.getDocument({data:n
  for(let p=1;p<=doc.numPages;p++){const c=await(await doc.getPage(p)).getTextContent();t+=c.items.map(i=>i.str).join(" ")+" "}
  return t.replace(/[\u00a0\u202f\u2009]/g," ").replace(/(\d)\s*,\s*(\d{2})(?!\d)/g,"$1,$2").replace(/\s+/g," ").trim()}
 const pdfCard=()=>"";
-const NXFN={"SAFRAN INVESTISSEMENT CLASSIQUE":"Safran Investissement Classique","SAFRAN DYNAMIQUE":"Safran Dynamique","NATIXIS ES MONETAIRE I2":"Natixis ES Monétaire I2"};
-const supNm=n=>{if(NXFN[n])return NXFN[n];if(/^(SAFRAN|NATIXIS) /.test(n))return n.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()).replace("Monetaire","Monétaire");const x=n.replace(/^AMUNDI /,"").replace(/ ESR - F$/,"").toLowerCase().replace("monetaire","monétaire");return x.charAt(0).toUpperCase()+x.slice(1)};
+const NXFN={"NATIXIS ES MONETAIRE I2":"Natixis ES Monétaire I2"};
+const supNm=n=>{if(NXFN[n])return NXFN[n];if(/^NATIXIS |^(?!AMUNDI ).*(INVESTISSEMENT CLASSIQUE| DYNAMIQUE)$/.test(n))return n.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()).replace("Monetaire","Monétaire");const x=n.replace(/^AMUNDI /,"").replace(/ ESR - F$/,"").toLowerCase().replace("monetaire","monétaire");return x.charAt(0).toUpperCase()+x.slice(1)};
 const supCard=S=>{const sv=S.sv||{},L=[...(sv.supports||[]),...(sv.supports_nx||[])];return L.length?card("cpt-s","Répartition par fonds (relevé du "+fdy(sv.supports_date||sv.supports_nx_date||"")+")",bars(Object.fromEntries(L.map(x=>[supNm(x.nom),x.val])),null)):""};
 function pdfDupR(o){return(D.retraits_epargne||[]).some(s=>(o.ref&&s.ref===o.ref)||(!s.ref&&Math.abs((s.montant||0)-o.montant)<.015&&Math.abs(Date.parse(s.date)-Date.parse(o.date))<=20*864e5))}
 function pdfDup(o){return(D.interessement||[]).some(s=>(o.ref&&s.ref===o.ref)||(!s.ref&&s.type===o.type&&Math.abs((s.montant||0)-o.montant)<.015&&Math.abs(Date.parse(s.date)-Date.parse(o.date))<=20*864e5))}
