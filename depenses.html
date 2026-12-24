@@ -1940,7 +1940,7 @@ setTimeout(calRun,3500);setInterval(()=>{if(!document.hidden)calRun()},3e5);
 /* Liste « SBF 120 élargi » saisie à la main (symbole|nom) : la composition change chaque trimestre */
 const SCR_SBF=`AC.PA|Accor;ADP.PA|ADP;AF.PA|Air France-KLM;AI.PA|Air Liquide;AIR.PA|Airbus;ALO.PA|Alstom;ATE.PA|Alten;AMUN.PA|Amundi;APAM.AS|Aperam;MT.AS|ArcelorMittal;ARG.PA|Argan;AKE.PA|Arkema;ATO.PA|Atos;CS.PA|AXA;AYV.PA|Ayvens;BB.PA|Bic;BIM.PA|bioMérieux;BNP.PA|BNP Paribas;BOL.PA|Bolloré;EN.PA|Bouygues;BVI.PA|Bureau Veritas;CAP.PA|Capgemini;CARM.PA|Carmila;CA.PA|Carrefour;CLARI.PA|Clariane;COFA.PA|Coface;COV.PA|Covivio;ACA.PA|Crédit Agricole;BN.PA|Danone;AM.PA|Dassault Aviation;DSY.PA|Dassault Systèmes;DBG.PA|Derichebourg;EDEN.PA|Edenred;FGR.PA|Eiffage;ELIOR.PA|Elior;ELIS.PA|Elis;EMEIS.PA|Emeis;ENGI.PA|Engie;ERA.PA|Eramet;EL.PA|EssilorLuxottica;RF.PA|Eurazeo;ERF.PA|Eurofins Scientific;ENX.PA|Euronext;FDJU.PA|FDJ United;FRVIA.PA|Forvia;GFC.PA|Gecina;GET.PA|Getlink;GTT.PA|GTT;RMS.PA|Hermès;ICAD.PA|Icade;IDL.PA|ID Logistics;NK.PA|Imerys;ITP.PA|Interparfums;IPN.PA|Ipsen;IPS.PA|Ipsos;DEC.PA|JCDecaux;KER.PA|Kering;LI.PA|Klépierre;OR.PA|L’Oréal;LR.PA|Legrand;MC.PA|LVMH;MAU.PA|Maurel & Prom;MEDCL.PA|Medincell;MERY.PA|Mercialys;MRN.PA|Mersen;ML.PA|Michelin;NEX.PA|Nexans;NXI.PA|Nexity;ORA.PA|Orange;RI.PA|Pernod Ricard;PLNW.PA|Planisware;PLX.PA|Pluxee;PUB.PA|Publicis;RCO.PA|Rémy Cointreau;RNO.PA|Renault;RXL.PA|Rexel;RBT.PA|Robertet;RUI.PA|Rubis;SK.PA|SEB;SAF.PA|Safran;SGO.PA|Saint-Gobain;SAN.PA|Sanofi;DIM.PA|Sartorius Stedim;SU.PA|Schneider Electric;SCR.PA|SCOR;SESG.PA|SES;GLE.PA|Société Générale;SW.PA|Sodexo;SOI.PA|Soitec;SOLB.BR|Solvay;SOP.PA|Sopra Steria;SPIE.PA|Spie;STLAP.PA|Stellantis;STMPA.PA|STMicroelectronics;TE.PA|Technip Energies;TEP.PA|Teleperformance;TFI.PA|TF1;HO.PA|Thales;TTE.PA|TotalEnergies;TRI.PA|Trigano;UBI.PA|Ubisoft;URW.PA|Unibail-Rodamco-Westfield;FR.PA|Valeo;VK.PA|Vallourec;VLA.PA|Valneva;VIE.PA|Veolia;VRLA.PA|Verallia;VCT.PA|Vicat;DG.PA|Vinci;VIRP.PA|Virbac;VIRI.PA|Viridien;VIV.PA|Vivendi;VU.PA|VusionGroup;MF.PA|Wendel;WLN.PA|Worldline;ABVX.PA|Abivax;EXA.PA|Exail Technologies;EXENS.PA|Exosens;FII.PA|Lisi;GNFT.PA|Genfit;IVA.PA|Inventiva;OVH.PA|OVHcloud`.split(';').map(x=>{const[ticker,nom]=x.split('|');return{ticker,nom}});
 /* critères : [clé, libellé, unité, sens par défaut] */
-const SCR_K=[['n','Note finale','/100','>='],['q','Qualité (hors cours)','/100','>='],['per','PER prévisionnel','','<='],['pfcf','Cours / trésorerie (P/FCF)','','<='],['dy','Rendement du dividende','%','>='],['dd','Baisse depuis le plus haut 1 an','%','>='],['perf','Performance sur 1 an','%','>='],['up','Potentiel objectif des analystes','%','>='],['pj','Écart au prix juste','%','<='],['rg','Croissance du chiffre d’affaires','%','>='],['mg','Marge nette','%','>='],['roe','Rentabilité des fonds propres','%','>='],['rsi','RSI 14 jours','','<=']];
+const SCR_K=[['n','Note','','>='],['q','Qualité','','>='],['per','PER','','<='],['pfcf','P/FCF','','<='],['dy','Dividende','%','>='],['dd','Baisse 1 an','%','>='],['perf','Perf. 1 an','%','>='],['up','Potentiel','%','>='],['pj','Prix juste','%','<='],['rg','Croissance','%','>='],['mg','Marge','%','>='],['roe','ROE','%','>='],['rsi','RSI','','<=']];
 const SCR_P={'Qualité pas chère':[{k:'q',o:'>=',v:60},{k:'per',o:'<=',v:18}],'Qualité en baisse':[{k:'q',o:'>=',v:60},{k:'dd',o:'>=',v:20}],'Bons dividendes':[{k:'dy',o:'>=',v:4},{k:'q',o:'>=',v:45}],'Meilleures notes':[{k:'n',o:'>=',v:70}]};
 const SCRD=LS.g('wl_scr')||{};
 let SCRF=LS.g('wl_scrf')||{c:[{k:'n',o:'>=',v:60}],sec:'',sort:'n',out:false},SCRB=false,SCRSTOP=false,SCRI=0,SCRT=0,SCRALL=false;
@@ -1948,31 +1948,54 @@ const scrDef=k=>SCR_K.find(x=>x[0]===k),scrSave=()=>LS.s('wl_scrf',SCRF);
 /* « baisse » se saisit en positif : ≥ 20 signifie « a baissé d'au moins 20 % » */
 const scrVal=(d,k)=>k==='dd'?(d.dd==null?null:-d.dd):d[k];
 function scrList(){const m=new Map(SCR_SBF.map(x=>[x.ticker,x.nom]));W.forEach(x=>{if(!x._tmp&&!isCrypto(x.ticker)&&!/^\^/.test(x.ticker))m.set(x.ticker,x.nom)});return[...m].map(([ticker,nom])=>({ticker,nom}))}
+/* notes pour des prix de 50 % à 160 % du cours analysé (pas de 2,5 %) : la note suit le cours sans refaire l'analyse */
+const SCRG0=.5,SCRGS=.025,SCRGN=45,JOUR=864e5;
 function scrMetrics(B){const A=anCompute(B,ANP),N=A.NS,F=B.F||{},f=F.fin||{},D=anLive(B.H.D,B.tk),c=D.c,i=c.length-1,p=c[i],pct=v=>typeof v==='number'&&isFinite(v)?Math.round(v*1000)/10:null;
-  const lim=D.t[i]-365*864e5;let a=0;while(a<i&&D.t[a]<lim)a++;
+  const lim=D.t[i]-365*JOUR;let a=0;while(a<i&&D.t[a]<lim)a++;
   const dv=(F.divs||[]).filter(x=>Date.parse(x[0]+'T12:00:00')>=lim).reduce((s,x)=>s+x[1],0),q=anQual(N),m200=anSma(c,Math.min(200,c.length),i),rsi=anRsi(c,i),dd=anDd(c);
-  return{n:Math.round(N.total),q:q==null?null:Math.round(q),per:F.per>0?Math.round(F.per*10)/10:null,pfcf:F.pfcf>0?Math.round(F.pfcf*10)/10:null,
-    dy:F.divs?pct(dv/p):null,dd:pct(dd),perf:D.t[i]-D.t[0]>=330*864e5?pct(p/c[a]-1):null,up:F.target>0?pct(F.target/p-1):null,pj:A.fair?pct(p/A.fair-1):null,
-    rg:pct(f.rg),mg:pct(f.m),roe:pct(f.roe),rsi:rsi==null?null:Math.round(rsi),m200:m200?pct(p/m200-1):null,p,sec:F.sector?(SFR[F.sector]||F.sector):''}}
-const scrFresh=tk=>SCRD[tk]&&Date.now()-SCRD[tk].at<(SCRD[tk].err?36e5:72e6);
+  let g=null;if(N.stock&&(N.ult||N.parts.some(x=>x.at))){const at=anAt(N,A.p,A.fair);g=Array.from({length:SCRGN},(_,k)=>Math.round(at(A.p*(SCRG0+k*SCRGS))))}
+  return{v:2,g,n:Math.round(N.total),q:q==null?null:Math.round(q),per:F.per>0?Math.round(F.per*10)/10:null,pfcf:F.pfcf>0?Math.round(F.pfcf*10)/10:null,
+    dy:F.divs?pct(dv/p):null,dd:pct(dd),perf:D.t[i]-D.t[0]>=330*JOUR?pct(p/c[a]-1):null,up:F.target>0?pct(F.target/p-1):null,pj:A.fair?pct(p/A.fair-1):null,
+    rg:pct(f.rg),mg:pct(f.m),roe:pct(f.roe),rsi:rsi==null?null:Math.round(rsi),m200:m200?pct(p/m200-1):null,p:A.p,sec:F.sector?(SFR[F.sector]||F.sector):''}}
+/* données d'une action recalées sur le cours du moment (comptes, tendance et RSI restent ceux de l'analyse) */
+function scrNow(tk){const d=SCRD[tk],q=(PX[tk]||{}).p;if(!d||d.v!==2||!(q>0)||!(d.p>0))return d;const r=q/d.p,o={...d},u=v=>Math.round(v*10)/10;
+  if(d.g){const x=Math.max(0,Math.min(SCRGN-1,(r-SCRG0)/SCRGS)),k=Math.floor(x),h=Math.min(SCRGN-1,k+1);o.n=Math.round(d.g[k]+(d.g[h]-d.g[k])*(x-k))}
+  if(d.per!=null)o.per=u(d.per*r);if(d.pfcf!=null)o.pfcf=u(d.pfcf*r);if(d.dy!=null)o.dy=u(d.dy/r);
+  if(d.up!=null)o.up=u(((1+d.up/100)/r-1)*100);if(d.pj!=null)o.pj=u(((1+d.pj/100)*r-1)*100);
+  if(d.perf!=null)o.perf=u(((1+d.perf/100)*r-1)*100);if(d.dd!=null)o.dd=u(Math.min(0,(1+d.dd/100)*r-1)*100);return o}
+/* une analyse reste valable jusqu'aux prochains résultats (+ 2 jours), 90 jours au plus */
+const scrFresh=tk=>{const d=SCRD[tk];if(!d)return false;if(d.err)return Date.now()-d.at<36e5;return d.v===2&&Date.now()<d.due};
+async function scrDue(tk,at,F){if(!F)return at+JOUR;const E=await anEarn(tk),nx=E&&E.ok&&E.next&&Date.parse(E.next.date+'T12:00:00');
+  return nx?Math.min(at+90*JOUR,Math.max(nx+2*JOUR,at+3*JOUR)):at+90*JOUR}
+let SCRQ=0;
+async function scrQuotes(){if(!URL_()||Date.now()-SCRQ<9e5)return;const L=scrList().map(x=>x.ticker).filter(t=>SCRD[t]&&!SCRD[t].err);if(!L.length)return;SCRQ=Date.now();
+  for(let i=0;i<L.length;i+=30){try{const j=await(await fetch(qs('t='+encodeURIComponent(L.slice(i,i+30).join(','))))).json();for(const k in j)if(j[k]&&j[k].p!=null)PX[k]=j[k]}catch(e){SCRQ=0}}
+  LS.s('wl_px',PX);scrRender()}
 async function scrRun(){if(SCRB){SCRSTOP=true;return}if(!URL_())return;
   const todo=scrList().filter(x=>!scrFresh(x.ticker)).map(x=>x.ticker);if(!todo.length)return;
   SCRB=true;SCRSTOP=false;SCRI=0;SCRT=todo.length;scrRender();let n=0;
   try{for(const tk of todo){await bgWait();if(SCRSTOP)break;
-    try{const hOk=HC[tk]&&Date.now()-HC[tk]<72e6,B=await anBase(tk,!hOk);
-      if(!W.some(x=>x.ticker===tk)){const q=B.H.D;PX[tk]=PX[tk]&&PX[tk].p>0?PX[tk]:{p:q.c[q.c.length-1]}}
-      SCRD[tk]={at:Date.now(),...scrMetrics(B)}}
+    try{const old=SCRD[tk];let B=null,at=Date.now();
+      /* analyse faite par la version précédente : reprise depuis les données gardées sur l'appareil, sans retéléchargement */
+      if(old&&!old.err&&!old.v){const c=await idbGet(tk);if(c&&c.H){B=anMk(tk,c.H,c.F,c.bm);at=c.at}}
+      if(!B){const recent=!old&&HC[tk]&&Date.now()-HC[tk]<72e6;B=await anBase(tk,!recent);at=B.at||at}
+      const q=B.H.D;if(!(PX[tk]&&PX[tk].p>0))PX[tk]={p:q.c[q.c.length-1]};
+      SCRD[tk]={at,due:await scrDue(tk,at,B.F),...scrMetrics(B)}}
     catch(e){SCRD[tk]={at:Date.now(),err:1}}
     SCRI++;if(++n%5===0)LS.s('wl_scr',SCRD);scrRender();await bgSleep(400)}}
-  finally{LS.s('wl_scr',SCRD);SCRB=false;scrRender()}}
+  finally{LS.s('wl_scr',SCRD);SCRB=false;SCRQ=0;scrRender();scrQuotes()}}
+/* PEA : siège dans l'UE ou l'EEE (approché par la place de cotation) ; les foncières cotées (SIIC) sont exclues */
+const SCR_SIIC=['GFC.PA','LI.PA','COV.PA','URW.PA','ICAD.PA','MERY.PA','CARM.PA','ARG.PA','ALTA.PA','FREY.PA'];
+const scrPea=tk=>/\.(PA|DE|F|AS|BR|MI|MC|LS|VI|IR|AT|HE|ST|CO|OL|WA|PR)$/.test(tk)&&!SCR_SIIC.includes(tk);
 function scrMatch(d){return(!SCRF.sec||d.sec===SCRF.sec)&&SCRF.c.every(c=>{if(c.v===''||c.v==null)return true;const v=scrVal(d,c.k);return v!=null&&(c.o==='>='?v>=+c.v:v<=+c.v)})}
 const scrFmt=(k,v)=>{if(v==null)return'–';const u=scrDef(k)[2],s=nfr(0,1).format(v);return k==='n'||k==='q'?s:u==='%'?s+' %':s};
 const SCR_S={n:'Note',q:'Qualité',per:'PER',pfcf:'P/FCF',dy:'Dividende',dd:'Baisse',perf:'Perf. 1 an',up:'Potentiel',pj:'Prix juste',rg:'Croissance',mg:'Marge',roe:'ROE',rsi:'RSI'};
 function scrResults(){const all=scrList(),inW=new Set(W.filter(x=>!x._tmp).map(x=>x.ticker)),done=all.filter(x=>SCRD[x.ticker]&&!SCRD[x.ticker].err),bad=all.filter(x=>SCRD[x.ticker]&&SCRD[x.ticker].err),
     dir=(scrDef(SCRF.sort)||SCR_K[0])[3]==='<='?1:-1,
-    L=done.filter(x=>scrMatch(SCRD[x.ticker])&&!(SCRF.out&&inW.has(x.ticker))).sort((a,b)=>{const x=scrVal(SCRD[a.ticker],SCRF.sort),y=scrVal(SCRD[b.ticker],SCRF.sort);return x==null?(y==null?0:1):y==null?-1:(x-y)*(SCRF.sort==='dd'?-1:dir)}),
+    V=new Map(done.map(x=>[x.ticker,scrNow(x.ticker)])),
+    L=done.filter(x=>scrMatch(V.get(x.ticker))&&(!SCRF.pea||scrPea(x.ticker))&&!(SCRF.out&&inW.has(x.ticker))).sort((a,b)=>{const x=scrVal(V.get(a.ticker),SCRF.sort),y=scrVal(V.get(b.ticker),SCRF.sort);return x==null?(y==null?0:1):y==null?-1:(x-y)*(SCRF.sort==='dd'?-1:dir)}),
     keys=[...new Set([SCRF.sort,...SCRF.c.map(c=>c.k)])];
-  const row=x=>{const d=SCRD[x.ticker];return`<div class="rr" data-tk="${esc(x.ticker)}" data-nom="${esc(x.nom)}"><span>${esc(x.nom)}${inW.has(x.ticker)?' ⭐':''}<div class="sub2" style="margin:0">${d.sec?esc(d.sec)+' · ':''}${keys.map(k=>SCR_S[k]+' '+scrFmt(k,scrVal(d,k))).join(' · ')}</div></span>${inW.has(x.ticker)?`<b class="${zcls(d.n)}">${d.n}</b>`:`<span style="display:flex;gap:8px;align-items:center"><b class="${zcls(d.n)}">${d.n}</b><button type="button" data-add title="Ajouter à la watchlist" style="border:1px solid var(--line);background:var(--alt);color:var(--ink);border-radius:999px;padding:3px 9px;font-weight:700">＋</button></span>`}</div>`};
+  const row=x=>{const d=V.get(x.ticker);return`<div class="rr" data-tk="${esc(x.ticker)}" data-nom="${esc(x.nom)}"><span>${esc(x.nom)}${inW.has(x.ticker)?' ⭐':''}<div class="sub2" style="margin:0">${d.sec?esc(d.sec)+' · ':''}${keys.map(k=>SCR_S[k]+' '+scrFmt(k,scrVal(d,k))).join(' · ')}</div></span>${inW.has(x.ticker)?`<b class="${zcls(d.n)}">${d.n}</b>`:`<span style="display:flex;gap:8px;align-items:center"><b class="${zcls(d.n)}">${d.n}</b><button type="button" data-add title="Ajouter à la watchlist" style="border:1px solid var(--line);background:var(--alt);color:var(--ink);border-radius:999px;padding:3px 9px;font-weight:700">＋</button></span>`}</div>`};
   return`<div class="sub2"><b>${L.length} action${L.length>1?'s':''}</b> sur ${done.length} analysées (${all.length} dans la liste)${bad.length?' · '+bad.length+' sans données : '+bad.map(x=>esc(x.nom)).join(', '):''}</div>`
     +(L.length?(SCRALL?L:L.slice(0,30)).map(row).join(''):`<div class="sub2">${done.length?'Aucune action ne remplit tous les critères.':'Appuie sur « Analyser » pour charger les actions.'}</div>`)
     +(L.length>30?`<button type="button" class="rkall" data-all>${SCRALL?'Réduire':'Voir les '+L.length+' résultats'}</button>`:'')}
@@ -1980,17 +2003,18 @@ function scrForm(){const box=$('#scrf');if(!box)return;const mine=LS.g('wl_scrp'
     st='border:1px solid var(--line);background:var(--alt);color:var(--ink);border-radius:8px;padding:7px;font:inherit;font-size:13px;min-width:0',
     opt=(v,l,s)=>`<option value="${esc(v)}"${v===s?' selected':''}>${esc(l)}</option>`,btn=(a,l)=>`<button type="button" ${a} style="${st};font-weight:700">${l}</button>`,
     line=h=>`<div style="display:flex;gap:6px;margin:6px 0;flex-wrap:wrap">${h}</div>`;
-  box.innerHTML=`<h3 style="margin:0 0 4px">🔎 Screener</h3><div class="sub2">SBF 120 et actions de ta watchlist.</div>
+  box.innerHTML=`<h3 style="margin:0 0 4px">🔎 Screener</h3><div class="sub2">SBF 120 et actions de ta watchlist. Une analyse est gardée jusqu’aux prochains résultats (90 jours au plus) ; les prix sont actualisés.</div>
+    ${line(`<button type="button" data-pea aria-pressed="${!!SCRF.pea}" style="${st};font-weight:700${SCRF.pea?';background:var(--acc);border-color:var(--acc);color:#fff':''}">${SCRF.pea?'✓ ':''}🇪🇺 Éligible PEA</button>`)}
     ${line(Object.keys(SCR_P).map(n=>btn(`data-prog="${esc(n)}"`,n)).join('')+Object.keys(mine).map(n=>btn(`data-mine="${esc(n)}"`,'💾 '+esc(n))+btn(`data-del="${esc(n)}" aria-label="Supprimer ${esc(n)}"`,'✕')).join(''))}
     <h4 class="h4">Mes critères</h4>
-    ${SCRF.c.map((c,i)=>line(`<select data-ck="${i}" style="${st};flex:1 1 100%">${SCR_K.map(k=>opt(k[0],k[1],c.k)).join('')}</select><select data-co="${i}" style="${st};width:auto;flex:0 0 auto;margin:0">${opt('>=','au moins',c.o)}${opt('<=','au plus',c.o)}</select><input data-cv="${i}" type="number" inputmode="decimal" step="any" value="${esc(c.v)}" style="${st};width:0;flex:1 1 60px;margin:0"><span style="align-self:center">${scrDef(c.k)[2]}</span>${btn(`data-rm="${i}" aria-label="Retirer ce critère"`,'✕')}`)).join('')}
+    ${SCRF.c.map((c,i)=>`<div style="display:flex;gap:5px;margin:6px 0;align-items:center"><select data-ck="${i}" aria-label="Critère" style="${st};flex:1 1 0;width:0;margin:0">${SCR_K.map(k=>opt(k[0],k[1],c.k)).join('')}</select><select data-co="${i}" aria-label="Au moins ou au plus" style="${st};flex:0 0 58px;width:58px;margin:0">${opt('>=','≥',c.o)}${opt('<=','≤',c.o)}</select><input data-cv="${i}" type="number" inputmode="decimal" step="any" value="${esc(c.v)}" aria-label="Valeur" style="${st};flex:0 0 68px;width:68px;margin:0"><span style="flex:0 0 14px">${scrDef(c.k)[2]}</span>${btn(`data-rm="${i}" aria-label="Retirer ce critère"`,'✕')}</div>`).join('')}
     ${line(btn('data-new','➕ Critère')+btn('data-save','💾 Enregistrer ce programme'))}
     ${line(`<select data-sec style="${st};flex:1">${opt('','Tous les secteurs',SCRF.sec)}${secs.map(s=>opt(s,s,SCRF.sec)).join('')}</select><select data-sort style="${st};flex:1">${SCR_K.map(k=>opt(k[0],'Trier : '+SCR_S[k[0]],SCRF.sort)).join('')}</select>`)}
     <label class="sub2" style="display:block"><input type="checkbox" style="width:auto;margin:0 6px 0 0;vertical-align:middle" data-out${SCRF.out?' checked':''}> Seulement les actions hors de ma watchlist</label>`}
 function scrRender(){const box=$('#scr');if(!box)return;
   if(!box.firstChild){box.innerHTML='<div class="rkb" id="scrf" style="padding:10px"></div><div id="scrs"></div><div class="rkb" id="scrr" style="padding:4px 10px"></div>';scrForm()}
   const old=scrList().filter(x=>!scrFresh(x.ticker)).length;
-  setBox($('#scrs'),`<button type="button" class="rkall" data-run>${!URL_()?'Adresse du script Google manquante':SCRB?'⏸ Arrêter · '+SCRI+'/'+SCRT:old?'▶ Analyser '+old+' action'+(old>1?'s':''):'✓ Données à jour'}</button>`);
+  setBox($('#scrs'),`<button type="button" class="rkall" data-run>${!URL_()?'Adresse du script Google manquante':SCRB?'⏸ Arrêter · '+SCRI+'/'+SCRT:old?'▶ Analyser '+old+' action'+(old>1?'s':''):'✓ Analyses à jour'}</button>`+(SCRB||old?'':'<button type="button" class="rkall" data-redo>↻ Tout réanalyser</button>'));
   setBox($('#scrr'),scrResults())}
 /* ouvrir la fiche d'une action, même hors watchlist (entrée temporaire, jamais enregistrée) */
 function scrOpen(tk,nom){if(!W.some(x=>x.ticker===tk)){W=W.filter(x=>!x._tmp);TMPI={ticker:tk,nom,zone_achat:null,groupes:[],_tmp:1};W.push(TMPI)}openChart(tk);if($('#cdlg').open)setMode('a')}
@@ -1999,11 +2023,13 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   if(t.matches('.rr')){scrOpen(d.tk,d.nom);return}
   if(d.add!==undefined){const r=t.closest('.rr');if(!W.some(x=>x.ticker===r.dataset.tk&&!x._tmp)){W=W.filter(x=>x.ticker!==r.dataset.tk);W.push({ticker:r.dataset.tk,nom:r.dataset.nom,zone_achat:null,groupes:[]});save();render();refresh()}scrRender();return}
   if(d.run!==undefined){scrRun();return}
+  if(d.redo!==undefined){if(!SCRB&&confirm('Refaire toutes les analyses ? Cela prend plusieurs minutes.')){for(const k in SCRD)delete SCRD[k];for(const x of scrList())delete HC[x.ticker];scrRun()}return}
   if(d.all!==undefined){SCRALL=!SCRALL;scrRender();return}
   if(d.prog){SCRF.c=copy(SCR_P[d.prog]);SCRF.sec=''}
   else if(d.mine){const m=(LS.g('wl_scrp')||{})[d.mine];if(m)SCRF=JSON.parse(JSON.stringify(m))}
   else if(d.del){const m=LS.g('wl_scrp')||{};if(!confirm('Supprimer le programme « '+d.del+' » ?'))return;delete m[d.del];LS.s('wl_scrp',m)}
   else if(d.save!==undefined){const n=(prompt('Nom de ce programme ?')||'').trim();if(!n)return;const m=LS.g('wl_scrp')||{};m[n]=SCRF;LS.s('wl_scrp',m)}
+  else if(d.pea!==undefined)SCRF.pea=!SCRF.pea;
   else if(d.new!==undefined)SCRF.c.push({k:'per',o:'<=',v:20});
   else if(d.rm!==undefined)SCRF.c.splice(+d.rm,1);
   else return;
@@ -2018,7 +2044,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closes
   scrRender()});
 /* ---------- Onglets du haut : cours / résultats / alertes ---------- */
 const WT=[['cours','📈 Cours'],['rk','🏆 Top'],['scr','🔎 Screener'],['cal','📅 Résultats'],['al','🔔 Alertes']];
-function wtSet(k){tfRender();if(!WT.some(x=>x[0]===k))k='cours';document.body.dataset.wt=k;if(k==='scr')scrRender();try{sessionStorage.setItem('wl_wt',k)}catch(e){}const b=$('#wtabs');if(b)b.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.t===k))}
+function wtSet(k){tfRender();if(!WT.some(x=>x[0]===k))k='cours';document.body.dataset.wt=k;if(k==='scr'){scrRender();scrQuotes()}try{sessionStorage.setItem('wl_wt',k)}catch(e){}const b=$('#wtabs');if(b)b.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.t===k))}
 (function(){const b=$('#wtabs');if(!b)return;b.innerHTML=WT.map(x=>`<button data-t="${x[0]}">${x[1]}</button>`).join('');
   b.addEventListener('click',e=>{const t=e.target.closest('button[data-t]');if(t)wtSet(t.dataset.t)});
   let k0='cours';try{k0=sessionStorage.getItem('wl_wt')||'cours'}catch(e){}
