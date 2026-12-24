@@ -1945,6 +1945,8 @@ const SCR_P={'Qualité pas chère':[{k:'q',o:'>=',v:60},{k:'per',o:'<=',v:18}],'
 const SCRD=LS.g('wl_scr')||{};
 let SCRF=LS.g('wl_scrf')||{c:[{k:'n',o:'>=',v:60}],sec:'',sort:'n',out:false},SCRB=false,SCRSTOP=false,SCRI=0,SCRT=0,SCRALL=false;
 const scrDef=k=>SCR_K.find(x=>x[0]===k),scrSave=()=>LS.s('wl_scrf',SCRF);
+/* ordre du tri : 1 croissant, -1 décroissant ; sans choix, le plus intéressant en tête */
+const scrDir=()=>SCRF.dir||((scrDef(SCRF.sort)||SCR_K[0])[3]==='<='?1:-1);
 /* « baisse » se saisit en positif : ≥ 20 signifie « a baissé d'au moins 20 % » */
 const scrVal=(d,k)=>k==='dd'?(d.dd==null?null:-d.dd):d[k];
 function scrList(){const m=new Map(SCR_SBF.map(x=>[x.ticker,x.nom]));W.forEach(x=>{if(!x._tmp&&!isCrypto(x.ticker)&&!/^\^/.test(x.ticker))m.set(x.ticker,x.nom)});return[...m].map(([ticker,nom])=>({ticker,nom}))}
@@ -1991,9 +1993,9 @@ function scrMatch(d){return(!SCRF.sec||d.sec===SCRF.sec)&&SCRF.c.every(c=>{if(c.
 const scrFmt=(k,v)=>{if(v==null)return'–';const u=scrDef(k)[2],s=nfr(0,1).format(v);return k==='n'||k==='q'?s:u==='%'?s+' %':s};
 const SCR_S={n:'Note',q:'Qualité',per:'PER',pfcf:'P/FCF',dy:'Dividende',dd:'Baisse',perf:'Perf. 1 an',up:'Potentiel',pj:'Prix juste',rg:'Croissance',mg:'Marge',roe:'ROE',rsi:'RSI'};
 function scrResults(){const all=scrList(),inW=new Set(W.filter(x=>!x._tmp).map(x=>x.ticker)),done=all.filter(x=>SCRD[x.ticker]&&!SCRD[x.ticker].err),bad=all.filter(x=>SCRD[x.ticker]&&SCRD[x.ticker].err),
-    dir=(scrDef(SCRF.sort)||SCR_K[0])[3]==='<='?1:-1,
+    dir=scrDir(),
     V=new Map(done.map(x=>[x.ticker,scrNow(x.ticker)])),
-    L=done.filter(x=>scrMatch(V.get(x.ticker))&&(!SCRF.pea||scrPea(x.ticker))&&!(SCRF.out&&inW.has(x.ticker))).sort((a,b)=>{const x=scrVal(V.get(a.ticker),SCRF.sort),y=scrVal(V.get(b.ticker),SCRF.sort);return x==null?(y==null?0:1):y==null?-1:(x-y)*(SCRF.sort==='dd'?-1:dir)}),
+    L=done.filter(x=>scrMatch(V.get(x.ticker))&&(!SCRF.pea||scrPea(x.ticker))&&!(SCRF.out&&inW.has(x.ticker))).sort((a,b)=>{const x=scrVal(V.get(a.ticker),SCRF.sort),y=scrVal(V.get(b.ticker),SCRF.sort);return x==null?(y==null?0:1):y==null?-1:(x-y)*dir}),
     keys=[...new Set([SCRF.sort,...SCRF.c.map(c=>c.k)])];
   const row=x=>{const d=V.get(x.ticker);return`<div class="rr" data-tk="${esc(x.ticker)}" data-nom="${esc(x.nom)}"><span>${esc(x.nom)}${inW.has(x.ticker)?' ⭐':''}<div class="sub2" style="margin:0">${d.sec?esc(d.sec)+' · ':''}${keys.map(k=>SCR_S[k]+' '+scrFmt(k,scrVal(d,k))).join(' · ')}</div></span>${inW.has(x.ticker)?`<b class="${zcls(d.n)}">${d.n}</b>`:`<span style="display:flex;gap:8px;align-items:center"><b class="${zcls(d.n)}">${d.n}</b><button type="button" data-add title="Ajouter à la watchlist" style="border:1px solid var(--line);background:var(--alt);color:var(--ink);border-radius:999px;padding:3px 9px;font-weight:700">＋</button></span>`}</div>`};
   return`<div class="sub2"><b>${L.length} action${L.length>1?'s':''}</b> sur ${done.length} analysées (${all.length} dans la liste)${bad.length?' · '+bad.length+' sans données : '+bad.map(x=>esc(x.nom)).join(', '):''}</div>`
@@ -2009,7 +2011,8 @@ function scrForm(){const box=$('#scrf');if(!box)return;const mine=LS.g('wl_scrp'
     <h4 class="h4">Mes critères</h4>
     ${SCRF.c.map((c,i)=>`<div style="display:flex;gap:5px;margin:6px 0;align-items:center"><select data-ck="${i}" aria-label="Critère" style="${st};flex:1 1 0;width:0;margin:0">${SCR_K.map(k=>opt(k[0],k[1],c.k)).join('')}</select><select data-co="${i}" aria-label="Au moins ou au plus" style="${st};flex:0 0 58px;width:58px;margin:0">${opt('>=','≥',c.o)}${opt('<=','≤',c.o)}</select><input data-cv="${i}" type="number" inputmode="decimal" step="any" value="${esc(c.v)}" aria-label="Valeur" style="${st};flex:0 0 68px;width:68px;margin:0"><span style="flex:0 0 14px">${scrDef(c.k)[2]}</span>${btn(`data-rm="${i}" aria-label="Retirer ce critère"`,'✕')}</div>`).join('')}
     ${line(btn('data-new','➕ Critère')+btn('data-save','💾 Enregistrer ce programme'))}
-    ${line(`<select data-sec style="${st};flex:1">${opt('','Tous les secteurs',SCRF.sec)}${secs.map(s=>opt(s,s,SCRF.sec)).join('')}</select><select data-sort style="${st};flex:1">${SCR_K.map(k=>opt(k[0],'Trier : '+SCR_S[k[0]],SCRF.sort)).join('')}</select>`)}
+    ${line(`<select data-sec style="${st};flex:1">${opt('','Tous les secteurs',SCRF.sec)}${secs.map(s=>opt(s,s,SCRF.sec)).join('')}</select>`)}
+    ${line(`<select data-sort aria-label="Trier par" style="${st};flex:1 1 0;width:0;margin:0">${SCR_K.map(k=>opt(k[0],'Trier : '+SCR_S[k[0]],SCRF.sort)).join('')}</select>${btn('data-dir',scrDir()>0?'↑ Croissant':'↓ Décroissant')}`)}
     <label class="sub2" style="display:block"><input type="checkbox" style="width:auto;margin:0 6px 0 0;vertical-align:middle" data-out${SCRF.out?' checked':''}> Seulement les actions hors de ma watchlist</label>`}
 function scrRender(){const box=$('#scr');if(!box)return;
   if(!box.firstChild){box.innerHTML='<div class="rkb" id="scrf" style="padding:10px"></div><div id="scrs"></div><div class="rkb" id="scrr" style="padding:4px 10px"></div>';scrForm()}
@@ -2030,6 +2033,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   else if(d.del){const m=LS.g('wl_scrp')||{};if(!confirm('Supprimer le programme « '+d.del+' » ?'))return;delete m[d.del];LS.s('wl_scrp',m)}
   else if(d.save!==undefined){const n=(prompt('Nom de ce programme ?')||'').trim();if(!n)return;const m=LS.g('wl_scrp')||{};m[n]=SCRF;LS.s('wl_scrp',m)}
   else if(d.pea!==undefined)SCRF.pea=!SCRF.pea;
+  else if(d.dir!==undefined)SCRF.dir=-scrDir();
   else if(d.new!==undefined)SCRF.c.push({k:'per',o:'<=',v:20});
   else if(d.rm!==undefined)SCRF.c.splice(+d.rm,1);
   else return;
@@ -2039,7 +2043,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closes
   else if(d.co!==undefined){SCRF.c[+d.co].o=t.value;scrSave()}
   else if(d.cv!==undefined){SCRF.c[+d.cv].v=t.value;scrSave()}
   else if(d.sec!==undefined){SCRF.sec=t.value;scrSave()}
-  else if(d.sort!==undefined){SCRF.sort=t.value;scrSave()}
+  else if(d.sort!==undefined){SCRF.sort=t.value;delete SCRF.dir;scrSave();scrForm()}
   else if(d.out!==undefined){SCRF.out=t.checked;scrSave()}
   scrRender()});
 /* ---------- Onglets du haut : cours / résultats / alertes ---------- */
